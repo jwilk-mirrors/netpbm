@@ -282,6 +282,8 @@ allocateRaster(struct Raster * const rasterP,
 -----------------------------------------------------------------------------*/
     unsigned int const allocWidth = ROUNDUP(width, 16);
 
+    assert(width > 0);
+
     if (width > UINT_MAX/4 - 16)
         pm_error("Width %u pixels too large for arithmetic", width);
 
@@ -327,6 +329,8 @@ allocateRaster(struct Raster * const rasterP,
         pm_error("INTERNAL ERROR: impossible bitsPerPixel value in "
                  "unpackbits(): %u", bitsPerPixel);
     }
+    assert(rasterP->rowSize > 0);
+
     if (UINT_MAX / rasterP->rowSize < rasterP->rowCount)
         pm_error("Arithmetic overflow computing size of %u x %u pixel "
                  "array.", rasterP->rowSize, rasterP->rowCount);
@@ -2181,39 +2185,39 @@ OpColor(FILE *          const ifP,
 
 static void
 readPixmap(FILE *          const ifP,
-           struct PixMap * const p) {
+           struct PixMap * const pixmapP) {
 
     stage = "getting pixMap header";
 
-    readRect(ifP, &p->Bounds);
-    p->version    = readWord(ifP);
-    p->packType   = readWord(ifP);
-    p->packSize   = readLong(ifP);
-    p->hRes       = readLong(ifP);
-    p->vRes       = readLong(ifP);
-    p->pixelType  = readWord(ifP);
-    p->pixelSize  = readWord(ifP);
-    p->cmpCount   = readWord(ifP);
-    p->cmpSize    = readWord(ifP);
-    p->planeBytes = readLong(ifP);
-    p->pmTable    = readLong(ifP);
-    p->pmReserved = readLong(ifP);
+    readRect(ifP, &pixmapP->Bounds);
+    pixmapP->version    = readWord(ifP);
+    pixmapP->packType   = readWord(ifP);
+    pixmapP->packSize   = readLong(ifP);
+    pixmapP->hRes       = readLong(ifP);
+    pixmapP->vRes       = readLong(ifP);
+    pixmapP->pixelType  = readWord(ifP);
+    pixmapP->pixelSize  = readWord(ifP);
+    pixmapP->cmpCount   = readWord(ifP);
+    pixmapP->cmpSize    = readWord(ifP);
+    pixmapP->planeBytes = readLong(ifP);
+    pixmapP->pmTable    = readLong(ifP);
+    pixmapP->pmReserved = readLong(ifP);
 
     if (verbose) {
-        pm_message("pixelType: %d", p->pixelType);
-        pm_message("pixelSize: %d", p->pixelSize);
-        pm_message("cmpCount:  %d", p->cmpCount);
-        pm_message("cmpSize:   %d", p->cmpSize);
+        pm_message("pixelType: %d", pixmapP->pixelType);
+        pm_message("pixelSize: %d", pixmapP->pixelSize);
+        pm_message("cmpCount:  %d", pixmapP->cmpCount);
+        pm_message("cmpSize:   %d", pixmapP->cmpSize);
         if (verbose)
-            dumpRect("Bounds:", p->Bounds);
+            dumpRect("Bounds:", pixmapP->Bounds);
     }
 
-    if (p->pixelType != 0)
+    if (pixmapP->pixelType != 0)
         pm_error("sorry, I do only chunky format.  "
-                 "This image has pixel type %hu", p->pixelType);
-    if (p->cmpCount != 1)
+                 "This image has pixel type %hu", pixmapP->pixelType);
+    if (pixmapP->cmpCount != 1)
         pm_error("sorry, cmpCount != 1");
-    if (p->pixelSize != p->cmpSize)
+    if (pixmapP->pixelSize != pixmapP->cmpSize)
         pm_error("oops, pixelSize != cmpSize");
 }
 
