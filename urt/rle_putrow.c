@@ -223,8 +223,8 @@ putRowOneColor(rle_hdr *   const the_hdr,
                     /* enough in a row for a run */
                     state = INRUN;
                     putdata(row + dstart, rstart - dstart);
-                    while (row[++i] == runval && i <= dend);
-                    --i;
+                    /* advance to last identical character */
+                    for (; i + 1 <= dend && row[i + 1] == runval; ++i);
                 } else {
                     state = DATA;               /* not a run, */
                     runval = row[i];    /* but may this starts one */

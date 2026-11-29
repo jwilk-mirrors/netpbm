@@ -45,6 +45,9 @@ not yet  BJH  Release 11.17.00
               Broken in Netpbm 11.05 (December 2023).  Thanks Pranav Krishna
               and AFL++ with AddressSanitizer/UBSan.
 
+              pnmtorle: fix invalid memory reference in most cases.  Always
+              broken (rletopnm was new in Netpbm 9.0 (April 2000).
+
               rletopnm: fix invalid memory reference and set when instructions
               specify pixels to the left or right of the image frame.  Always
               broken (rletopnm was new in Netpbm 9.0 (April 2000).  Found by
