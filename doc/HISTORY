@@ -147,6 +147,9 @@ not yet  BJH  Release 11.17.00
               broken (picttoppm was in primordial Netpbm in 1989).  Found by
               Pranav Krishna with AFL++ with AddressSanitizer/UBSan.
 
+              picttoppm: fix crash when input image says zero width.  Broken
+              after Netpbm 10.26 (January 2005) but before 10.35 (August 2006)
+
               spctoppm: fix arbitrary memory access with invalid input that
               contains too much raster data.  Always broken (spctoppm was in
               primordial Netpbm in 1989).  Found and diagnosed by Jing Hao Hu.

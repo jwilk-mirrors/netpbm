@@ -328,9 +328,11 @@ allocateRaster(struct Raster * const rasterP,
                  "unpackbits(): %u", bitsPerPixel);
     }
 
-    if (UINT_MAX / rasterP->rowSize < rasterP->rowCount)
+    if (rasterP->rowSize > 0 &&
+        UINT_MAX / rasterP->rowSize < rasterP->rowCount) {
         pm_error("Arithmetic overflow computing size of %u x %u pixel "
                  "array.", rasterP->rowSize, rasterP->rowCount);
+    }
 
     MALLOCARRAY(rasterP->bytes, rasterP->rowSize * rasterP->rowCount);
     if (rasterP->bytes == NULL)
