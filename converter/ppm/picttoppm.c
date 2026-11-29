@@ -327,9 +327,11 @@ allocateRaster(struct Raster * const rasterP,
         pm_error("INTERNAL ERROR: impossible bitsPerPixel value in "
                  "unpackbits(): %u", bitsPerPixel);
     }
-    if (UINT_MAX / rasterP->rowSize < rasterP->rowCount)
+    if (rasterP->rowSize > 0 &&
+        UINT_MAX / rasterP->rowSize < rasterP->rowCount) {
         pm_error("Arithmetic overflow computing size of %u x %u pixel "
                  "array.", rasterP->rowSize, rasterP->rowCount);
+    }
 
     MALLOCARRAY(rasterP->bytes, rasterP->rowSize * rasterP->rowCount);
     if (rasterP->bytes == NULL)
@@ -2489,7 +2491,10 @@ unpackUncompressedBits(FILE *          const ifP,
         unpackBuf(linebuf, rowBytes, bitsPerPixel,
                   &bytePixels, &expandedByteCount);
 
-        assert(expandedByteCount <= raster.rowSize);
+        if (expandedByteCount > raster.rowSize)
+            pm_error("Invalid PICT input: unpacked row is %u bytes, "
+                     "but the raster row is only %u bytes",
+                     expandedByteCount, raster.rowSize);
 
         for (i = 0; i < expandedByteCount; ++i)
             rasterRow[i] = bytePixels[i];

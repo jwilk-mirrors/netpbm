@@ -446,9 +446,9 @@ rle_hdr * the_hdr;
                             state = INRUN;
                             putdata(row + dstart, rstart - dstart);
 #ifdef FASTRUNS
-                            while ( row[++i] == runval && i <= dend)
-                                ; /* not quite so good, but not bad */
-                            i--;
+                            /* advance to last identical character */
+                            for (; i + 1 <= dend && row[i + 1] == runval; ++i);
+                                 /* not quite so good, but not bad */
 #endif /* FASTRUNS */
                         }
                         else
