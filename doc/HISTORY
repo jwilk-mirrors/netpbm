@@ -116,6 +116,10 @@ not yet  BJH  Release 11.17.00
               Always broken (xwdtopnm ancestors were in primordial Netpbm in
               1988).  Found and diagnosed by Jing Hao Hu.
 
+              xwdtopnm: fix crash when image says zero width.  Broken in
+              Netpbm 11.04 (September 2023).  Found by Pranav Krishna with
+              AFL++ with AddressSanitizer/UBSan.
+
               ilbmtoppm: fix arbitrary memory access when issuing error
               message.  Broken in Netpbm 10.83 (June 2018).  Found and
               diagnosed by Jing Hao Hu.

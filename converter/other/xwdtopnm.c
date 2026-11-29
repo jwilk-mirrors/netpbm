@@ -684,7 +684,7 @@ processX11Header(const X11WDFileHeader *  const h11P,
         pm_error("XWD header says bytes per line is %u, "
                  "which is too large for this program to compute",
                  h11FixedP->bytes_per_line);
-    if (h11FixedP->pixmap_width > UINT_MAX/h11FixedP->bits_per_pixel)
+    if (h11FixedP->bits_per_pixel > UINT_MAX/h11FixedP->pixmap_width)
         pm_error("XWD header says there are %u pixels per row and "
                  "%u bits per pixel, which is too many for this program "
                  "to compute",
