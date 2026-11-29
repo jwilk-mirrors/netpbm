@@ -1766,11 +1766,13 @@ doBlit(struct Rect       const srcRect,
 /*----------------------------------------------------------------------------
    Transfer some pixels from 'srcplane' to 'canvasPlanes'.
 
-   'srcplane' contains the rectangle 'srcBounds' of the image.
-   'canvasPlanes' contains the rectangle 'dstRect' of the image.
+   'srcplane' is the contents of the rectangle 'srcBounds' of the image.
+   'canvasPlanes' is the contents of the rectangle 'dstBounds' of the image.
 
    Take the rectangle 'srcRect' of the source image and copy it to the
    rectangle 'dstRec' of the destination image.
+
+   'srcRect' is within 'srcBounds'.  'dstRect' is within 'dstBounds'.
 
    Each plane of 'canvasPlanes' is one word per pixel and contains actual
    colors, never a palette index.  It is an array in row-major order
@@ -1797,8 +1799,8 @@ doBlit(struct Rect       const srcRect,
         unsigned int const srcRowNumber = srcRect.top - srcBounds.top;
         unsigned int const srcRowOffset =
             (srcRect.left - srcBounds.left) * pkpixsize;
-        assert(srcRowNumber < srcplane.rowCount);
-        assert(srcRowOffset < srcplane.rowSize);
+        assert(srcRowNumber < srcplane.rowCount || srcplane.rowCount == 0);
+        assert(srcRowOffset < srcplane.rowSize  || srcplane.rowSize  == 0);
         src = srcplane.bytes + srcRowNumber * srcplane.rowSize + srcRowOffset;
     }
 
