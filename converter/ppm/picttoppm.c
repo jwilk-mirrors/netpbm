@@ -282,8 +282,6 @@ allocateRaster(struct Raster * const rasterP,
 -----------------------------------------------------------------------------*/
     unsigned int const allocWidth = ROUNDUP(width, 16);
 
-    assert(width > 0);
-
     if (width > UINT_MAX/4 - 16)
         pm_error("Width %u pixels too large for arithmetic", width);
 
@@ -329,7 +327,6 @@ allocateRaster(struct Raster * const rasterP,
         pm_error("INTERNAL ERROR: impossible bitsPerPixel value in "
                  "unpackbits(): %u", bitsPerPixel);
     }
-    assert(rasterP->rowSize > 0);
 
     if (UINT_MAX / rasterP->rowSize < rasterP->rowCount)
         pm_error("Arithmetic overflow computing size of %u x %u pixel "
