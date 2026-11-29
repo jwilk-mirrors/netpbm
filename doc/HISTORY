@@ -77,8 +77,9 @@ not yet  BJH  Release 11.17.00
               AddressSanitizer/UBSan.
 
               rletopnm: fix invalid memory reference with grayscale image with
-              transparency.  Always broken.  Found by Pranav Krishna with
-              AFL++ with AddressSanitizer/UBSan.
+              transparency.  Always broken (rletopnm was new in Netpbm 9.0
+              (April 2000).  Found by Pranav Krishna with AFL++ with
+              AddressSanitizer/UBSan.
 
               pcxtoppm: fix memory corruption with very large image.  Always
               broken (rletopnm was new in Netpbm 9.0 (April 2000).  Found by
