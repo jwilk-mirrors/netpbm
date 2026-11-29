@@ -138,14 +138,23 @@ findruns(rle_pixel * const row,
 
 
 static void
-putRowOneColor(rle_hdr *   const the_hdr,
+putRowOneColor(rle_hdr *   const hdrP,
                short (*    const pbrun)[2],
                rle_pixel * const row,
                int         const rowlen,
                int         const nrun,
                short *     const rstartP,
                short *     const runvalP) {
+/*----------------------------------------------------------------------------
+   Write a scanline of one primary color to the output file.
 
+   row[] is the scanline plane to write; it is 'rowlen' bytes long.
+
+   'pbrun' is a list of possible runs in the scanline, based on runs in other
+   color planes of the scanline.  There are 'nrun' runs in pbrun[].  For the
+   jth run, pbrun[j][0] is the index in row[] of the first byte of the
+   possible run, and pubrun[j][1] is the index of the last byte.
+-----------------------------------------------------------------------------*/
     short rstart;
     short runval;
     int j;
@@ -153,14 +162,14 @@ putRowOneColor(rle_hdr *   const the_hdr,
     rstart = *rstartP;
     runval = *runvalP;
 
-    if (the_hdr->priv.put.brun[0][0] > 0)
+    if (hdrP->priv.put.brun[0][0] > 0)
         SkipPixels(pbrun[0][0], FALSE, FALSE);
 
     for (j = 0; j < nrun; ++j) {
         short const dstart0 = pbrun[j][0];
-        /* Starting point for current data segment. */
+            /* Index of first byte in current data segment. */
         short const dend = pbrun[j][1];
-        /* Ending point of current data segment. */
+            /* Index of last byte in current data segment. */
 
         short state;     /* State of run-finding state machine. */
         short dstart;
@@ -186,7 +195,7 @@ putRowOneColor(rle_hdr *   const the_hdr,
                 break;
 
             case RUN4:
-                if (runval == row[i]) {
+                if (row[i] == runval) {
                     /* If the following data might be longer
                        than 255 pixels then look for 8 in a
                        row, otherwise, 6 in a row is
@@ -209,7 +218,7 @@ putRowOneColor(rle_hdr *   const the_hdr,
             case RUN3:
             case RUN5:
             case RUN6:
-                if (runval == row[i]) {
+                if (row[i] == runval) {
                     ++state;
                 } else {
                     state = DATA;       /* Nope, back to data */
@@ -219,7 +228,7 @@ putRowOneColor(rle_hdr *   const the_hdr,
                 break;
 
             case RUN7:
-                if (runval == row[i]) {
+                if (row[i] == runval) {
                     /* enough in a row for a run */
                     state = INRUN;
                     putdata(row + dstart, rstart - dstart);
@@ -227,13 +236,13 @@ putRowOneColor(rle_hdr *   const the_hdr,
                     for (; i + 1 <= dend && row[i + 1] == runval; ++i);
                 } else {
                     state = DATA;               /* not a run, */
-                    runval = row[i];    /* but may this starts one */
+                    runval = row[i];    /* but maybe this starts one */
                     rstart = i;
                 }
                 break;
 
             case INRUN:
-                if (runval != row[i]) {
+                if (row[i] != runval) {
                     /* run out */
                     state = DATA;
                     putrun(runval, i - rstart, FALSE);
@@ -265,7 +274,7 @@ putRowOneColor(rle_hdr *   const the_hdr,
 void
 rle_putrow(rle_pixel ** const rows,
            int          const rowlen,
-           rle_hdr *    const the_hdr) {
+           rle_hdr *    const hdrP) {
 /*----------------------------------------------------------------------------
   Write a scanline to the output file.
 
@@ -283,7 +292,7 @@ rle_putrow(rle_pixel ** const rows,
        rowlen:         The number of pixels in the scanline, or the
                        number of scanlines to skip (see above).
   Outputs:
-       Run length encoded information is written to the_hdr.rle_file.
+       Run length encoded information is written to hdrP->rle_file.
 -----------------------------------------------------------------------------*/
 
     /* Algorithm:
@@ -322,49 +331,49 @@ rle_putrow(rle_pixel ** const rows,
     int nrun;
 
     if (!rows) {
-        the_hdr->priv.put.nblank += rowlen;
+        hdrP->priv.put.nblank += rowlen;
         return;
     }
     /* If not done already, allocate space to remember runs of
        non-background color.  A run of bg color must be at least 2
        bytes long to count, so there can be at most rowlen/3 of them.
     */
-    if (!the_hdr->priv.put.brun) {
-        the_hdr->priv.put.brun = (short (*)[2])malloc(
+    if (!hdrP->priv.put.brun) {
+        hdrP->priv.put.brun = (short (*)[2])malloc(
             (unsigned)((rowlen/3 + 1) * 2 * sizeof(short)) );
-        if (!the_hdr->priv.put.brun) {
+        if (!hdrP->priv.put.brun) {
             pm_error("%s: Malloc failed in rle_putrow, writing '%s'",
-                     the_hdr->cmd, the_hdr->file_name);
+                     hdrP->cmd, hdrP->file_name);
         }
     }
     {
         int i;
-        /* Unpack bitmask in the_hdr struct */
-        for (i = 0; i < the_hdr->ncolors; ++i)
-            bits[i] = RLE_BIT(*the_hdr, i);
+        /* Unpack bitmask in hdrP struct */
+        for (i = 0; i < hdrP->ncolors; ++i)
+            bits[i] = RLE_BIT(*hdrP, i);
     }
-    bits[255] = RLE_BIT(*the_hdr, 255);
+    bits[255] = RLE_BIT(*hdrP, 255);
 
     /* If saving only non-background pixels, find runs of them.  Note
        that the alpha channel is considered to be background iff it is
        zero.
     */
-    if (the_hdr->background) {
+    if (hdrP->background) {
         int i;
         /* Find runs in each color individually, merging them as we go. */
         nrun = 0;               /* start out with no runs */
         /* Alpha channel first */
-        if (the_hdr->alpha)
-            nrun = findruns(rows[-1], rowlen, 0, nrun, the_hdr->priv.put.brun);
+        if (hdrP->alpha)
+            nrun = findruns(rows[-1], rowlen, 0, nrun, hdrP->priv.put.brun);
         /* Now the color channels */
-        for (i = 0; i < the_hdr->ncolors; ++i) {
+        for (i = 0; i < hdrP->ncolors; ++i) {
             if (bits[i])
-                nrun = findruns(rows[i], rowlen, the_hdr->bg_color[i],
-                                nrun, the_hdr->priv.put.brun);
+                nrun = findruns(rows[i], rowlen, hdrP->bg_color[i],
+                                nrun, hdrP->priv.put.brun);
         }
     } else {
-        the_hdr->priv.put.brun[0][0] = 0;
-        the_hdr->priv.put.brun[0][1] = rowlen - 1;
+        hdrP->priv.put.brun[0][0] = 0;
+        hdrP->priv.put.brun[0][1] = rowlen - 1;
         nrun = 1;
     }
     /* One final pass merges runs with fewer than 4 intervening pixels
@@ -374,7 +383,7 @@ rle_putrow(rle_pixel ** const rows,
     if (nrun > 1) {
         unsigned int i;
         for (i = nrun - 1; i > 0; --i) {
-            short (* pbrun)[2] = the_hdr->priv.put.brun;
+            short (* pbrun)[2] = hdrP->priv.put.brun;
 
             if (pbrun[i][1] - pbrun[i][0] > 255 &&
                 pbrun[i-1][1] + 4 > pbrun[i][0]) {
@@ -397,13 +406,13 @@ rle_putrow(rle_pixel ** const rows,
         short runval;         /* Data value for current run. */
         int mask;
 
-        if (the_hdr->priv.put.nblank > 0) {
-            SkipBlankLines(the_hdr->priv.put.nblank);
-            the_hdr->priv.put.nblank = 0;
+        if (hdrP->priv.put.nblank > 0) {
+            SkipBlankLines(hdrP->priv.put.nblank);
+            hdrP->priv.put.nblank = 0;
         }
         /* Do all channels */
-        for (mask = (the_hdr->alpha ? -1 : 0), rstart = 0, runval = 0;
-             mask < (int)the_hdr->ncolors;
+        for (mask = (hdrP->alpha ? -1 : 0), rstart = 0, runval = 0;
+             mask < (int)hdrP->ncolors;
              ++mask) {
 
             if (bits[mask & 0xff]) {
@@ -414,97 +423,97 @@ rle_putrow(rle_pixel ** const rows,
                    bits[mask & 0xff], as bits[255] is for the alpha channel.
                 */
 
-                putRowOneColor(the_hdr, the_hdr->priv.put.brun,
+                putRowOneColor(hdrP, hdrP->priv.put.brun,
                                rows[mask], rowlen, nrun,
                                &rstart, &runval);
 
-                if (mask != the_hdr->ncolors - 1)
+                if (mask != hdrP->ncolors - 1)
                     NewScanLine(FALSE);
             }
         }
     }
     /* Increment to next scanline */
-    ++the_hdr->priv.put.nblank;
+    ++hdrP->priv.put.nblank;
 
     /* flush every scanline */
-    fflush(the_hdr->rle_file);
+    fflush(hdrP->rle_file);
 }
 
 
 
 void
-rle_put_init(rle_hdr * const the_hdr) {
+rle_put_init(rle_hdr * const hdrP) {
 /*----------------------------------------------------------------------------
   Initialize the header structure for writing scanlines.
 
   Inputs:
        [None]
   Outputs:
-       the_hdr:        Private portions initialized for output.
+       *hdrP:        Private portions initialized for output.
 -----------------------------------------------------------------------------*/
-    the_hdr->dispatch = RUN_DISPATCH;
+    hdrP->dispatch = RUN_DISPATCH;
 
-    if (the_hdr->is_init != RLE_INIT_MAGIC) {
-        the_hdr->cmd = "Urt";
-        the_hdr->file_name = "some file";
+    if (hdrP->is_init != RLE_INIT_MAGIC) {
+        hdrP->cmd = "Urt";
+        hdrP->file_name = "some file";
     }
-    the_hdr->priv.put.nblank = 0;       /* Reinit static vars */
+    hdrP->priv.put.nblank = 0;       /* Reinit static vars */
     /* Would like to be able to free previously allocated storage,
      * but can't count on a non-NULL value being a valid pointer.
      */
-    the_hdr->priv.put.brun = NULL;
-    the_hdr->priv.put.fileptr = 0;
+    hdrP->priv.put.brun = NULL;
+    hdrP->priv.put.fileptr = 0;
 
     /* Only save alpha if alpha AND alpha channel bit are set. */
-    if (the_hdr->alpha)
-        the_hdr->alpha = (RLE_BIT( *the_hdr, -1 ) != 0);
+    if (hdrP->alpha)
+        hdrP->alpha = (RLE_BIT( *hdrP, -1 ) != 0);
     else
-        RLE_CLR_BIT(*the_hdr, -1);
+        RLE_CLR_BIT(*hdrP, -1);
 }
 
 
 
 void
-rle_put_setup(rle_hdr * const the_hdr) {
+rle_put_setup(rle_hdr * const hdrP) {
 /*----------------------------------------------------------------------------
   Initialize for writing RLE, and write header to output file.
 
   Inputs:
-       the_hdr:        Describes output image.
+       *hdrP:        Describes output image.
   Outputs:
-       the_hdr:        Initialized.
+       *hdrP:        Initialized.
 -----------------------------------------------------------------------------*/
 
-    rle_put_init( the_hdr );
-    the_hdr->img_num++;         /* Count output images. */
+    rle_put_init(hdrP);
+    ++hdrP->img_num;         /* Count output images. */
     Setup();
 }
 
 
 
 void
-rle_defaultBlockHook(rle_hdr * const the_hdr) {
+rle_defaultBlockHook(rle_hdr * const hdrP) {
 }
 
 
 
 void
-rle_puteof(rle_hdr * const the_hdr) {
+rle_puteof(rle_hdr * const hdrP) {
 /*----------------------------------------------------------------------------
   Write an EOF code into the output file.
 -----------------------------------------------------------------------------*/
-    if (the_hdr->dispatch == NO_DISPATCH) {
+    if (hdrP->dispatch == NO_DISPATCH) {
         /* puteof already done */
     } else {
         PutEof();
-        fflush( the_hdr->rle_file);
+        fflush( hdrP->rle_file);
         /* Free storage allocated by rle_put_init. */
-        if (the_hdr->priv.put.brun) {
-            free(the_hdr->priv.put.brun);
-            the_hdr->priv.put.brun = NULL;
+        if (hdrP->priv.put.brun) {
+            free(hdrP->priv.put.brun);
+            hdrP->priv.put.brun = NULL;
         }
         /* Signal that puteof has been called. */
-        the_hdr->dispatch = NO_DISPATCH;
+        hdrP->dispatch = NO_DISPATCH;
     }
 }
 

@@ -71,22 +71,22 @@ extern struct rle_dispatch_tab rle_DTable[];
  * These definitions presume the existence of a variable called
  * "fileptr", declared "long * fileptr".  *fileptr should be
  * initialized to 0 before calling Setup().
- * A pointer "the_hdr" declared "rle_hdr * the_hdr" is also
+ * A pointer 'hdrP' declared "rle_hdr * the_hdr" is also
  * presumed to exist.
  */
-#define     rle_magic           (rle_DTable[(int)the_hdr->dispatch].magic)
-#define     Setup()             (*rle_DTable[(int)the_hdr->dispatch].setup)(the_hdr)
-#define     SkipBlankLines(n)   (*rle_DTable[(int)the_hdr->dispatch].skipBlankLines)(n, the_hdr)
-#define     SetColor(c)         (*rle_DTable[(int)the_hdr->dispatch].setColor)(c, the_hdr)
-#define     SkipPixels(n, l, r) (*rle_DTable[(int)the_hdr->dispatch].skipPixels)(n,l,r, the_hdr)
-#define     NewScanLine(flag)   (*rle_DTable[(int)the_hdr->dispatch].newScanLine)(flag, the_hdr)
-#define     putdata(buf, len)   (*rle_DTable[(int)the_hdr->dispatch].putdat)(buf, len, the_hdr)
-#define     putrun(val, len, f) (*rle_DTable[(int)the_hdr->dispatch].putrn)(val,len,f, the_hdr)
-#define     BlockHook()         (*rle_DTable[(int)the_hdr->dispatch].blockHook)(the_hdr)
-#define     PutEof()            (*rle_DTable[(int)the_hdr->dispatch].putEof)(the_hdr)
+#define     rle_magic           (rle_DTable[(int)hdrP->dispatch].magic)
+#define     Setup()             (*rle_DTable[(int)hdrP->dispatch].setup)(hdrP)
+#define     SkipBlankLines(n)   (*rle_DTable[(int)hdrP->dispatch].skipBlankLines)(n, hdrP)
+#define     SetColor(c)         (*rle_DTable[(int)hdrP->dispatch].setColor)(c, hdrP)
+#define     SkipPixels(n, l, r) (*rle_DTable[(int)hdrP->dispatch].skipPixels)(n,l,r, hdrP)
+#define     NewScanLine(flag)   (*rle_DTable[(int)hdrP->dispatch].newScanLine)(flag, hdrP)
+#define     putdata(buf, len)   (*rle_DTable[(int)hdrP->dispatch].putdat)(buf, len, hdrP)
+#define     putrun(val, len, f) (*rle_DTable[(int)hdrP->dispatch].putrn)(val,len,f, hdrP)
+#define     BlockHook()         (*rle_DTable[(int)hdrP->dispatch].blockHook)(hdrP)
+#define     PutEof()            (*rle_DTable[(int)hdrP->dispatch].putEof)(hdrP)
 
 void
-rle_defaultBlockHook(rle_hdr * the_hdr);
+rle_defaultBlockHook(rle_hdr * hdrP);
 /*
  * States for run detection
  */
