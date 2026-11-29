@@ -424,7 +424,7 @@ writePgmRaster(unsigned int const width,
         for (x = 0; x < width; ++x) {
             pixelrow[x] = scanline[0][x];
             if (hdr.alpha)
-                alpharow[x] = scanline[1][x];
+                alpharow[x] = scanline[-1][x];
             else
                 alpharow[x] = 0;
         }
