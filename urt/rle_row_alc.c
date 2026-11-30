@@ -119,7 +119,7 @@ rle_row_alloc(rle_hdr *     const the_hdr,
 
             colorScanbuf =  the_hdr->alpha ? &scanbuf[1] : &scanbuf[0];
 
-            for (i = -the_hdr->alpha; i < the_hdr->ncolors; ++i) {
+            for (i = -the_hdr->alpha; i < (int)the_hdr->ncolors; ++i) {
                 if (RLE_BIT(*the_hdr, i)) {
                     colorScanbuf[i] = pixbuf;
                     pixbuf += rowlen;
