@@ -1,3 +1,4 @@
+#include "pm.h"
 /*
  * This software is copyrighted as noted below.  It may be freely copied,
  * modified, and redistributed, provided that the copyright notice is
@@ -38,28 +39,6 @@
 
 
 
-
-static unsigned int
-numChannels(const rle_hdr * const the_hdr) {
-
-    unsigned int nchan;
-    unsigned int i;
-
-    nchan = 0; /* initial value */
-
-    if (the_hdr->alpha && RLE_BIT(*the_hdr, RLE_ALPHA))
-        ++nchan;
-
-    for (i = 0; i < the_hdr->ncolors; ++i) {
-        if (RLE_BIT(*the_hdr, i))
-            ++nchan;
-    }
-
-    return nchan;
-}
-
-
-
 int
 rle_row_alloc(rle_hdr *     const the_hdr,
               rle_pixel *** const scanP) {
@@ -75,7 +54,6 @@ rle_row_alloc(rle_hdr *     const the_hdr,
 
                        Note that if the image has an alpha channel, this is
                        the _second_ element of the array.
-                       if present.
 
        Returns 0 for success, -1 if malloc failed.
 
@@ -92,45 +70,39 @@ rle_row_alloc(rle_hdr *     const the_hdr,
        usage.
     */
 
-    unsigned int const nchan  = numChannels(the_hdr);
     unsigned int const ncol   = the_hdr->ncolors + the_hdr->alpha;
     unsigned int const rowlen = the_hdr->xmax + 1;
 
     int          retval;
     rle_pixel ** scanbuf;
-    rle_pixel *  pixbuf;
 
     MALLOCARRAY(scanbuf, ncol);
 
     if (!scanbuf)
         retval = -1;
     else {
-        MALLOCARRAY(pixbuf, nchan * rowlen);
+        rle_pixel ** colorScanbuf;
+        int i;
 
-        if (!pixbuf)
-            retval = -1;
-        else {
-            rle_pixel ** colorScanbuf;
-            int i;
+        assert(the_hdr->alpha == 0 || the_hdr->alpha == 1);
 
-            retval = 0;
+        colorScanbuf =  the_hdr->alpha ? &scanbuf[1] : &scanbuf[0];
 
-            assert(the_hdr->alpha == 0 || the_hdr->alpha == 1);
+        for (i = -the_hdr->alpha, retval = 0;
+             i < (int)the_hdr->ncolors && retval == 0;
+             ++i) {
 
-            colorScanbuf =  the_hdr->alpha ? &scanbuf[1] : &scanbuf[0];
-
-            for (i = -the_hdr->alpha; i < (int)the_hdr->ncolors; ++i) {
-                if (RLE_BIT(*the_hdr, i)) {
-                    colorScanbuf[i] = pixbuf;
-                    pixbuf += rowlen;
-                } else
-                    colorScanbuf[i] = 0;
-            }
-            *scanP = colorScanbuf;
-
-            if (retval != 0)
-                free(scanbuf);
+            if (RLE_BIT(*the_hdr, i)) {
+                MALLOCARRAY(colorScanbuf[i], rowlen);
+                if (!colorScanbuf[i])
+                    retval = -1;
+            } else
+                colorScanbuf[i] = 0;
         }
+        *scanP = colorScanbuf;
+
+        if (retval != 0)
+            free(scanbuf);
     }
     return retval;
 }
@@ -154,13 +126,10 @@ rle_row_free(rle_hdr *    const the_hdr,
     rle_pixel ** const scanbuf = scanP - the_hdr->alpha;
 
     for (i = 0; i < (int)the_hdr->ncolors + the_hdr->alpha; i++) {
-        if (scanbuf[i]) {
+        if (scanbuf[i])
             free(scanbuf[i]);
-            break;
-        }
     }
     free(scanbuf);
 }
-
 
 
