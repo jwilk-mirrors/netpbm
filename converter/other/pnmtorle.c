@@ -219,7 +219,7 @@ writeRleData(bool         const verbose,
              gray         const maxval,
              int          const format) {
 
-    unsigned int scan;
+    unsigned int row;
     xel * xelrow;
     rle_pixel *** scanlines;
 
@@ -231,9 +231,9 @@ writeRleData(bool         const verbose,
     if (scanlines == NULL)
         pm_error("Failed to allocate memory for %u scanline pointers", height);
 
-    for (scan = 0; scan < height; ++scan) {
+    for (row = 0; row < height; ++row) {
         int rc;
-        rc = rle_row_alloc(hdrP, &scanlines[scan]);
+        rc = rle_row_alloc(hdrP, &scanlines[row]);
         if (rc < 0)
             pm_error("Failed to allocate memory for a scanline");
     }
@@ -242,13 +242,13 @@ writeRleData(bool         const verbose,
     switch (format) {
     case PBM_FORMAT:
     case RPBM_FORMAT: {
-        unsigned int scan;
-        for (scan = 0; scan < height; ++scan) {
-            rle_pixel ** const scanline = scanlines[height - scan - 1];
+        unsigned int row;
+        for (row = 0; row < height; ++row) {
+            rle_pixel ** const scanline = scanlines[height - row - 1];
             unsigned int col;
             pnm_readpnmrow(ifP, xelrow, width, maxval, format);
             for (col = 0; col < width; ++col) {
-                scanline[RLE_RED][col] = PNM_GET1(xelrow[col]) ? 255 : 0;
+                scanline[RLE_GRAY][col] = PNM_GET1(xelrow[col]) ? 255 : 0;
                 if (wantAlpha)
                     scanline[RLE_ALPHA][col] = scanline[RLE_RED][col];
             }
@@ -256,24 +256,24 @@ writeRleData(bool         const verbose,
     } break;
     case PGM_FORMAT:
     case RPGM_FORMAT: {
-        unsigned int scan;
-        for (scan = 0; scan < height; ++scan) {
-            rle_pixel ** const scanline = scanlines[height - scan - 1];
+        unsigned int row;
+        for (row = 0; row < height; ++row) {
+            rle_pixel ** const scanline = scanlines[height - row - 1];
             unsigned int col;
             pnm_readpnmrow(ifP, xelrow, width, maxval, format);
             for (col = 0; col < width; ++col) {
-                scanline[RLE_RED][col] = PNM_GET1(xelrow[col]);
+                scanline[RLE_GRAY][col] = PNM_GET1(xelrow[col]);
                 if (wantAlpha)
                     scanline[RLE_ALPHA][col] =
-                        scanline[RLE_RED][col] ? 255 : 0;
+                        scanline[RLE_GRAY][col] ? 255 : 0;
             }
         }
     } break;
     case PPM_FORMAT:
     case RPPM_FORMAT: {
-        unsigned int scan;
-        for (scan = 0; scan < height; scan++) {
-            rle_pixel ** const scanline = scanlines[height - scan - 1];
+        unsigned int row;
+        for (row = 0; row < height; row++) {
+            rle_pixel ** const scanline = scanlines[height - row - 1];
 
             unsigned int col;
 
@@ -293,11 +293,11 @@ writeRleData(bool         const verbose,
         } break;
     }
     /* Write out data in URT order (bottom to top). */
-    for (scan = 0; scan < height; ++scan)
-        rle_putrow(scanlines[scan], width, hdrP);
+    for (row = 0; row < height; ++row)
+        rle_putrow(scanlines[row], width, hdrP);
 
-    for (scan = 0; scan < height; ++scan)
-        rle_row_free(hdrP, scanlines[scan]);
+    for (row = 0; row < height; ++row)
+        rle_row_free(hdrP, scanlines[row]);
     free(scanlines);
     free(xelrow);
 
@@ -317,13 +317,13 @@ skipData(FILE      *  const ifP,
          int          const format) {
 
     xel * xelrow;
-    unsigned int scan;
+    unsigned int row;
 
     MALLOCARRAY(xelrow, width);
     if (xelrow == NULL)
         pm_error("Failed to allocate memory for row of %u pixels", width);
 
-    for (scan=0; scan < height; ++scan)
+    for (row = 0; row < height; ++row)
         pnm_readpnmrow(ifP, xelrow, width, maxval, format);
 
     free(xelrow);
