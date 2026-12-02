@@ -44,6 +44,7 @@ static JxlMemoryManager * const memoryManagerP = NULL;
 
 struct CmdlineInfo {
     const char * inputFileName;
+    unsigned int lossless;
     unsigned int verbose;
 };
 
@@ -60,6 +61,8 @@ parseCommandLine(int                  argc,
 
     MALLOCARRAY(option_def, 100);
 
+    OPTENT3(0,  "lossless",     OPT_FLAG,       NULL,
+            &cmdlineP->lossless,       0);
     OPTENT3(0,  "verbose",      OPT_FLAG,       NULL,
             &cmdlineP->verbose,        0);
 
@@ -175,6 +178,7 @@ readRaster(struct pam             const inpam,
 static void
 setBasicInfo(JxlEncoder *   const encoderP,
              struct pam     const inpam,
+             bool           const wantLossless,
              JxlBasicInfo * const basicInfoP) {
 
     struct PamPlaneDesc const planeDesc = planeDescFmDepth(inpam.depth);
@@ -186,7 +190,7 @@ setBasicInfo(JxlEncoder *   const encoderP,
     basicInfoP->xsize                 = inpam.width;
     basicInfoP->ysize                 = inpam.height;
     basicInfoP->bits_per_sample       = pm_maxvaltobits(inpam.maxval);
-    basicInfoP->uses_original_profile = JXL_FALSE;
+    basicInfoP->uses_original_profile = wantLossless ? JXL_TRUE : JXL_FALSE;
     basicInfoP->num_color_channels    = planeDesc.colorPlaneCt;
     basicInfoP->num_extra_channels    = planeDesc.alphaPlaneCt;
 
@@ -210,7 +214,7 @@ setColorEncoding(JxlEncoder *   const encoderP,
     JxlColorEncodingSetToSRGB(&colorEncoding, isGray);
         /* This is a lie; true Netpbm formats use the older ITU-R
            Recommendation BT.709 color space.  sRGB is the closest 'libjxl'
-           can get to that (far clsoer than the default when you supply
+           can get to that (far closer than the default when you supply
            floating point samples, which is linear sRGB).
         */
 
@@ -258,6 +262,19 @@ setExtraChannelInfo(JxlEncoder *   const encoderP,
         JxlEncoderSetExtraChannelName(
             encoderP, alphaExtraChanIdx, "alpha", strlen("alpha"));
     }
+}
+
+
+
+static void
+setLossless(JxlEncoderFrameSettings * const frameSettingsP) {
+
+    JxlEncoderStatus rc;
+
+    rc = JxlEncoderSetFrameLossless(frameSettingsP, JXL_TRUE);
+
+    if (rc != JXL_ENC_SUCCESS)
+        pm_error("JxlEncoderSetFrameLossless failed");
 }
 
 
@@ -318,6 +335,7 @@ static void
 convert(struct pam            const inpam,
         const unsigned char * const samples,
         size_t                const samplesSz,
+        bool                  const wantLossless,
         FILE *                const ofP) {
 
     JxlEncoder * const encoderP = JxlEncoderCreate(memoryManagerP);
@@ -327,7 +345,7 @@ convert(struct pam            const inpam,
     else {
         JxlBasicInfo basicInfo;
 
-        setBasicInfo(encoderP, inpam, &basicInfo);
+        setBasicInfo(encoderP, inpam, wantLossless, &basicInfo);
 
         setColorEncoding(encoderP, inpam);
 
@@ -340,12 +358,15 @@ convert(struct pam            const inpam,
         if (!frameSettingsP)
             pm_error("Failed to create JxlEncoderFrameSettings object");
         else {
+            JxlEncoderStatus rc;
+
+            if (wantLossless)
+                setLossless(frameSettingsP);
+
             JxlPixelFormat const pixelFormat = {inpam.depth,
                                                 JXL_TYPE_FLOAT,
                                                 JXL_NATIVE_ENDIAN,
                                                 0};
-
-            JxlEncoderStatus rc;
 
             rc = JxlEncoderAddImageFrame(frameSettingsP,
                                          &pixelFormat,
@@ -382,7 +403,7 @@ pamtojpegxl(FILE *             const ifP,
 
     readRaster(inpam, &samples, &samplesSz);
 
-    convert(inpam, samples, samplesSz, ofP);
+    convert(inpam, samples, samplesSz, !!cmdline.lossless, ofP);
 
     free((unsigned char *)samples);
 }
