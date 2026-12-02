@@ -42,31 +42,28 @@
  * or 1/120" in between.
  */
 
+#include <stdbool.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
 #include "pm_c_util.h"
-#include "pbm.h"
-#include "shhopt.h"
 #include "mallocvar.h"
+#include "shhopt.h"
+#include "pbm.h"
 
-struct cmdlineInfo {
-    unsigned char graph_mode;
-    unsigned int passes;
-    unsigned int nFiles;
+struct CmdlineInfo {
+    unsigned char graphMode;
+    unsigned int  passCt;
+    unsigned int  fileCt;
     const char ** inputFile;
 };
 
 
-bool sent_xon; /* We have send x-on to enable the printer already */
-
-
-
 
 static void
-parseCommandLine(int argc, char ** const argv,
-                 struct cmdlineInfo * const cmdlineP) {
+parseCommandLine(int argc, const char ** const argv,
+                 struct CmdlineInfo * const cmdlineP) {
 
     optStruct3 opt;
     optEntry option_def[100];
@@ -84,7 +81,7 @@ parseCommandLine(int argc, char ** const argv,
     opt.short_allowed = 0;
     opt.allowNegNum = 0;
 
-    pm_optParseOptions3(&argc, argv, opt, sizeof(opt), 0);
+    pm_optParseOptions4(&argc, argv, opt, sizeof(opt), 0);
         /* Uses and sets argc, argv, and some of *cmdlineP and others. */
 
     if (!xresSpec)
@@ -93,9 +90,9 @@ parseCommandLine(int argc, char ** const argv,
         pm_error("You must specify the -yres option");
 
     switch (xres) {
-    case  60: cmdlineP->graph_mode = 'K';                  break;
-    case 120: cmdlineP->graph_mode = slowMode ? 'L' : 'Y'; break;
-    case 240: cmdlineP->graph_mode = 'Z';                  break;
+    case  60: cmdlineP->graphMode = 'K';                  break;
+    case 120: cmdlineP->graphMode = slowMode ? 'L' : 'Y'; break;
+    case 240: cmdlineP->graphMode = 'Z';                  break;
     default:
         pm_error("Please specify 60, 120, or 240 for -xres");
     }
@@ -103,10 +100,11 @@ parseCommandLine(int argc, char ** const argv,
     if (yres != 60 && yres != 120 && yres != 240)
         pm_error("Please specify 60, 120, or 240 for -yres");
 
-    cmdlineP->passes = yres / 60;
+    cmdlineP->passCt = yres / 60;
 
-    cmdlineP->nFiles = MAX(argc-1, 1);
-    MALLOCARRAY_NOFAIL(cmdlineP->inputFile, cmdlineP->nFiles);
+    cmdlineP->fileCt = MAX(argc-1, 1);
+
+    MALLOCARRAY_NOFAIL(cmdlineP->inputFile, cmdlineP->fileCt);
 
     if (argc-1 < 1)
         cmdlineP->inputFile[0] = "-";
@@ -119,69 +117,110 @@ parseCommandLine(int argc, char ** const argv,
 
 
 
-/* Read all pbm images from a filehandle and print them */
 static void
-process_handle(FILE *        const fh,
-               unsigned char const graph_mode,
-               unsigned int  const passes) {
+readPrinterRaster(FILE *          const ifP,
+                  unsigned int    const cols,
+                  unsigned int    const rows,
+                  int             const format,
+                  unsigned int    const passCt,
+                  unsigned int    const row,
+                  bit *           const bitrow,
+                  unsigned char * const output) {
+
+    unsigned int bitline;
+        /* pixel line within a single printing line */
+
+    memset(output, 0, sizeof(*output) * cols * passCt);
+        /* Initialize buffer to all white */
+
+    for (bitline = 0; bitline < 8; ++bitline) {
+        unsigned int pass;
+
+        for (pass = 0; pass < passCt; ++pass) {
+            /* don't read beyond the end of the image if height is not a
+               multiple of passes
+            */
+            if (row + bitline * passCt + pass < rows) {
+                unsigned int col;
+
+                pbm_readpbmrow(ifP, bitrow, cols, format);
+
+                for (col = 0; col < cols; ++col) {
+                    if (bitrow[col] == PBM_BLACK) {
+                        output[cols * pass + col] |=
+                            1 << (7 - bitline);
+                    }
+                }
+            }
+        }
+    }
+}
+
+
+
+static void
+printLine(const unsigned char * const output,
+          unsigned char         const graphMode,
+          unsigned int          const passCt,
+          unsigned int          const cols) {
+
+    unsigned int pass;
+
+    for (pass = 0; pass < passCt; ++pass) {
+        /* write graphics data */
+        putchar(0x1b); putchar(graphMode);
+        putchar(cols & 0xff); putchar((cols >> 8) & 0xff);
+        fwrite(output + pass * cols, sizeof(*output), cols, stdout);
+
+        /* Carriage return */
+        putchar('\r');
+
+        /* move one pixel down */
+        putchar(0x1b); putchar('J'); putchar(4 / passCt);
+    }
+}
+
+
+
+static void
+doOneStream(FILE *        const ifP,
+            unsigned char const graphMode,
+            unsigned int  const passCt) {
+/*----------------------------------------------------------------------------
+   Read all PBM images from *ifP and print them.
+-----------------------------------------------------------------------------*/
     int eof;
 
-    while(pbm_nextimage(fh, &eof), eof == 0) {
-        /* pbm header dats */
+    while (pbm_nextimage(ifP, &eof), eof == 0) {
         int cols, rows, format;
-        /* iteration variables */
-        unsigned int x, y;
-        unsigned int bitline; /* pixel line within a single printing line */
-        unsigned int pass;
-        /* here we build the to-be-printed data */
-        unsigned char *output;  /* for reading one row from the file */
-        bit *row;
+        unsigned int row;
+        unsigned char * output;
+            /* Buffer for one row of the to-be-printed data */
+        bit * bitrow;
+            /* Input buffer */
 
-        /* Enable printer in case it is disabled, do it only once */
-        if(!sent_xon) {
-            putchar(0x11);
-            sent_xon = TRUE;
+        pbm_readpbminit(ifP, &cols, &rows, &format);
+
+        MALLOCARRAY(output, cols * passCt);
+        if (output == NULL) {
+            pm_error("Unable to allocate a buffer for %u columns, "
+                     "%u passes", cols, passCt);
         }
 
-        pbm_readpbminit(fh, &cols, &rows, &format);
+        bitrow = pbm_allocrow(cols);
 
-        output = malloc(sizeof(*output) * cols * passes);
-        if(output == NULL)
-            pm_error("Out of memory");
-        row = pbm_allocrow(cols);
+        for (row = 0; row < rows; row += 8 * passCt) {
+            readPrinterRaster(ifP, cols, rows, format, passCt, row,
+                              bitrow, output);
 
-        for(y = 0; y < rows; y += 8 * passes) {
-            memset(output, 0, sizeof(*output) * cols * passes);
-            for(bitline = 0; bitline < 8; ++bitline)
-                for(pass = 0; pass < passes; ++pass)
-                    /* don't read beyond the end of the image if
-                       height is not a multiple of passes
-                    */
-                    if(y + bitline * passes + pass < rows) {
-                        pbm_readpbmrow(fh, row, cols, format);
-                        for(x = 0; x < cols; ++x)
-                            if(row[x] == PBM_BLACK)
-                                output[cols * pass + x] |= 1 << (7 - bitline);
-                    }
-            for(pass = 0; pass < passes; ++pass){
-                /* write graphics data */
-                putchar(0x1b); putchar(graph_mode);
-                putchar(cols & 0xff); putchar((cols >> 8) & 0xff);
-                fwrite(output + pass * cols, sizeof(*output), cols, stdout);
-
-                /* Carriage return */
-                putchar('\r');
-
-                /* move one pixel down */
-                putchar(0x1b); putchar('J'); putchar(4 / passes);
-            }
+            printLine(output, graphMode, passCt, cols);
 
             /* move one line - passes pixel down */
             putchar(0x1b); putchar('J'); putchar(24 - 4);
         }
         putchar(0x0c); /* Form-feed */
 
-        pbm_freerow(row);
+        pbm_freerow(bitrow);
         free(output);
     }
 }
@@ -189,22 +228,26 @@ process_handle(FILE *        const fh,
 
 
 int
-main(int argc,char **argv) {
+main(int argc, const char ** argv) {
 
-  struct cmdlineInfo cmdline;
+  struct CmdlineInfo cmdline;
   unsigned int i;
 
-  pbm_init(&argc, argv);
+  pm_proginit(&argc, argv);
 
   parseCommandLine(argc, argv, &cmdline);
 
-  sent_xon = FALSE;
+  putchar(0x11);    /* Enable printer in case it is disabled */
 
-  for (i = 0; i < cmdline.nFiles; ++i) {
-      FILE *ifP;
+  for (i = 0; i < cmdline.fileCt; ++i) {
+      FILE * ifP;
+
       pm_message("opening '%s'", cmdline.inputFile[i]);
+
       ifP = pm_openr(cmdline.inputFile[i]);
-      process_handle(ifP, cmdline.graph_mode, cmdline.passes);
+
+      doOneStream(ifP, cmdline.graphMode, cmdline.passCt);
+
       pm_close(ifP);
   }
 
