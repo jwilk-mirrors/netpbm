@@ -94,11 +94,11 @@ parseCommandLine(int argc, const char ** const argv,
     case 120: cmdlineP->graphMode = slowMode ? 'L' : 'Y'; break;
     case 240: cmdlineP->graphMode = 'Z';                  break;
     default:
-        pm_error("Please specify 60, 120, or 240 for -xres");
+        pm_error("-xres must be 60, 120, or 240.  You specified %u", xres);
     }
 
     if (yres != 60 && yres != 120 && yres != 240)
-        pm_error("Please specify 60, 120, or 240 for -yres");
+        pm_error("-yres must be 60, 120, or 240.  You specified %u", yres);
 
     cmdlineP->passCt = yres / 60;
 
