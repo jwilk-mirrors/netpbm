@@ -43,6 +43,7 @@
  */
 
 #include <stdbool.h>
+#include <assert.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -133,6 +134,8 @@ readPrinterRaster(FILE *          const ifP,
     memset(output, 0, sizeof(*output) * cols * passCt);
         /* Initialize buffer to all white */
 
+    assert(passCt <= 4); /* 240 max dpi, 60 dpi per pass */
+
     for (bitline = 0; bitline < 8; ++bitline) {
         unsigned int pass;
 
@@ -200,6 +203,9 @@ doOneStream(FILE *        const ifP,
             /* Input buffer */
 
         pbm_readpbminit(ifP, &cols, &rows, &format);
+
+        if (cols > UINT_MAX/passCt)
+            pm_message("Image too wide for computations (%u columns)", cols);
 
         MALLOCARRAY(output, cols * passCt);
         if (output == NULL) {

@@ -189,6 +189,9 @@ not yet  BJH  Release 11.17.00
               ppmglobe: fix bug: accepts only color names for the background
               color specification.  Thanks Scott Pakin.
 
+              pbmtoibm23xx: fix memory corruption with insanely large image.
+              Found by [11반]배승원_0169 <qotmddnjs@ajou.ac.kr>.
+
               build: restore ability to use external JBIG library instead of
               built-in one.  Broken in Netpbm 11.16 (September 2026).
 
@@ -963,7 +966,7 @@ not yet  BJH  Release 11.17.00
               (March 2021).
 
               Build: Make it work on systems that don't have date +%s.  Broken
-              in Netpbm 10.78 (March 2017).  Thanks Claes Nästén
+              in Netpbm 10.78 (March 2017).  Thanks Claes NÃ¤stÃ©n
               (pekdon@gmail.com).
 
               Build: Fix for MacOS build failures with missing sprintf and
@@ -6218,7 +6221,7 @@ not yet  BJH  Release 11.17.00
               pnmtotiff:  Add -flate, -adobeflate.  Thanks Peter Creath.
 
               pnmindex: Fix bug with -size option.  Thanks 
-              Andr� Majorel <amajorel@teaser.fr>
+              André Majorel <amajorel@teaser.fr>
 
               pnmflip: Fix memory leak, plus make special case for PBM
               images that uses 12 times less memory.  Thanks
