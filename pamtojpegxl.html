@@ -13,6 +13,7 @@ pamtojpegxl - convert Netpbm image to a JPEG XL image
 
 <b>pamtojpegxl</b>
 <i>filename</i>
+[<b>-lossless</b>]
 
 <p>Minimum unique abbreviation of option is acceptable.  You may use double
 hyphens instead of single hyphen to denote options.  You may use white
@@ -59,9 +60,15 @@ generated and interpreted 60% faster than JPEG and has a lossless option.
 Common Options</a>), <b>pamtojpegxl</b> recognizes the following
 command line options:
 
-<p>(There are no additional options).
-
 <dl compact>
+<dt><b>-lossless</b>
+<dd>This causes the program&apos;s output to contain all of the information
+from the input, at the expense of making the output larger.  By default, the
+output may describe an image which is slightly different visually from the
+input, but much smaller.  That means, for example, that if you convert it back
+to Netpbm format with <b>jpegxltopam</b>, the result will not be identical to
+the original Netpbm format image.  But with <b>-lossless</b>, they will be
+identical.
 </dl>
 
      
