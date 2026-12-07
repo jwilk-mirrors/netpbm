@@ -9,6 +9,7 @@
 
 #define _XOPEN_SOURCE 500  /* get M_PI in math.h */
 
+#include <stdbool.h>
 #include <math.h>
 #include <string.h>
 
@@ -16,19 +17,33 @@
 #include "ppm.h"
 #include "ppmdraw.h"
 
-#define dtr(x)  (((x) * M_PI) / 180.0)
+static double
+dtr(double const arg) {
 
-static int argn, rows, cols, x, y, size, angle, transparent;
-static pixel **pixels;
-static pixval maxval;
-static pixel rgbcolor, backcolor;
+    return (arg * M_PI) / 180.0;
+}
 
-/*  DRAWTEXT  --  Draw text at current location and advance to
-          start of next line.  */
+
+
+static int x, y;
+    /* State used and modified by 'drawText' */
+
+
 
 static void
-drawtext(const char * const text) {
-
+drawtext(const char * const text,
+         int          const rows,
+         int          const cols,
+         pixval       const maxval,
+         int          const size,
+         int          const angle,
+         bool         const transparent,
+         pixel **     const pixels,
+         pixel        const rgbcolor,
+         pixel        const backcolor) {
+/*----------------------------------------------------------------------------
+ Draw text at current location and advance to start of next line.
+-----------------------------------------------------------------------------*/
     if (!transparent && strlen(text) > 0) {
         struct fillobj * handle;
 
@@ -56,8 +71,6 @@ drawtext(const char * const text) {
         p1x = (int) ((x + left * cosa + bottom * sina) + 0.5);
         p1y = (int) ((y + bottom * cosa + -left * sina) + 0.5);
 
-#define WERF    ppmd_fill_drawproc, handle
-
         p2x = (int) (p1x - sina * ly + 0.5);
         p2y = (int) ((p1y - cosa * ly) + 0.5);
 
@@ -69,16 +82,16 @@ drawtext(const char * const text) {
 
         ppmd_line(pixels, cols, rows, maxval,
                   p1x, p1y, p2x, p2y,
-                  WERF);
+                  ppmd_fill_drawproc, handle);
         ppmd_line(pixels, cols, rows, maxval,
                   p2x, p2y, p3x, p3y,
-                  WERF);
+                  ppmd_fill_drawproc, handle);
         ppmd_line(pixels, cols, rows, maxval,
                   p3x, p3y, p4x, p4y,
-                  WERF);
+                  ppmd_fill_drawproc, handle);
         ppmd_line(pixels, cols, rows, maxval,
                   p4x, p4y, p1x, p1y,
-                  WERF);
+                  ppmd_fill_drawproc, handle);
 
 
         ppmd_fill(pixels, cols, rows, maxval,
@@ -103,20 +116,25 @@ drawtext(const char * const text) {
 
 
 int
-main(int argc, char *argv[]) {
+main(int argc, const char ** argv) {
 
-    FILE *ifP;
+    int argn;
+    int rows, cols;
+    int size;
+    int angle;
+    bool transparent;
+    pixel ** pixels;
+    pixval maxval;
+    pixel rgbcolor, backcolor;
+    FILE * ifP;
 
-    /* Process standard command line arguments */
-
-    ppm_init(&argc, argv);
+    pm_proginit(&argc, argv);
 
     argn = 1;
 
-    /* Check for explicit input file specification,  Note that
-       we count on the fact that every command line switch
-       takes a single argument.  If this becomes untrue due
-       to a change in the future, you'll have to make this
+    /* Check for explicit input file specification, Note that we count on the
+       fact that every command line switch takes a single argument.  If this
+       becomes untrue due to a change in the future, you'll have to make this
        test smarter.
     */
 
@@ -139,7 +157,7 @@ main(int argc, char *argv[]) {
     angle = 0;
     PPM_ASSIGN(rgbcolor, maxval, maxval, maxval);
     PPM_ASSIGN(backcolor, 0, 0, 0);
-    transparent = TRUE;
+    transparent = true;
 
     while (argn < argc && argv[argn][0] == '-' && argv[argn][1] != '\0') {
 
@@ -151,9 +169,9 @@ main(int argc, char *argv[]) {
         } else if (pm_keymatch(argv[argn], "-background", 1)) {
             argn++;
             if (strcmp(argv[argn], "transparent") == 0) {
-                transparent = TRUE;
+                transparent = true;
             } else {
-                transparent = FALSE;
+                transparent = false;
                 backcolor = ppm_parsecolor(argv[argn], maxval);
             }
 
@@ -164,6 +182,7 @@ main(int argc, char *argv[]) {
 
         } else if (pm_keymatch(argv[argn], "-file", 1)) {
             char s[512];
+            FILE * ifP;
 
             argn++;
             ifP = pm_openr(argv[argn]);
@@ -171,7 +190,8 @@ main(int argc, char *argv[]) {
                 while (s[0] != 0 && s[strlen(s) - 1] < ' ') {
                     s[strlen(s) - 1] = 0;
                 }
-                drawtext(s);
+                drawtext(s, rows, cols, maxval, size, angle, transparent,
+                         pixels, rgbcolor, backcolor);
             }
             pm_close(ifP);
 
@@ -181,10 +201,8 @@ main(int argc, char *argv[]) {
                 pm_error("-size doesn't have a value");
         } else if (pm_keymatch(argv[argn], "-text", 1)) {
             argn++;
-            drawtext(argv[argn]);
-
-        } else if (pm_keymatch(argv[argn], "-u", 1)) {
-            pm_error("-u doesn't have a value");
+            drawtext(argv[argn], rows, cols, maxval, size, angle, transparent,
+                     pixels, rgbcolor, backcolor);
 
         } else if (pm_keymatch(argv[argn], "-x", 1)) {
             argn++;
