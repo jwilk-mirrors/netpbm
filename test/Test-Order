@@ -258,6 +258,7 @@ hdiff-roundtrip.test
 ilbm-roundtrip.test
 jbig-roundtrip.test
 jpeg2k-roundtrip.test
+jpegxl-roundtrip.test
 leaf-roundtrip.test
 macp-roundtrip.test
 mda-roundtrip.test

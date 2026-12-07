@@ -2,13 +2,41 @@
 # This script tests: pnmtorle rletopnm
 # Also requires: pgmtopbm pamchannel pamtopnm
 
-#Test 1.  Should produce 281226646 481, cksum of maze.pbm
-pnmtorle maze.pbm | rletopnm | pgmtopbm -th | cksum
+tmpdir=${tmpdir:-/tmp}
+alpha_pgm=${tmpdir}/alpha.pgm
+maze_rle=${tmpdir}/maze.rle
 
-#Test 2.  Should produce 1571496937 33838, cksum of testimg.red
+
+echo Test 1. Should produce 281226646 481, cksum of maze.pbm four times
+pnmtorle maze.pbm | rletopnm | pgmtopbm -th | cksum
+pnmtorle --alpha maze.pbm | rletopnm | pgmtopbm -th | cksum
+pnmtorle --outfile ${maze_rle} maze.pbm
+rletopnm ${maze_rle} | pgmtopbm -th | cksum
+rm ${maze_rle}
+pnmtorle -outfile - maze.pbm | rletopnm | pgmtopbm -th | cksum
+
+echo Test 2. Should produce 281226646 481, cksum of maze.pbm three times
+pnmtorle --alpha maze.pbm | rletopnm --alphaout=${alpha_pgm} |\
+  pgmtopbm | cksum
+pgmtopbm -th ${alpha_pgm} | cksum
+rm ${alpha_pgm}
+
+pnmtorle --alpha maze.pbm | rletopnm --alphaout - |\
+  pgmtopbm | cksum
+
+echo Test 3. Should produce 1571496937 33838, cksum of testimg.red
 pamchannel -infile=testimg.ppm -tupletype="GRAYSCALE" 0 | pamtopnm | \
   pnmtorle | rletopnm | cksum
 
-#Test 3.  Should print 1926073387 101484, cksum of testimg.ppm
-pnmtorle testimg.ppm | rletopnm | cksum
 
+echo Test 4. Should print 1926073387 101484, cksum of testimg.ppm twice
+pnmtorle testimg.ppm | rletopnm | cksum
+pnmtorle --alpha testimg.ppm | rletopnm --alphaout=/dev/null | cksum
+
+
+echo Test Invalid
+
+. ./test-invalid.inc
+
+invCmd "pnmtorle /dev/null"
+invCmd "rletopnm /dev/null"
