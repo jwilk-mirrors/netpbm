@@ -190,7 +190,8 @@ not yet  BJH  Release 11.17.00
               color specification.  Thanks Scott Pakin.
 
               pbmtoibm23xx: fix memory corruption with insanely large image.
-              Found by [11반]배승원_0169 <qotmddnjs@ajou.ac.kr>.
+              Found by [11반]배승원_0169
+              <qotmddnjs@ajou.ac.kr>.
 
               build: restore ability to use external JBIG library instead of
               built-in one.  Broken in Netpbm 11.16 (September 2026).
@@ -841,7 +842,7 @@ not yet  BJH  Release 11.17.00
               specified on command line cannot be represented exactly with the
               maxval being used.  Introduced in Netpbm 10.83 (June 2018).
 
-              pnmtopsnr: Fix typo in error message.  Always broken (pnmpsnr
+              pnmpsnr: Fix typo in error message.  Always broken (pnmpsnr
               was new in Netpbm 9.6 (July 2000).
 
               ppmtoilbm: Remove -floyd (aka -fs) option, which hasn't worked
@@ -1934,7 +1935,7 @@ not yet  BJH  Release 11.17.00
               libnetpbm font facility (so pbmtext): Fix incorrect font names
               in error messages.
 
-              pnmtopsnr: Add -machine, -max .
+              pnmpsnr: Add -machine, -max .
 
               Netpbmlib: Add /usr/local/netpbm/lib and /etc/X11 to search
               path for rgb.txt.
@@ -4493,7 +4494,7 @@ not yet  BJH  Release 11.17.00
 
               pnmtofits: fix 16 bit sample values > 2**15.
 
-              pnmtopsnr: minor adjustments to messages.
+              pnmpsnr: minor adjustments to messages.
 
               pnmnorm: don't crash when wvalue == bvalue.  Thanks Thomas
               Henlich <http://sourceforge.net/users/thenlich/>.
@@ -5980,7 +5981,7 @@ not yet  BJH  Release 11.17.00
 
               pnmtotiff: Add -miniswhite option.
 
-              pnmtopsnr: Read only a row at a time into memory.
+              pnmpsnr: Read only a row at a time into memory.
 
               Convert bmptoppm to bmptopnm.
 
@@ -6006,7 +6007,7 @@ not yet  BJH  Release 11.17.00
 
               pcxtoppm: Fix bug with negative image position.
 
-              pnmtopsnr: fix unsigned integer bug giving wrong results on PGMs.
+              pnmpsnr: fix unsigned integer bug giving wrong results on PGMs.
 
               libpnm: fix bug: PAM functions write 16 bit samples wrong.
 
@@ -6629,7 +6630,7 @@ not yet  BJH  Release 11.17.00
 
 00.07.12 BJH  Release 9.6
 
-              Add pnmtofiasco, fiascotopnm, pnmpnsr.  Thanks to Ullrich
+              Add pnmtofiasco, fiascotopnm, pnmpsnr.  Thanks to Ullrich
               Hafner.
 
               Make Pnmcrop use a temporary file instead of huge amounts
