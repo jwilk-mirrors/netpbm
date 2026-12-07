@@ -2,7 +2,7 @@
 <html><head><title>Pnmpsnr User Manual</title></head>
 <body>
 <h1>pnmpsnr</h1>
-Updated: 06 January 2018
+Updated: 07 December 2026
 <br>
 <a href="#index">Table Of Contents</a>
 
@@ -70,26 +70,22 @@ luminance only.  Otherwise, it computes three separate PSNRs: either the
 luminance, and chrominance (Cb and Cr) components of the colors or the
 red, green, and blue components.
 
-<p>By default, the program prints the PSNRs to Standard Output in
-human-friendly form.
+<p>By default, the program issues Netpbm messages containing the PSNRs in
+human-friendly form to Standard Error.
 
-<p>With the <b>-machine</b> option, the program prints the PSNRs, but
-in machine-friendly form.
+<p>With the <b>-machine</b> option, the program prints the PSNRs to Standard
+Output in machine-friendly form.
 
 <p>With a <b>-target</b>[<i>x</i>] option, the program just prints
 &quot;match&quot; or &quot;nomatch&quot;, depending on whether the PSNRs
 exceed targets you specify.
   
-<p><b>pnmpsnr</b> reports the PSNR either in human-friendly form or in
-machine-friendly form (see <b>-machine</b>).
-
 
 <h2 id="options">OPTIONS</h2>
 
-<p>In addition to the options common to all programs based on libnetpbm
-(most notably <b>-quiet</b>, see <a href="index.html#commonoptions">
-Common Options</a>), <b>pnmpsnr</b> recognizes the following
-command line options:
+<p>In addition to the options common to all programs based on libnetpbm (most
+notably <b>-quiet</b>, see <a href="index.html#commonoptions"> Common
+Options</a>), <b>pnmpsnr</b> recognizes the following command line options:
 
 <dl compact>
 <dt><b>-rgb</b>
@@ -102,8 +98,8 @@ It has no effect on a monotone image.
 
 <dt><b>-machine</b>
 
-<dd>This option causes <b>pnmpsnr</b> to report the PSNRs in machine-friendly
-form, so another program can easily use the information.
+<dd>This option causes <b>pnmpsnr</b> to report the PSNRs to Standard Output
+in machine-friendly form, so another program can easily use the information.
 
 <p>The output is a single line.  It contains one floating point decimal number
 for each color component, with a single space between every two.  (This means
