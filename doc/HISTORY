@@ -11,6 +11,8 @@ not yet  BJH  Release 11.17.00
               pammixmulti: reject nonpositive standard deviation with
               -stdev.
 
+              rawtoppm: reject conflicting command line options.
+
               ppmtoxpm: fix missing transparency.  Broken in Netpbm 11.05
               (December 2023).
 
@@ -93,6 +95,10 @@ not yet  BJH  Release 11.17.00
               2000)).  Found by Pranav Krishna with AFL++ with
               AddressSanitizer/UBSan.
 
+              palmtopnm: fix memory corruption with invalid input image.
+              Broken in Netpbm 10.71 (June 2015).  Found by Pranav Krishna
+              with AFL++ with AddressSanitizer/UBSan.
+
               jbigtopnm: fix bug: fails with bogus error message about
               incremental BIE not continuing previous one when multi-BIE image
               is of certain dimension.  Always broken (jbigtopnm was new in
@@ -106,19 +112,6 @@ not yet  BJH  Release 11.17.00
               pnmnorm: fix memory corruption when -wvalue is greater than
               maxval.  Always broken (pnmnorm was new in Netpbm 9.25 (March
               2002).  Its predecessors were in primordial Netpbm).
-
-              pktopbm: fix bug: always fails with invalid packet length
-              message.  Broken in Netpbm 11.04 (September 2023).
-
-              pktopbm: fix memory corruption with characters > 3200 columns.
-              Always broken (pktopbm was in primordial Netpbm ca 1991).  Found
-              and diagnosed by Jing Hao Hu.
-
-              pktopbm: fix infinite loop or memory corruption with truncated
-              input file or I/O error.  Always broken (pktopbm was in
-              primordial Netpbm ca 1991).
-
-              rawtoppm: reject conflicting command line options.
 
               xwdtopnm: fix arbitrary memory access with invalid XWD input.
               Always broken (xwdtopnm ancestors were in primordial Netpbm in
@@ -182,9 +175,16 @@ not yet  BJH  Release 11.17.00
               value for bits per pixel.  Always broken (gouldtoppm was in
               primordial Netpbm in 1989).  Found and diagnosed by Jing Hao Hu.
 
-              palmtopnm: fix memory corruption with invalid input image.
-              Broken in Netpbm 10.71 (June 2015).  Found by Pranav Krishna
-              with AFL++ with AddressSanitizer/UBSan.
+              pktopbm: fix bug: always fails with invalid packet length
+              message.  Broken in Netpbm 11.04 (September 2023).
+
+              pktopbm: fix memory corruption with characters > 3200 columns.
+              Always broken (pktopbm was in primordial Netpbm ca 1991).  Found
+              and diagnosed by Jing Hao Hu.
+
+              pktopbm: fix infinite loop or memory corruption with truncated
+              input file or I/O error.  Always broken (pktopbm was in
+              primordial Netpbm ca 1991).
 
               ppmglobe: fix bug: accepts only color names for the background
               color specification.  Thanks Scott Pakin.
