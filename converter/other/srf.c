@@ -555,12 +555,30 @@ srf_term(struct srf * const srfP) {
 
 static void
 srf_img_init(struct srf_img * const imgP,
-             uint16_t         const width,
-             uint16_t         const height) {
+             unsigned int     const width,
+             unsigned int     const height) {
 
     struct srf_img_header * const headerP = &imgP->header;
     struct srf_img_alpha *  const alphaP  = &imgP->alpha;
     struct srf_img_data *   const dataP   = &imgP->data;
+
+    if (width > 0x8FFF) {
+        /* This maximum comes from having to represent the number of bytes
+           in a line (headerP->line_len) in 16 bits.
+        */
+        pm_error("Image too wide (%u columns) to be represented "
+                 "in SRF format.  "
+                 "Maximum is 32767 columns", width);
+    }
+
+    if (height > 0xFFFF) {
+        /* This maximum comes from having to represent the height
+           (headerP->height) in 16 bits.
+        */
+        pm_error("Image too high (%u rows) to be represented "
+                 "in SRF format.  "
+                 "Maximum is 65535 rows", height);
+    }
 
     headerP->_ints[0]   = 0;
     headerP->_ints[1]   = 16;
@@ -631,8 +649,8 @@ srf_init(struct srf * const srfP) {
 
 void
 srf_create_img(struct srf * const srfP,
-               uint16_t     const width,
-               uint16_t     const height) {
+               unsigned int const width,
+               unsigned int const height) {
 /*----------------------------------------------------------------------------
    Add an "image" to the SRF.  An image is a horizontal series of 36
    square frames, each showing a different angle view of an object, 10

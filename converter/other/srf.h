@@ -163,8 +163,8 @@ srf_init(struct srf * const srfP);
 
 void
 srf_create_img(struct srf * const srfP,
-               uint16_t     const width,
-               uint16_t     const height);
+               unsigned int const width,
+               unsigned int const height);
 
 #endif
 

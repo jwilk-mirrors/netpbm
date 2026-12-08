@@ -186,6 +186,10 @@ not yet  BJH  Release 11.17.00
               input file or I/O error.  Always broken (pktopbm was in
               primordial Netpbm ca 1991).
 
+              pamtosrf: fix storage corruption with image too large for SRF
+              format.  Always broken (pamtosrf was new in Netpbm 10.55 (June
+              2011).
+
               ppmglobe: fix bug: accepts only color names for the background
               color specification.  Thanks Scott Pakin.
 
