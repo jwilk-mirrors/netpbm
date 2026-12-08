@@ -155,6 +155,7 @@ pnmcrop3.test
 pnmcrop-blank.test
 
 ppmmix.test
+pammixmulti.test
 pammixmulti-identity.test
 
 pamaddnoise-parameters.test
