@@ -347,9 +347,9 @@ euclideanDistanceTorusSqr(const struct Coords * const p0,
 
 typedef struct {
     unsigned int maxInterval;
-        /* Seconds between progress updates */
-    unsigned int minUpdateCt;
-        /* Minimum number of progress updates to output */
+        /* Seconds maximum between progress updates */
+    unsigned int rowInterval;
+        /* Number of rows between progress updates, subject to 'maxInterval' */
     unsigned int height;
         /* Height of full image in rows */
     time_t       nextReportDt;
@@ -364,8 +364,12 @@ static void
 prog_init(ProgressReporter * const progP,
           unsigned int       const height) {
 
+    unsigned int const minUpdateCt = 4;
+        /* Minimum number of progress updates to output in entire run */
+
+
     progP->maxInterval  = 3;
-    progP->minUpdateCt  = 4;
+    progP->rowInterval  = height / minUpdateCt;
     progP->nextReportDt = time(NULL) + 30;
     progP->height       = height;
 }
@@ -378,8 +382,8 @@ prog_report(ProgressReporter * const progP,
 
     time_t const now = time(NULL);
 
-    if (now >= progP->nextReportDt
-        || rowsCompleteCt % (progP->height/progP->minUpdateCt) == 0) {
+    if (now >= progP->nextReportDt ||
+        rowsCompleteCt % progP->rowInterval == 0) {
 
         pm_message("%5.0f%% complete",
                    rowsCompleteCt * 100.0 / progP->height);
