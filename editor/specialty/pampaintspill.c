@@ -50,13 +50,7 @@
 #include "pam.h"
 #include "pammap.h"
 
-static time_t const timeUpdateDelta = 30;
-    /* Seconds between progress updates */
-static int const    minUpdates = 4;
-    /* Minimum number of progress updates to output */
-
-
-struct cmdlineInfo {
+struct CmdlineInfo {
     /* This structure represents all of the information the user
        supplied in the command line but in a form that's easy for the
        program to use.
@@ -73,7 +67,9 @@ struct cmdlineInfo {
     unsigned int near;
 };
 
-struct coords {
+
+
+struct Coords {
     /* This structure represents an (x,y) coordinate within an image and
        the color at that coordinate. */
     unsigned int x;
@@ -81,17 +77,17 @@ struct coords {
     tuple        color;
 };
 
-typedef double distFunc_t(const struct coords * const p0,
-                          const struct coords * const p1,
-                          unsigned int          const width,
-                          unsigned int          const height);
+typedef double DistFunc(const struct Coords * const p0,
+                        const struct Coords * const p1,
+                        unsigned int          const width,
+                        unsigned int          const height);
     /* Distance function */
 
 
 
 static void
 parseCommandLine(int argc, const char ** const argv,
-                 struct cmdlineInfo * const cmdlineP ) {
+                 struct CmdlineInfo * const cmdlineP ) {
 
     optEntry     * option_def;
         /* Instructions to OptParseOptions3 on how to parse our options */
@@ -121,7 +117,7 @@ parseCommandLine(int argc, const char ** const argv,
     opt.short_allowed = 0;
     opt.allowNegNum = 1;
 
-    pm_optParseOptions3( &argc, (char **)argv, opt, sizeof(opt), 0 );
+    pm_optParseOptions4(&argc, argv, opt, sizeof(opt), 0);
 
     if (!bgcolorSpec)
         cmdlineP->bgcolor = NULL;
@@ -168,8 +164,8 @@ tupleEqualColor(const struct pam * const pamP,
 
 
 
-struct paintSourceSet {
-    struct coords * list;  /* malloc'ed */
+struct PaintSourceSet {
+    struct Coords * list;  /* malloc'ed */
         /* The list of places in the image from which paint comes */
     unsigned int size;
         /* Number of entries in sources[] */
@@ -182,7 +178,7 @@ struct paintSourceSet {
 static void
 setPaintSourceColors(struct pam *          const pamP,
                      tuple **              const tuples,
-                     struct paintSourceSet const paintSources) {
+                     struct PaintSourceSet const paintSources) {
 /*----------------------------------------------------------------------------
    Set the 'color' member of each source in 'paintSources'.
 
@@ -203,7 +199,7 @@ setPaintSourceColors(struct pam *          const pamP,
     paintColor = pnm_allocpamrow(&pamPaint);
 
     for (i = 0; i < paintSources.size; ++i) {
-        struct coords * const thisSourceP = &paintSources.list[i];
+        struct Coords * const thisSourceP = &paintSources.list[i];
 
         thisSourceP->color = paintColor[i];
         pnm_assigntuple(pamP, thisSourceP->color,
@@ -216,7 +212,7 @@ setPaintSourceColors(struct pam *          const pamP,
 static void
 addPaintSource(unsigned int            const row,
                unsigned int            const col,
-               struct paintSourceSet * const paintSourcesP) {
+               struct PaintSourceSet * const paintSourcesP) {
 
     if (paintSourcesP->size == paintSourcesP->alloc) {
         paintSourcesP->alloc += 1024;
@@ -236,14 +232,14 @@ locatePaintSources(struct pam *            const pamP,
                    tuple **                const tuples,
                    tuple                   const bgColor,
                    unsigned int            const downsample,
-                   struct paintSourceSet * const paintSourcesP,
+                   struct PaintSourceSet * const paintSourcesP,
                    bool                    const randomseedSpec,
                    unsigned int            const randomseed) {
 /*--------------------------------------------------------------------
   Construct a list of all pixel coordinates in the input image that
   represent a non-background color.
   ----------------------------------------------------------------------*/
-    struct paintSourceSet paintSources;
+    struct PaintSourceSet paintSources;
     int row;  /* signed so it works with Openmp */
 
     paintSources.list  = NULL;
@@ -275,7 +271,7 @@ locatePaintSources(struct pam *            const pamP,
         for (i = 0; i < downsample; ++i) {
             unsigned int const swapIdx =
                 i + pm_rand(&randSt) % (paintSources.size - i);
-            struct coords const swapVal = paintSources.list[i];
+            struct Coords const swapVal = paintSources.list[i];
 
             paintSources.list[i] = paintSources.list[swapIdx];
             paintSources.list[swapIdx] = swapVal;
@@ -291,11 +287,11 @@ locatePaintSources(struct pam *            const pamP,
 
 
 
-static distFunc_t euclideanDistanceSqr;
+static DistFunc euclideanDistanceSqr;
 
 static double
-euclideanDistanceSqr(const struct coords * const p0,
-                     const struct coords * const p1,
+euclideanDistanceSqr(const struct Coords * const p0,
+                     const struct Coords * const p1,
                      unsigned int          const width,
                      unsigned int          const height) {
 /*----------------------------------------------------------------------------
@@ -309,11 +305,11 @@ euclideanDistanceSqr(const struct coords * const p0,
 
 
 
-static distFunc_t euclideanDistanceTorusSqr;
+static DistFunc euclideanDistanceTorusSqr;
 
 static double
-euclideanDistanceTorusSqr(const struct coords * const p0,
-                          const struct coords * const p1,
+euclideanDistanceTorusSqr(const struct Coords * const p0,
+                          const struct Coords * const p1,
                           unsigned int          const width,
                           unsigned int          const height) {
 /*----------------------------------------------------------------------------
@@ -321,7 +317,7 @@ euclideanDistanceTorusSqr(const struct coords * const p0,
    it's a toroidal surface on which the top row curves around to meet the
    bottom and the left column to the right.
 -----------------------------------------------------------------------------*/
-    struct coords p0Adj, p1Adj;
+    struct Coords p0Adj, p1Adj;
 
     if (p1->x >= p0->x + width / 2) {
         p0Adj.x = p0->x + width;
@@ -349,33 +345,53 @@ euclideanDistanceTorusSqr(const struct coords * const p0,
 
 
 
+typedef struct {
+    unsigned int maxInterval;
+        /* Seconds between progress updates */
+    unsigned int minUpdateCt;
+        /* Minimum number of progress updates to output */
+    unsigned int height;
+        /* Height of full image in rows */
+    time_t       nextReportDt;
+        /* Latest datetime at which we will issue the next progress report;
+           we will report sooner if there is enough progress.
+        */
+} ProgressReporter;
+
+
+
 static void
-reportProgress(unsigned int const rowsComplete,
-               unsigned int const height) {
+prog_init(ProgressReporter * const progP,
+          unsigned int       const height) {
 
-    static time_t prevOutputTime = 0;
-    time_t        now;                  /* Current time in seconds */
-
-    if (prevOutputTime == 0)
-        prevOutputTime = time(NULL);
-
-    /* Output our progress only every timeUpdateDelta seconds. */
-    now = time(NULL);
-    if (prevOutputTime) {
-        if (now - prevOutputTime >= timeUpdateDelta
-            || rowsComplete % (height/minUpdates) == 0) {
-            pm_message("%5.1f%% complete",
-                       rowsComplete * 100.0 / height);
-            prevOutputTime = now;
-        }
-    } else
-        prevOutputTime = now;
+    progP->maxInterval  = 3;
+    progP->minUpdateCt  = 4;
+    progP->nextReportDt = time(NULL) + 30;
+    progP->height       = height;
 }
 
 
 
-struct distanceList {
-    struct coords * sources;  /* malloc'ed */
+static void
+prog_report(ProgressReporter * const progP,
+            unsigned int       const rowsCompleteCt) {
+
+    time_t const now = time(NULL);
+
+    if (now >= progP->nextReportDt
+        || rowsCompleteCt % (progP->height/progP->minUpdateCt) == 0) {
+
+        pm_message("%5.0f%% complete",
+                   rowsCompleteCt * 100.0 / progP->height);
+
+        progP->nextReportDt = now + progP->maxInterval;
+    }
+}
+
+
+
+struct DistanceList {
+    struct Coords * sources;  /* malloc'ed */
         /* The list of places in the image from which paint comes */
     double * distSqrs;        /* malloc'ed */
         /* The list of squared distances from the current point */
@@ -387,19 +403,19 @@ struct distanceList {
 
 static void
 computeDistances(struct pam *           const pamP,
-                 struct coords          const target,
-                 struct paintSourceSet  const paintSources,
-                 distFunc_t *           const distFunc,
+                 struct Coords          const target,
+                 struct PaintSourceSet  const paintSources,
+                 DistFunc *             const distFunc,
                  bool                   const nearOnly,
                  unsigned int           const numNear,
-                 struct distanceList *  const distancesP) {
+                 struct DistanceList *  const distancesP) {
 
     unsigned int ps;
 
     /* Acquire a list of all distances. */
     distancesP->size = 0;
     for (ps = 0; ps < paintSources.size; ++ps) {
-        struct coords const source = paintSources.list[ps];
+        struct Coords const source = paintSources.list[ps];
         double const distSqr =
             (*distFunc)(&target, &source,
                         pamP->width, pamP->height);
@@ -422,7 +438,7 @@ computeDistances(struct pam *           const pamP,
             for (j = i + 1; j < distancesP->size; ++j) {
                 if (distancesP->distSqrs[i] > distancesP->distSqrs[j]) {
                     /* Swap elements i and j. */
-                    struct coords const src   = distancesP->sources[i];;
+                    struct Coords const src   = distancesP->sources[i];;
                     double        const dist2 = distancesP->distSqrs[i];
 
                     distancesP->sources[i]  = distancesP->sources[j];
@@ -440,15 +456,15 @@ computeDistances(struct pam *           const pamP,
 
 static void
 spillOnePixel(struct pam *          const pamP,
-              struct coords         const target,
-              struct paintSourceSet const paintSources,
-              distFunc_t *          const distFunc,
+              struct Coords         const target,
+              struct PaintSourceSet const paintSources,
+              DistFunc *            const distFunc,
               double                const distPower,
               tuple                 const outTuple,
               double *              const newColor,
               bool                  const nearOnly,
               unsigned int          const numNear,
-              struct distanceList * const distancesP) {
+              struct DistanceList * const distancesP) {
 
     unsigned int plane;
     unsigned int d;
@@ -461,7 +477,7 @@ spillOnePixel(struct pam *          const pamP,
     totalWeight = 0.0;
     for (d = 0; d < distancesP->size; ++d) {
         double        const distSqr = distancesP->distSqrs[d];
-        struct coords const source  = distancesP->sources[d];
+        struct Coords const source  = distancesP->sources[d];
 
         /* We do special cases for some common cases with code
            that is much faster than pow().
@@ -488,8 +504,8 @@ static void
 produceOutputImage(struct pam *          const pamP,
                    tuple **              const intuples,
                    tuple                 const bgColor,
-                   struct paintSourceSet const paintSources,
-                   distFunc_t *          const distFunc,
+                   struct PaintSourceSet const paintSources,
+                   DistFunc *            const distFunc,
                    double                const distPower,
                    bool                  const all,
                    bool                  const nearOnly,
@@ -501,17 +517,19 @@ produceOutputImage(struct pam *          const pamP,
   to the background pixel.
 ----------------------------------------------------------------------*/
     int row;   /* signed so it works with Openmp */
-    unsigned int rowsComplete;
+    ProgressReporter progressReporter;
+    unsigned int rowsCompleteCt;
     tuple ** outtuples;
 
     outtuples = pnm_allocpamarray(pamP);
 
-    rowsComplete = 0;
+    prog_init(&progressReporter, pamP->height);
+
     #pragma omp parallel for
-    for (row = 0; row < pamP->height; ++row) {
-        struct coords         target;
+    for (row = 0, rowsCompleteCt = 0; row < pamP->height; ++row) {
+        struct Coords         target;
         double *              newColor;   /* malloc'ed */
-        struct distanceList * distancesP; /* malloc'ed */
+        struct DistanceList * distancesP; /* malloc'ed */
 
         MALLOCARRAY(newColor, pamP->depth);
         MALLOCVAR_NOFAIL(distancesP);
@@ -531,7 +549,7 @@ produceOutputImage(struct pam *          const pamP,
                 pnm_assigntuple(pamP,  outputTuple, targetTuple);
         }
         #pragma omp critical (rowTally)
-        reportProgress(++rowsComplete, pamP->height);
+        prog_report(&progressReporter, ++rowsCompleteCt);
 
         free(distancesP->distSqrs);
         free(distancesP->sources);
@@ -546,11 +564,11 @@ produceOutputImage(struct pam *          const pamP,
 int
 main(int argc, const char *argv[]) {
     FILE *             ifP;
-    struct cmdlineInfo cmdline;          /* Command-line parameters */
+    struct CmdlineInfo cmdline;          /* Command-line parameters */
     tuple              bgColor;          /* Input image's background color */
-    struct paintSourceSet paintSources;
+    struct PaintSourceSet paintSources;
         /* The set of paint-source indexes into 'tuples' */
-    distFunc_t *       distFunc;         /* The distance function */
+    DistFunc *       distFunc;         /* The distance function */
     struct pam inPam;
     struct pam outPam;
     tuple ** inTuples;
