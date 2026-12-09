@@ -369,7 +369,7 @@ prog_init(ProgressReporter * const progP,
 
 
     progP->maxInterval  = 3;
-    progP->rowInterval  = height / minUpdateCt;
+    progP->rowInterval  = height > minUpdateCt ? height / minUpdateCt : 1;
     progP->nextReportDt = time(NULL) + 30;
     progP->height       = height;
 }
