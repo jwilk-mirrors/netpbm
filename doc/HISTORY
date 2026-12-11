@@ -4,6 +4,29 @@ Netpbm.
 CHANGE HISTORY 
 --------------
 
+26.12.11 BJH  Release 11.16.08
+
+              rasttopnm: fix crash with zero dimension input image.
+              Broken in Netpbm 11.16.03 (November 2026).
+
+              winicontopam: fix crash with image wider than 32767 columns.
+              Broken in Netpbm 11.16.00 (September 2026).
+
+              jbigtopnm: fix crash with invalid image that has zero width
+              or height value.  Broken in Netpbm 11.16.00 (September 2026).
+
+              pampaintspill: fix crash with image shorter than 4 rows.  Always
+              broken (pampaintspill was new in Netpbm 10.50 (March 2010).
+              Found by Fouad beh taher <fouadbehtaher@gmail.com>.
+
+              pamtosrf: fix storage corruption with image too large for SRF
+              format.  Always broken (pamtosrf was new in Netpbm 10.55 (June
+              2011).  Found by Hossam Radwan and ASan.
+
+              pbmtoibm23xx: fix memory corruption with insanely large image.
+              Found by [11반]배승원_0169
+              <qotmddnjs@ajou.ac.kr>.
+
 26.11.29 BJH  Release 11.16.07
 
               pnmtorle: fix invalid memory reference in most cases.  Always
@@ -971,7 +994,7 @@ CHANGE HISTORY
               (March 2021).
 
               Build: Make it work on systems that don't have date +%s.  Broken
-              in Netpbm 10.78 (March 2017).  Thanks Claes Nästén
+              in Netpbm 10.78 (March 2017).  Thanks Claes NÃ¤stÃ©n
               (pekdon@gmail.com).
 
               Build: Fix for MacOS build failures with missing sprintf and
@@ -6226,7 +6249,7 @@ CHANGE HISTORY
               pnmtotiff:  Add -flate, -adobeflate.  Thanks Peter Creath.
 
               pnmindex: Fix bug with -size option.  Thanks 
-              Andr� Majorel <amajorel@teaser.fr>
+              André Majorel <amajorel@teaser.fr>
 
               pnmflip: Fix memory leak, plus make special case for PBM
               images that uses 12 times less memory.  Thanks

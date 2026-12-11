@@ -292,8 +292,8 @@ pr_load_header(FILE *              const ifP,
         long int width;
         pm_readbiglong(ifP, &width);
 
-        if (width < 0)
-            pm_error("Negative width in RAST header");
+        if (width <= 0)
+            pm_error("Nonpositive width in RAST header");
         else
             headerP->ras_width = width;
     }
@@ -301,8 +301,8 @@ pr_load_header(FILE *              const ifP,
         long int height;
         pm_readbiglong(ifP, &height);
 
-        if (height < 0)
-            pm_error("Negative height in RAST header");
+        if (height <= 0)
+            pm_error("Nonpositive height in RAST header");
         else
             headerP->ras_height = height;
     }
@@ -310,8 +310,8 @@ pr_load_header(FILE *              const ifP,
         long int depth;
         pm_readbiglong(ifP, &depth);
 
-        if (depth < 0)
-            pm_error("Negative depth in RAST header");
+        if (depth <= 0)
+            pm_error("Nonpositive depth in RAST header");
         else
             headerP->ras_depth = depth;
     }

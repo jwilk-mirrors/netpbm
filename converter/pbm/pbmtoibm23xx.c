@@ -42,6 +42,7 @@
  * or 1/120" in between.
  */
 
+#include <limits.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -144,6 +145,9 @@ process_handle(FILE *        const fh,
         }
 
         pbm_readpbminit(fh, &cols, &rows, &format);
+
+        if (cols > UINT_MAX/passCt)
+            pm_message("Image too wide for computations (%u columns)", cols);
 
         output = malloc(sizeof(*output) * cols * passes);
         if(output == NULL)
