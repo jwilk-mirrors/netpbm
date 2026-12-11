@@ -4,6 +4,82 @@ Netpbm.
 CHANGE HISTORY 
 --------------
 
+26.12.11 BJH  Release 11.02.33
+
+              pampaintspill: fix crash with image shorter than 4 rows.  Always
+              broken (pampaintspill was new in Netpbm 10.50 (March 2010).
+              Found by Fouad beh taher <fouadbehtaher@gmail.com>.
+
+              rasttopnm: fix arbitrary memory access when colormapped image
+              contains a color index not in the color map.    Always broken
+              (predecessors to rasttopnm and pnmtorast were in primordial
+              Netpbm in 1989).
+
+              pnmtorle: fix invalid memory reference in most cases.  Always
+              broken (rletopnm was new in Netpbm 9.0 (April 2000).
+
+              rletopnm: fix invalid memory reference and set when instructions
+              specify pixels to the left or right of the image frame.  Always
+              broken (rletopnm was new in Netpbm 9.0 (April 2000).  Found by
+              Pranav Krishna with AFL++ with AddressSanitizer/UBSan.
+
+              rletopnm: fix invalid memory reference and set when header
+              specifies invalid image frame (e.g. negative column number, top
+              row greater than bottom row).  Always broken (rletopnm was new
+              in Netpbm 9.0 (April 2000).  Found by Pranav Krishna with AFL++
+              with AddressSanitizer/UBSan.
+
+              rletopnm: fix invalid memory reference and set when image has
+              fewer than 3 channels Always broken (rletopnm was new in Netpbm
+              9.0 (April 2000).  Found by Pranav Krishna with AFL++ with
+              AddressSanitizer/UBSan.
+
+              rletopnm: fix invalid memory reference when comments in RLE
+              header lack a NUL terminator.  Always broken (rletopnm was new
+              in Netpbm 9.0 (April 2000).
+
+              rletopnm: fix memory corruption when RLE image contains
+              comments.  Always broken (rletopnm was new in Netpbm 9.0 (April
+              2000).  Found by Pranav Krishna with AFL++ with
+              AddressSanitizer/UBSan.
+
+              rletopnm: fix invalid memory reference when invalid RLE image
+              has negative or excessive colormap size or contains an out of
+              bounds color index.  Always broken (rletopnm was new in Netpbm
+              9.0 (April 2000).  Found by Pranav Krishna with AFL++ with
+              AddressSanitizer/UBSan.
+
+              rletopnm: fix invalid memory reference with grayscale image with
+              transparency.  Always broken (rletopnm was new in Netpbm 9.0
+              (April 2000).  Found by Pranav Krishna with AFL++ with
+              AddressSanitizer/UBSan.
+
+              picttoppm: fix memory corruption when header specifies in
+              invalid number of bytes per row in uncompressed format.  Always
+              broken (picttoppm was in primordial Netpbm in 1989).  Found by
+              Pranav Krishna with AFL++ with AddressSanitizer/UBSan.
+
+              pcxtoppm: fix memory corruption with very large image.  Always
+              broken (rletopnm was new in Netpbm 9.0 (April 2000).  Found by
+              Pranav Krishna with AFL++ with AddressSanitizer/UBSan.
+
+              leaftoppm: fix arbitrary memory access with truncated input
+              file.  Always broken (leaftoppm was new in Netpbm 9.3 (June
+              2000)).  Found by Pranav Krishna with AFL++ with
+              AddressSanitizer/UBSan.
+
+              palmtopnm: fix memory corruption with invalid input image.
+              Broken in Netpbm 10.71 (June 2015).  Found by Pranav Krishna
+              with AFL++ with AddressSanitizer/UBSan.
+
+              pamtosrf: fix storage corruption with image too large for SRF
+              format.  Always broken (pamtosrf was new in Netpbm 10.55 (June
+              2011).  Found by Hossam Radwan and ASan.
+
+              pbmtoibm23xx: fix memory corruption with insanely large image.
+              Found by [11반]배승원_0169
+              <qotmddnjs@ajou.ac.kr>.
+
 26.11.09 BJH  Release 11.02.32
 
               pnmtorast: fix incorrect output whenever image ends with a lone
@@ -61,6 +137,9 @@ CHANGE HISTORY
               picttoppm: fix arbitrary memory access with invalid input that
               contains undefined color indices.  Always broken (picttoppm was
               in primordial Netpbm in 1989).
+
+              picttoppm: fix crash when input image says zero width.  Broken
+              after Netpbm 10.26 (January 2005) but before 10.35 (August 2006)
 
               spctoppm: fix arbitrary memory access with invalid input that
               contains too much raster data.  Always broken (spctoppm was
@@ -642,7 +721,7 @@ CHANGE HISTORY
               (March 2021).
 
               Build: Make it work on systems that don't have date +%s.  Broken
-              in Netpbm 10.78 (March 2017).  Thanks Claes Nästén
+              in Netpbm 10.78 (March 2017).  Thanks Claes NÃ¤stÃ©n
               (pekdon@gmail.com).
 
               Build: Fix for MacOS build failures with missing sprintf and
@@ -5890,7 +5969,7 @@ CHANGE HISTORY
               pnmtotiff:  Add -flate, -adobeflate.  Thanks Peter Creath.
 
               pnmindex: Fix bug with -size option.  Thanks 
-              Andr� Majorel <amajorel@teaser.fr>
+              André Majorel <amajorel@teaser.fr>
 
               pnmflip: Fix memory leak, plus make special case for PBM
               images that uses 12 times less memory.  Thanks

@@ -30,9 +30,11 @@
  * $Id: rle_getrow.c,v 3.0.1.5 1992/03/04 19:33:08 spencer Exp spencer $
  */
 
+#include <assert.h>
 #include <string.h>
 #include <stdio.h>
 
+#include "netpbm/pm_c_util.h"
 #include "netpbm/pm.h"
 #include "netpbm/mallocvar.h"
 
@@ -51,6 +53,98 @@
 #define DATUM(inst) (inst[1] & 0xff)    /* Make sure it's unsigned. */
 
 static int     debug_f;     /* If non-zero, print debug info. */
+
+
+
+static void
+readComments(FILE *         const ifP,
+             const char *** const commentsP) {
+/*----------------------------------------------------------------------------
+   Read comments at the current position of *ifP in the RLE image.
+
+   Return them as a newly malloc'ed array of ASCIIZ strings *commentsP.
+   Those strings are all in a newly malloc'ed heap; the first comment is the
+   first thing in that heap, so you can free the heap through that pointer.
+
+   Each comments in the image is supposed to be terminated by NUL, but if
+   the last one is missing NUL, we assume it.
+-----------------------------------------------------------------------------*/
+    short comlen;
+
+    VAXSHORT(comlen, ifP); /* get comment length */
+
+    if (comlen < 0)
+        pm_error("Negative comment length in RLE header");
+    else if (comlen > 0) {
+        unsigned int const wordlen = ROUNDDIVUP(comlen, 2);
+            /* Number of 16-bit words in file to hold the comment */
+        unsigned int const heaplen = comlen + 1;
+            /* Add one for a NUL terminator for the last comment that we
+               add if it is missing.
+            */
+
+        char * commentHeap;
+            /* The heap of comments, each ending in NUL, as read from the
+               RLE header and ultimately fixed if necessary by adding a NUL.
+            */
+        unsigned int commentCt;
+            /* Number of comments in the heap */
+        unsigned int comlenProper;
+            /* The length of the comment heap, after we fixed it up if
+               necessary to properly end in NUL.
+            */
+        unsigned int i, j;
+        const char ** comments;
+
+        MALLOCARRAY(commentHeap, MIN(heaplen, wordlen * 2));
+
+        if (commentHeap == NULL) {
+            pm_error("Malloc failed for comment heap of size %u "
+                     "reading RLE header", heaplen);
+        }
+        fread(commentHeap, 2, wordlen, ifP);
+
+        /* Supply missing NUL if necessary */
+        if (commentHeap[comlen-1] == '\0')
+            comlenProper = comlen;
+        else {
+            commentHeap[comlen] = '\0';
+            comlenProper = comlen + 1;
+        }
+        /* Count the comments */
+        for (i = 0, commentCt = 0; i < comlenProper; ++i) {
+            if (commentHeap[i] == '\0')
+                ++commentCt;
+        }
+
+        /* Get space to put pointers to comments */
+        MALLOCARRAY(comments, commentCt + 1);
+            /* +1 for terminating NULL entry */
+
+        if (comments == NULL) {
+            pm_error("Malloc failed for %u comment pointers "
+                     "in reading RLE header", commentCt);
+        }
+        /* Set pointers to individual comments in the 'commentHeap' as
+           comments[0], comments[1], etc.
+        */
+
+        comments[0] = &commentHeap[0];
+
+        for (i = 1, j = 1; j < comlenProper; ++j) {
+            if (commentHeap[j-1] == '\0')
+
+                comments[i++] = &commentHeap[j];
+        }
+        assert(i == commentCt);
+        comments[i] = NULL;  /* terminating NULL */
+
+        *commentsP = comments;
+    } else
+        *commentsP = NULL;
+}
+
+
 
 int
 rle_get_setup(rle_hdr * const the_hdr) {
@@ -76,7 +170,6 @@ rle_get_setup(rle_hdr * const the_hdr) {
     short magic;
     FILE * infile = the_hdr->rle_file;
     int i;
-    char * comment_buf;
 
     /* Clear old stuff out of the header. */
     rle_hdr_clear(the_hdr);
@@ -95,6 +188,7 @@ rle_get_setup(rle_hdr * const the_hdr) {
 
     /* Extract information from setup */
     the_hdr->ncolors = setup.h_ncolors;
+    memset(the_hdr->bits, 0, sizeof(the_hdr->bits));
     for (i = 0; i < the_hdr->ncolors; ++i)
         RLE_SET_BIT(*the_hdr, i);
 
@@ -135,6 +229,13 @@ rle_get_setup(rle_hdr * const the_hdr) {
     the_hdr->xmax = the_hdr->xmin + vax_gshort(setup.hc_xlen) - 1;
     the_hdr->ymax = the_hdr->ymin + vax_gshort(setup.hc_ylen) - 1;
 
+    if (the_hdr->xmin < 0 || the_hdr->ymin < 0 ||
+        the_hdr->xmax < the_hdr->xmin || the_hdr->ymax < the_hdr->ymin)
+        pm_error("Invalid image position/size in RLE header: "
+                 "x %d..%d, y %d..%d, reading '%s'",
+                 the_hdr->xmin, the_hdr->xmax, the_hdr->ymin, the_hdr->ymax,
+                 the_hdr->file_name);
+
     the_hdr->ncmap = setup.h_ncmap;
     the_hdr->cmaplen = setup.h_cmaplen;
     if (the_hdr->ncmap > 0) {
@@ -160,44 +261,7 @@ rle_get_setup(rle_hdr * const the_hdr) {
 
     /* Check for comments */
     if (setup.h_flags & H_COMMENT) {
-        short comlen, evenlen;
-        char * cp;
-
-        VAXSHORT(comlen, infile); /* get comment length */
-        evenlen = (comlen + 1) & ~1;    /* make it even */
-        if (evenlen) {
-            MALLOCARRAY(comment_buf, evenlen);
-
-            if (comment_buf == NULL) {
-                pm_error("Malloc failed for comment buffer of size %d "
-                         "in rle_get_setup, reading '%s'",
-                         comlen, the_hdr->file_name );
-                return RLE_NO_SPACE;
-            }
-            fread(comment_buf, 1, evenlen, infile);
-            /* Count the comments */
-            for (i = 0, cp = comment_buf; cp < comment_buf + comlen; ++cp)
-                if (*cp == '\0')
-                    ++i;
-            ++i;            /* extra for NULL pointer at end */
-            /* Get space to put pointers to comments */
-            MALLOCARRAY(the_hdr->comments, i);
-            if (the_hdr->comments == NULL) {
-                pm_error("Malloc failed for %d comment pointers "
-                         "in rle_get_setup, reading '%s'",
-                         i, the_hdr->file_name );
-                return RLE_NO_SPACE;
-            }
-            /* Get pointers to the comments */
-            *the_hdr->comments = comment_buf;
-            for (i = 1, cp = comment_buf + 1;
-                 cp < comment_buf + comlen;
-                 ++cp)
-                if (*(cp - 1) == '\0')
-                    the_hdr->comments[i++] = cp;
-            the_hdr->comments[i] = NULL;
-        } else
-            the_hdr->comments = NULL;
+        readComments(the_hdr->rle_file, &the_hdr->comments);
     } else
         the_hdr->comments = NULL;
 
@@ -213,6 +277,36 @@ rle_get_setup(rle_hdr * const the_hdr) {
     else {
         the_hdr->priv.get.is_eof = 1;
         return RLE_EOF;
+    }
+}
+
+
+
+static void
+validateRlePixel(rle_hdr   const hdr,
+                 rle_pixel const pixel) {
+/*----------------------------------------------------------------------------
+   Abort program is 'pixel' is not a valid value in a scanline.
+
+   In particular, ensure it is non-negative and if it is a colormap index,
+   is within the colormap.
+-----------------------------------------------------------------------------*/
+    if (pixel < 0)
+        pm_error("Negative value %d in RLE scanline", pixel);
+    else {
+        if (hdr.ncmap) {
+            /* There is a colormap, so this is a color index */
+            unsigned int const maplen = (1 << hdr.cmaplen);
+
+            assert(hdr.cmaplen < sizeof(maplen) * 8);
+                /* By definition of 'rle_hdr' */
+
+            if (pixel >= maplen) {
+                pm_error("Color index %u in RLE scanline "
+                         "exceeds the color map size %u",
+                         pixel, maplen);
+            }
+        }
     }
 }
 
@@ -368,6 +462,10 @@ rle_getrow(rle_hdr *    const the_hdr,
                     pm_message("Pixel data %d (to %d)", nc, scan_x + nc);
             }
             if (RLE_BIT(*the_hdr, channel)) {
+                if (scan_x < the_hdr->xmin || scan_x > max_x)
+                    pm_error("rle_getrow: pixel data at x=%d is outside "
+                             "the scanline (%d..%d), reading '%s'",
+                             scan_x, the_hdr->xmin, max_x, the_hdr->file_name);
                 /* Don't fill past end of scanline! */
                 if (scan_x + nc > max_x) {
                     ns = scan_x + nc - max_x - 1;
@@ -375,6 +473,13 @@ rle_getrow(rle_hdr *    const the_hdr,
                 } else
                     ns = 0;
                 fread((char *)scanc, 1, nc, infile);
+
+                {
+                    unsigned int i;
+                    for (i = 0; i < nc; ++i)
+                        validateRlePixel(*the_hdr, *(scanc+i));
+                }
+
                 while (ns-- > 0)
                     getc(infile);
                 if (nc & 0x1)
@@ -411,11 +516,17 @@ rle_getrow(rle_hdr *    const the_hdr,
                 pm_message("Run length %d (to %d), data %02x",
                            nc, scan_x, word);
             if (RLE_BIT(*the_hdr, channel)) {
+                if (scan_x - nc < the_hdr->xmin || scan_x - nc > max_x)
+                    pm_error("rle_getrow: run data at x=%d is outside "
+                             "the scanline (%d..%d), reading '%s'",
+                             scan_x - nc, the_hdr->xmin, max_x,
+                             the_hdr->file_name);
                 if (scan_x > max_x) {
                     ns = scan_x - max_x - 1;
                     nc -= ns;
                 } else
                     ns = 0;
+                validateRlePixel(*the_hdr, word);
                 if (nc >= 10) {    /* break point for 785, anyway */
                     memset((char *)scanc, word, nc);
                     scanc += nc;
