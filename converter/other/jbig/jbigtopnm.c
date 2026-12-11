@@ -9,6 +9,7 @@
  */
 
 #include <stdbool.h>
+#include <assert.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <ctype.h>
@@ -334,6 +335,11 @@ writeDecompressedImage(FILE *                 const ofP,
 
     bool justOnePlane;
     unsigned int planeToWrite;
+
+    assert(cols > 0 && rows > 0);
+        /* The only way jbg_dec_get{width|height} can return zero is if the
+           image has not been read yet, and it _has_ been read.
+        */
 
     if (jbg_dec_getplanes(sP) == 1) {
         justOnePlane = true;

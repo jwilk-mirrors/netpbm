@@ -16,6 +16,9 @@ not yet  BJH  Release 11.17.00
               winicontopam: fix crash with image wider than 32767 columns.
               Broken in Netpbm 11.16 (September 2026).
 
+              winicontopam: fix crash with invalid image that has zero width
+              or height value.  Broken in Netpbm 11.16 (September 2026).
+
               pampaintspill: fix crash with image shorter than 4 rows.  Always
               broken (pampaintspill was new in Netpbm 10.50 (March 2010).
               Found by Fouad beh taher <fouadbehtaher@gmail.com>.
