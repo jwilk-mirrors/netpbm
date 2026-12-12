@@ -13,6 +13,11 @@ not yet  BJH  Release 11.17.00
 
               rawtoppm: reject conflicting command line options.
 
+              libnetpbm: fix crash or memory corruption when memory allocation
+              fails in 'pnm_allocpamrown'.  Affects pamrecolor, pamaltsat,
+              pamthreshold, pamscale, pamditherbw, pamlevels, pamcomp,
+              pamarith.  Broken in Netpbm 10.36 (September 2006).
+
               winicontopam: fix crash with image wider than 32767 columns.
               Broken in Netpbm 11.16 (September 2026).
 
