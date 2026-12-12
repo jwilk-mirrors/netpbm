@@ -173,7 +173,7 @@ PKG_CONFIG = pkg-config
 # -ansi and -Werror should work too, but are not included
 # by default because there's no point in daring the build to fail.
 # -pedantic isn't a problem because it causes at worst a warning.
-#CFLAGS = -O3 -ffast-math -pedantic -fno-common \
+#CFLAGS = -O3 -pedantic -fno-common \
 #          -Wall -Wno-uninitialized -Wmissing-declarations -Wimplicit \
 #          -Wwrite-strings -Wmissing-prototypes -Wundef -Wno-unknown-pragmas
 # The merged programs have a main_XXX subroutine instead of main(),
@@ -195,7 +195,7 @@ PKG_CONFIG = pkg-config
 #IRIX:
 #CFLAGS= -n32 -O3
 #Amiga with GNU compiler:
-#CFLAGS= -m68020-60 -ffast-math -mstackextend 
+#CFLAGS= -m68020-60 -mstackextend 
 # You can add -noixemul for Amiga and successfully compile most of the 
 # programs.  (Of the remaining ones, if you can supply your own strtod() 
 # function, most of them will build with -noixemul).  So try building 

@@ -1533,7 +1533,7 @@ sub gnuCflags($) {
 
     my $flags;
 
-    $flags = gnuOptimizeOpt($gccCommandName) . " -ffast-math " .
+    $flags = gnuOptimizeOpt($gccCommandName) .
         " -pedantic -fno-common " .
         "-Wall -Wno-uninitialized -Wmissing-declarations -Wimplicit " .
         "-Wwrite-strings -Wmissing-prototypes -Wundef " .
@@ -2469,7 +2469,7 @@ if ($platform eq "GNU") {
     push(@config_mk, "BUILD_FIASCO = N\n");
 } elsif ($platform eq "FREEBSD") {
 } elsif ($platform eq "AMIGA") {
-    push(@config_mk, "CFLAGS = -m68020-60 -ffast-math -mstackextend\n");
+    push(@config_mk, "CFLAGS = -m68020-60 -mstackextend\n");
 } elsif ($platform eq "UNIXWARE") {
     # Nothing to do.
 } elsif ($platform eq "SCO") {
