@@ -4,6 +4,11 @@ Netpbm.
 CHANGE HISTORY 
 --------------
 
+26.12.12 BJH  Release 11.16.09
+
+              Build: fix compile failure in pbmtoibm23xx.  Broken in
+              Netpbm 11.16.08 (yesterday).
+
 26.12.11 BJH  Release 11.16.08
 
               rasttopnm: fix crash with zero dimension input image.
