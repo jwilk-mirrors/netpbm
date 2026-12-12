@@ -4,6 +4,20 @@ Netpbm.
 CHANGE HISTORY 
 --------------
 
+not yet  BJH  Release 11.02.34
+
+              Build: fix compile failure in pbmtoibm23xx.  Broken in
+              Netpbm 11.02.33 (yesterday).
+
+              rasttopnm: fix crash with zero dimension input image.
+              Broken in Netpbm 11.02.32 (November 2026).
+
+              jbigtopnm: fix crash with invalid image that has zero width
+              or height value.  Broken in Netpbm 11.02.30 (September 2026).
+
+              winicontopam: fix crash with image wider than 32767 columns.
+              Broken in Netpbm 11.02.30 (September 2026).
+
 26.12.11 BJH  Release 11.02.33
 
               pampaintspill: fix crash with image shorter than 4 rows.  Always
@@ -11,7 +25,7 @@ CHANGE HISTORY
               Found by Fouad beh taher <fouadbehtaher@gmail.com>.
 
               rasttopnm: fix arbitrary memory access when colormapped image
-              contains a color index not in the color map.    Always broken
+              contains a color index not in the color map.  Always broken
               (predecessors to rasttopnm and pnmtorast were in primordial
               Netpbm in 1989).
 

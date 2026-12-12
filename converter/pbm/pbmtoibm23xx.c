@@ -146,7 +146,7 @@ process_handle(FILE *        const fh,
 
         pbm_readpbminit(fh, &cols, &rows, &format);
 
-        if (cols > UINT_MAX/passCt)
+        if (cols > UINT_MAX/passes)
             pm_message("Image too wide for computations (%u columns)", cols);
 
         output = malloc(sizeof(*output) * cols * passes);
