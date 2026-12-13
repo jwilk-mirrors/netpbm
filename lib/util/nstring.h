@@ -195,6 +195,11 @@ pm_string_to_long(const char *   const string,
                   const char **  const errorP);
 
 void
+pm_string_to_ulong(const char *    const string,
+                   unsigned long * const ulongP,
+                   const char **   const errorP);
+
+void
 pm_string_to_int(const char *   const string,
                  int *          const intP,
                  const char **  const errorP);
@@ -203,6 +208,11 @@ void
 pm_string_to_uint(const char *   const string,
                   unsigned int * const uintP,
                   const char **  const errorP);
+
+void
+pm_string_to_double(const char *  const string,
+                    double *      const doubleP,
+                    const char ** const errorP);
 
 #ifdef __cplusplus
 }
