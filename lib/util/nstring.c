@@ -19,7 +19,6 @@
 #include <stdarg.h>
 #include <assert.h>
 #include <errno.h>
-#include <math.h>
 
 #include "pm.h"
 #include "pm_c_util.h"
@@ -348,55 +347,5 @@ pm_string_to_uint(const char *   const string,
     }
 }
 
-
-
-void
-pm_string_to_double(const char *  const string,
-                    double *      const doubleP,
-                    const char ** const errorP) {
-/*----------------------------------------------------------------------------
-   Convert numeral 'string' to a number and return it as *doubleP.
-
-   'string' can be in any of the formats recognized by 'strtod', e.g.
-   0.45, 4.5E6, 25E-6, deadbeef.feed.  If 'string' is not in any such format,
-   we fail.
-
-   We do not return infinity or NaN (not a number).  If 'string' represents
-   one of those values, we fail.
-
-   If we fail, we return a text description of why as *errorP as an ASCIIZ
-   string in newly malloced storage.  If we succeed, we return *errorP = NULL.
------------------------------------------------------------------------------*/
-    if (strlen(string) == 0)
-        pm_asprintf(errorP, "Value is a null string");
-    else {
-        char * tailptr;
-
-        /* strtod() does a bizarre thing where if the number is out
-           of range, it returns a clamped value but tells you about it
-           by setting errno = ERANGE.  If it is not out of range,
-           strtod() leaves errno alone.
-        */
-        errno = 0;  /* So we can tell if strtod() overflowed */
-
-        *doubleP = strtod(string, &tailptr);
-
-        if (*tailptr != '\0')
-            pm_asprintf(errorP, "Non-numeric crap in string: '%s'", tailptr);
-        else {
-             if (errno == ERANGE)
-                 pm_asprintf(errorP, "Number is too large for computation");
-             else {
-                 if (isinf(*doubleP)) {
-                     pm_asprintf(errorP, "value is infinity");
-                 } else if (isnan(*doubleP)) {
-                     pm_asprintf(errorP,
-                                 "value is explicit NaN (not a number)");
-                 } else
-                     *errorP = NULL;
-             }
-        }
-    }
-}
 
 
