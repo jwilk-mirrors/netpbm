@@ -32,6 +32,8 @@
 #include "mallocvar.h"
 #include "nstring.h"
 #include "token.h"
+#include "pm.h"
+
 #include "shhopt.h"
 
 
@@ -412,73 +414,81 @@ optExecute(optEntry     const opt,
             *((const char **) opt.arg) = arg;
         break;
 
-    case OPT_INT:
+    case OPT_INT: {
+        int argValue;
+        const char * error;
+
+        pm_string_to_int(arg, &argValue, &error);
+
+        if (error) {
+            pm_errormsg("Invalid integer option value '%s'.  %s",
+                        arg, error);
+            pm_strfree(error);
+            pm_longjmp();
+        }
+        if (opt.arg)
+            *((int *) opt.arg) = (int) argValue;
+    } break;
+
     case OPT_LONG: {
         long argValue;
-        char *e;
+        const char * error;
 
-        if (arg == NULL) {
-            optFatal("internal error: optExecute() called with NULL argument "
-                     "'%s'", optString(opt, lng));
+        pm_string_to_long(arg, &argValue, &error);
+
+        if (error) {
+            pm_errormsg("Invalid long integer option value '%s'.  %s",
+                        arg, error);
+            pm_strfree(error);
+            pm_longjmp();
         }
-        argValue = strtol(arg, &e, 10);
-        if (*e)
-            optFatal("invalid number `%s'", arg);
-        if (errno == ERANGE
-            || (opt.type == OPT_INT &&
-                (argValue > INT_MAX || argValue < INT_MIN))) {
-            optFatal("number `%s' to `%s' out of range",
-                     arg, optString(opt, lng));
-        }
-        if (opt.type == OPT_INT) {
-            *((int *) opt.arg) = (int) argValue;
-        } else /* OPT_LONG */ {
-            if (opt.arg)
-                *((long *) opt.arg) = argValue;
-        }
+        if (opt.arg)
+            *((long *) opt.arg) = argValue;
     } break;
 
-    case OPT_UINT:
+    case OPT_UINT: {
+        unsigned int argValue;
+        const char * error;
+
+        pm_string_to_uint(arg, &argValue, &error);
+
+        if (error) {
+            pm_errormsg("Invalid unsigned integer option value '%s'.  %s",
+                        arg, error);
+            pm_strfree(error);
+            pm_longjmp();
+        }
+        if (opt.arg)
+            *((unsigned *) opt.arg) = (unsigned) argValue;
+    } break;
+
     case OPT_ULONG: {
         unsigned long argValue;
-        char * tailPtr;
+        const char * error;
 
-        if (arg == NULL)
-            optFatal("internal error: optExecute() called with NULL argument "
-                     "'%s'", optString(opt, lng));
+        pm_string_to_ulong(arg, &argValue, &error);
 
-        if (arg[0] == '-' || arg[1] == '+')
-            optFatal("unsigned number '%s' has a sign ('%c')",
-                     arg, arg[0]);
-        argValue = strtoul(arg, &tailPtr, 10);
-        if (*tailPtr)
-            optFatal("invalid number `%s'", arg);
-        if (errno == ERANGE
-            || (opt.type == OPT_UINT && argValue > UINT_MAX)) {
-            optFatal("number `%s' to `%s' out of range",
-                     arg, optString(opt, lng));
+        if (error) {
+            pm_errormsg("Invalid unsigned long integer option value '%s'.  %s",
+                        arg, error);
+            pm_strfree(error);
+            pm_longjmp();
         }
-        if (opt.type == OPT_UINT) {
-           if (opt.arg)
-               *((unsigned *) opt.arg) = (unsigned) argValue;
-        } else /* OPT_ULONG */ {
-            if (opt.arg)
-                *((unsigned long *) opt.arg) = argValue;
-        }
+        if (opt.arg)
+            *((unsigned long *) opt.arg) = argValue;
     } break;
-    case OPT_FLOAT: {
-        float argValue;
-        char *e;
 
-        if (arg == NULL)
-            optFatal("internal error: optExecute() called with NULL argument "
-                     "'%s'", optString(opt, lng));
-        argValue = strtod(arg, &e);
-        if (*e)
-            optFatal("invalid floating point number `%s'", arg);
-        if (errno == ERANGE)
-            optFatal("floating point number `%s' to `%s' out of range",
-                     arg, optString(opt, lng));
+    case OPT_FLOAT: {
+        double argValue;
+        const char * error;
+
+        pm_string_to_double(arg, &argValue, &error);
+
+        if (error) {
+            pm_errormsg("Invalid real number value '%s'.  %s", arg, error);
+            pm_strfree(error);
+            pm_longjmp();
+        }
         if (opt.arg)
             *((float *) opt.arg) = argValue;
     } break;
