@@ -414,30 +414,33 @@ optExecute(optEntry     const opt,
 
     case OPT_INT:
     case OPT_LONG: {
-        long tmp;
+        long argValue;
         char *e;
 
-        if (arg == NULL)
+        if (arg == NULL) {
             optFatal("internal error: optExecute() called with NULL argument "
                      "'%s'", optString(opt, lng));
-        tmp = strtol(arg, &e, 10);
+        }
+        argValue = strtol(arg, &e, 10);
         if (*e)
             optFatal("invalid number `%s'", arg);
         if (errno == ERANGE
-            || (opt.type == OPT_INT && (tmp > INT_MAX || tmp < INT_MIN)))
+            || (opt.type == OPT_INT &&
+                (argValue > INT_MAX || argValue < INT_MIN))) {
             optFatal("number `%s' to `%s' out of range",
                      arg, optString(opt, lng));
+        }
         if (opt.type == OPT_INT) {
-            *((int *) opt.arg) = (int) tmp;
+            *((int *) opt.arg) = (int) argValue;
         } else /* OPT_LONG */ {
             if (opt.arg)
-                *((long *) opt.arg) = tmp;
+                *((long *) opt.arg) = argValue;
         }
     } break;
 
     case OPT_UINT:
     case OPT_ULONG: {
-        unsigned long tmp;
+        unsigned long argValue;
         char * tailPtr;
 
         if (arg == NULL)
@@ -447,51 +450,53 @@ optExecute(optEntry     const opt,
         if (arg[0] == '-' || arg[1] == '+')
             optFatal("unsigned number '%s' has a sign ('%c')",
                      arg, arg[0]);
-        tmp = strtoul(arg, &tailPtr, 10);
+        argValue = strtoul(arg, &tailPtr, 10);
         if (*tailPtr)
             optFatal("invalid number `%s'", arg);
         if (errno == ERANGE
-            || (opt.type == OPT_UINT && tmp > UINT_MAX))
+            || (opt.type == OPT_UINT && argValue > UINT_MAX)) {
             optFatal("number `%s' to `%s' out of range",
                      arg, optString(opt, lng));
+        }
         if (opt.type == OPT_UINT) {
            if (opt.arg)
-               *((unsigned *) opt.arg) = (unsigned) tmp;
+               *((unsigned *) opt.arg) = (unsigned) argValue;
         } else /* OPT_ULONG */ {
             if (opt.arg)
-                *((unsigned long *) opt.arg) = tmp;
+                *((unsigned long *) opt.arg) = argValue;
         }
     } break;
     case OPT_FLOAT: {
-        float tmp;
+        float argValue;
         char *e;
 
         if (arg == NULL)
             optFatal("internal error: optExecute() called with NULL argument "
                      "'%s'", optString(opt, lng));
-        tmp = strtod(arg, &e);
+        argValue = strtod(arg, &e);
         if (*e)
             optFatal("invalid floating point number `%s'", arg);
         if (errno == ERANGE)
             optFatal("floating point number `%s' to `%s' out of range",
                      arg, optString(opt, lng));
         if (opt.arg)
-            *((float *) opt.arg) = tmp;
+            *((float *) opt.arg) = argValue;
     } break;
     case OPT_NAMELIST: {
-        if (arg == NULL)
+        if (arg == NULL) {
             optFatal("internal error: optExecute() called with NULL argument "
                      "'%s'", optString(opt, lng));
+        }
 
         if (opt.arg)
             parseNameList(arg, (struct optNameValue **)opt.arg);
 
     } break;
     case OPT_STRINGLIST: {
-        if (arg == NULL)
+        if (arg == NULL) {
             optFatal("internal error: optExecute() called with NULL argument "
                      "'%s'", optString(opt, lng));
-
+        }
         if (opt.arg)
             parseStringList(arg, (const char ***)opt.arg);
 
