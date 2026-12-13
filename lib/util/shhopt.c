@@ -479,10 +479,10 @@ optExecute(optEntry     const opt,
     } break;
 
     case OPT_FLOAT: {
-        double argValue;
+        float argValue;
         const char * error;
 
-        pm_string_to_double(arg, &argValue, &error);
+        pm_string_to_float(arg, &argValue, &error);
 
         if (error) {
             pm_errormsg("Invalid real number value '%s'.  %s", arg, error);

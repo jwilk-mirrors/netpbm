@@ -210,6 +210,11 @@ pm_string_to_uint(const char *   const string,
                   const char **  const errorP);
 
 void
+pm_string_to_float(const char *  const string,
+                   float *       const floatP,
+                   const char ** const errorP);
+
+void
 pm_string_to_double(const char *  const string,
                     double *      const doubleP,
                     const char ** const errorP);

@@ -372,13 +372,13 @@ pm_string_to_uint(const char *   const string,
 
 
 void
-pm_string_to_double(const char *  const string,
-                    double *      const doubleP,
-                    const char ** const errorP) {
+pm_string_to_float(const char *  const string,
+                   float *       const floatP,
+                   const char ** const errorP) {
 /*----------------------------------------------------------------------------
-   Convert numeral 'string' to a number and return it as *doubleP.
+   Convert numeral 'string' to a number and return it as *floatP.
 
-   'string' can be in any of the formats recognized by 'strtod', e.g.
+   'string' can be in any of the formats recognized by 'strtof', e.g.
    0.45, 4.5E6, 25E-6, deadbeef.feed.  If 'string' is not in any such format,
    we fail.
 
@@ -387,6 +387,47 @@ pm_string_to_double(const char *  const string,
 
    If we fail, we return a text description of why as *errorP as an ASCIIZ
    string in newly malloced storage.  If we succeed, we return *errorP = NULL.
+-----------------------------------------------------------------------------*/
+    if (strlen(string) == 0)
+        pm_asprintf(errorP, "Value is a null string");
+    else {
+        char * tailptr;
+
+        /* strtof() does a bizarre thing where if the number is out
+           of range, it returns a clamped value but tells you about it
+           by setting errno = ERANGE.  If it is not out of range,
+           strtof() leaves errno alone.
+        */
+        errno = 0;  /* So we can tell if strtof() overflowed */
+
+        *floatP = strtof(string, &tailptr);
+
+        if (*tailptr != '\0')
+            pm_asprintf(errorP, "Non-numeric crap in string: '%s'", tailptr);
+        else {
+             if (errno == ERANGE)
+                 pm_asprintf(errorP, "Number is too large for computation");
+             else {
+                 if (isinf(*floatP)) {
+                     pm_asprintf(errorP, "value is infinity");
+                 } else if (isnan(*floatP)) {
+                     pm_asprintf(errorP,
+                                 "value is explicit NaN (not a number)");
+                 } else
+                     *errorP = NULL;
+             }
+        }
+    }
+}
+
+
+void
+pm_string_to_double(const char *  const string,
+                    double *      const doubleP,
+                    const char ** const errorP) {
+/*----------------------------------------------------------------------------
+   Same as 'pm_string_to_float', but for the higher precision and range
+   'double' C type.
 -----------------------------------------------------------------------------*/
     if (strlen(string) == 0)
         pm_asprintf(errorP, "Value is a null string");
