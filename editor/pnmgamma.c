@@ -15,6 +15,7 @@
 #include <ctype.h>
 
 #include "pm_c_util.h"
+#include "nstring.h"
 #include "mallocvar.h"
 #include "shhopt.h"
 #include "pnm.h"
@@ -43,6 +44,25 @@ struct CmdlineInfo {
 
 
 
+static float
+gammaParmValue(const char * const arg) {
+
+    float value;
+    const char * error;
+
+    pm_string_to_float(arg, &value, &error);
+
+    if (error)
+        pm_error("Invalid gamma value '%s'.  %s", arg, error);
+
+    if (value < 0.0) {
+        pm_error("Invalid gamma value %f.  Must be positive", value);
+    }
+    return value;
+}
+
+
+
 static void
 interpretOldArguments(int                  const argc,
                       const char **        const argv,
@@ -61,35 +81,29 @@ interpretOldArguments(int                  const argc,
         cmdlineP->bgamma = defaultGamma;
         cmdlineP->fileName = "-";
     } else if (argc-1 == 1) {
-        cmdlineP->rgamma = atof(argv[1]);
-        cmdlineP->ggamma = atof(argv[1]);
-        cmdlineP->bgamma = atof(argv[1]);
+        cmdlineP->rgamma = gammaParmValue(argv[1]);
+        cmdlineP->ggamma = gammaParmValue(argv[1]);
+        cmdlineP->bgamma = gammaParmValue(argv[1]);
         cmdlineP->fileName = "-";
     } else if (argc-1 == 2) {
-        cmdlineP->rgamma = atof(argv[1]);
-        cmdlineP->ggamma = atof(argv[1]);
-        cmdlineP->bgamma = atof(argv[1]);
+        cmdlineP->rgamma = gammaParmValue(argv[1]);
+        cmdlineP->ggamma = gammaParmValue(argv[1]);
+        cmdlineP->bgamma = gammaParmValue(argv[1]);
         cmdlineP->fileName = argv[2];
     } else if (argc-1 == 3) {
-        cmdlineP->rgamma = atof(argv[1]);
-        cmdlineP->ggamma = atof(argv[2]);
-        cmdlineP->bgamma = atof(argv[3]);
+        cmdlineP->rgamma = gammaParmValue(argv[1]);
+        cmdlineP->ggamma = gammaParmValue(argv[2]);
+        cmdlineP->bgamma = gammaParmValue(argv[3]);
         cmdlineP->fileName = "-";
     } else if (argc-1 == 4) {
-        cmdlineP->rgamma = atof(argv[1]);
-        cmdlineP->ggamma = atof(argv[2]);
-        cmdlineP->bgamma = atof(argv[3]);
+        cmdlineP->rgamma = gammaParmValue(argv[1]);
+        cmdlineP->ggamma = gammaParmValue(argv[2]);
+        cmdlineP->bgamma = gammaParmValue(argv[3]);
         cmdlineP->fileName = argv[4];
     } else
         pm_error("Wrong number of arguments.  "
                  "You may have 0, 1, or 3 gamma values "
                  "plus zero or one filename");
-
-    if (cmdlineP->rgamma <= 0.0 ||
-        cmdlineP->ggamma <= 0.0 ||
-        cmdlineP->bgamma <= 0.0 )
-        pm_error("Invalid gamma value.  Must be positive floating point "
-                 "number.");
 }
 
 
