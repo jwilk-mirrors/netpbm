@@ -24,6 +24,7 @@
 
 #include "pm_c_util.h"
 #include "mallocvar.h"
+#include "nstring.h"
 #include "shhopt.h"
 #include "pnm.h"
 
@@ -166,6 +167,14 @@ parse_command_line(int argc, char ** argv,
                 pm_error("With no dimension options, you must supply at least "
                          "one parameter:  the scale factor.");
             else {
+                float scale_parm;
+                const char * error;
+
+                pm_string_to_float(argv[1], &scale_parm, &error);
+
+                if (error)
+                    pm_error("Invalid scale parameter.  %s", error);
+
                 scale_parm = atof(argv[1]);
 
                 if (scale_parm == 0.0)
