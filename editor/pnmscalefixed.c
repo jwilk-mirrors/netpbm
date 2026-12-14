@@ -175,8 +175,6 @@ parse_command_line(int argc, char ** argv,
                 if (error)
                     pm_error("Invalid scale parameter.  %s", error);
 
-                scale_parm = atof(argv[1]);
-
                 if (scale_parm == 0.0)
                     pm_error("The scale parameter %s is not "
                              "a positive number.",
