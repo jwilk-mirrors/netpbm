@@ -105,7 +105,7 @@ color balance based on a white card photographed in sunlight.
 the default.
 
 <dt><b>-red_scale=</b><i>float</i>
-<dt><b>-blue_scale</b><i>float</i>
+<dt><b>-blue_scale=</b><i>float</i>
 
 <dd>Further adjust the color balance by multiplying the red and blue
 channels by these values.  Both default to 1.0.
@@ -116,14 +116,14 @@ channels by these values.  Both default to 1.0.
 
 <dt><b>-no_clip_color</b>
 
-<dd>By default, <b>cameratoapm</b> clips all colors to prevent pink
+<dd>By default, <b>cameratopam</b> clips all colors to prevent pink
 hues in the highlights.  Combine this option with
 <b>-brightness=0.25</b> to leave the image data completely unclipped.
 
 <dt><b>-rgb</b>
 
 <dd>Write raw camera colors to the output file.  By default,
-<b>cameratoapm</b> converts to sRGB colorspace.
+<b>cameratopam</b> converts to sRGB colorspace.
 
 <dt><b>-secondary</b>
 
@@ -143,14 +143,32 @@ proportional to brightness.  With the <b>linear</b> option,
 proportional to light intensity.
 
 <p>Without <b>-linear</b>, the image maxval is 255, so the image
-contains one byte per sample.  With <b>-linear</b>, the maxval is
-65535, so the image contains two bytes per sample.
+contains one byte per sample.  With <b>-linear</b>, the maxval depends
+on the camera, but is always greater than 255 (typically, it is
+between 32768 and 65535), so the image contains two bytes per sample.
 
 <p>Without <b>-linear</b>, <b>cameratopam</b> uses a 99th percentile
 white point.  With <b>-linear</b>, it doesn't.  I don't know what that
 means.
 
 </dl>
+
+
+<h2 id="badpixels">BAD PIXELS</h2>
+
+<p>If there is a file named <b>.badpixels</b> in the current directory or, if
+not there, in the nearest directory above it that has one, <b>cameratopam</b>
+replaces each pixel listed in it with the average of the neighboring pixels of
+the same color.  This affects only images from sensors with a color filter
+pattern.
+
+<p>Each line of the file describes one pixel with three decimal numbers
+separated by blanks: the column and the row in the raw image, and the time
+the pixel went bad.  The time is in seconds since the beginning of 1970, UTC;
+<b>cameratopam</b> ignores the line if the camera took the picture before
+that.  Zero means the pixel was always bad.  Anything after a <b>#</b> is a
+comment, and <b>cameratopam</b> ignores any line that does not contain three
+numbers.
 
 
 <h2 id="seealso">SEE ALSO</h2>
@@ -179,6 +197,7 @@ single 5000 line source file).
 <li><a href="#synopsis">SYNOPSIS</a>
 <li><a href="#description">DESCRIPTION</a>
 <li><a href="#options">OPTIONS</a>
+<li><a href="#badpixels">BAD PIXELS</a>
 <li><a href="#seealso">SEE ALSO</a>
 <li><a href="#history">HISTORY</a>
 </ul>

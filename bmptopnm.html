@@ -7,7 +7,7 @@ Updated: 05 December 2018
 <a href="#index">Table Of Contents</a>
 
 <h2>NAME</h2>
-bmptopnm - convert a BMP file into a PBM, PGM, or PNM image
+bmptopnm - convert a BMP file into a PBM, PGM, or PPM image
 
 <h2 id="synopsis">SYNOPSIS</h2>
 
@@ -22,10 +22,12 @@ bmptopnm - convert a BMP file into a PBM, PGM, or PNM image
 <p>This program is part of <a href="index.html">Netpbm</a>.
 
 <p><b>bmptopnm</b> reads a Microsoft Windows or OS/2 BMP file as input and
-produces a PBM, PGM, or PNM image as output.  If the input is colormapped and
+produces a PBM, PGM, or PPM image as output.  If the input is colormapped and
 contains only black and white, the output is PBM.  If the input is colormapped
 and contains only black white and gray, the output is PGM.  Otherwise, the
 output is PPM.
+
+<p><b>bmptopnm</b> ignores any transparency information in the BMP.
 
 <p><b>bmptopnm</b> understands BMP files compressed with run length
 encoding (RLE4/RLE8), but not if that encoding includes a "delta"
@@ -48,7 +50,8 @@ recognize the format and issue an error message.
 
 <p><b>bmptopnm</b> cannot convert OS/2 BMP files with 16 bits per
 pixel (only because the author did not have a complete specification
-for them).  It recognizes the format and issues an error message.
+for them), nor ones with Huffman or 24 bit run length compression.  It
+recognizes the format and issues an error message.
 Before Netpbm 10.16 (June 2003), it also could not convert Windows BMP
 files with 16 bits per pixel.
 

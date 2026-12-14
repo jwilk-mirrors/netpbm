@@ -2,7 +2,7 @@
 <html><head><title>Fiascotopnm User Manual</title></head>
 <body>
 <h1>fiascotopnm</h1>
-Updated: 12 July 2000
+Updated: 08 December 2026
 <br>
 <a href="#index">Table Of Contents</a>
 
@@ -39,29 +39,30 @@ Common Options</a>), <b>fiascotopnm</b> recognizes the following
 command line options:
 
 <dl compact>
-<dt><b>-o</b>[<i>name</i>], <b>--output=</b>[<i>name</i>]
+<dt><b>-o</b> <i>name</i>, <b>--output=</b><i>name</i>
 
 <dd> Write decompressed image to the file <i>name</i>.ppm (if PPM) or
-<i>name</i>.pgm (if PGM).  If <i>name</i> is <b>-</b>, then produce
-the image file on the standard output. The optional argument
-<i>name</i> can be omitted, then the input filename is used as
-basename with the suffix .ppm or .pgm. In case of video streams, the
+<i>name</i>.pgm (if PGM).  If <i>name</i> has a suffix already, use that instead
+of .ppm or .pgm.  If <i>name</i> is <b>-</b>, which is the default, then produce
+the image file on the standard output.
+
+<p>In case of video streams, the
 frames are stored in the files <i>name</i>.<b>N</b>.ppm where <b>N</b>
-is the frame number (of the form 00..0 - 99..9); output on the
-standard output is not possible with video streams.
+is the frame number (of the form 00..0 - 99..9).  Output on the
+standard output is not possible with video streams; if <i>name</i> is <b>-</b>,
+<b>fiascotopnm</b> uses the name of the input file instead (<b>stdin</b> if that
+is the standard input), so it creates the files where the input file is.
 
-<p> If <i>name</i> is a relative path and the environment variable
-<b>FIASCO_IMAGES</b> is a (colon-separated) list of directories, then
-the output file(s) are written to the first (writable) directory of
-this list. Otherwise, the current directory is used to store the
-output file(s).
-
-<dt><b>-z</b>, <b>--fast</b>
+<dt><b>-r</b>, <b>--fast</b>
 <dd>
 Decompress images in the 4:2:0 format; i.e., each chroma channel is
 decompressed to an image of halved width and height. Use this option
 on slow machines when the desired frame rate is not achieved; the
 output quality is only slightly decreased. 
+
+<p>This and the options <b>--double</b>, <b>--panel</b>, and <b>--framerate</b>
+are for a variant of the program that displays the images in an X11 window.  In
+Netpbm, they have no effect.
 
 <dt><b>-d</b>, <b>--double</b><dd>
 Double the size of the X11 window both in width and height; no pixel
@@ -84,18 +85,20 @@ and negative values reduce the image width and height by a factor of
 <dt><b>-s</b> <i>N</i>, <b>--smoothing=</b><i>N</i>
 <dd>
 Smooth decompressed image(s) along the partitioning borders by the
-given amount <i>N</i>. <i>N</i> is 1 (minimum) to 100 (maximum); default
-is 70. When <i>N</i>=0, then the smoothing amount specified in the
-FIASCO file is used (defined by the FIASCO coder).
+given amount <i>N</i>. <i>N</i> is 0 (no smoothing) to 100 (maximum).  The
+default is the smoothing amount specified in the
+FIASCO file (defined by the FIASCO coder); you can also request that with
+<i>N</i>=-1.
 
-<dt><b>-F</b> <i>N</i>, <b>--fps=</b><i>N</i>
+<dt><b>-F</b> <i>N</i>, <b>--framerate=</b><i>N</i>
 <dd>
 Set number of frames per second to <i>N</i>. When using this option,
 the frame rate specified in the FIASCO file is overridden.
 
-<dt><b>--verbose=</b><i>N</i>
+<dt><b>-V</b> <i>N</i>, <b>--verbose=</b><i>N</i>
 <dd>
-Set verbose of <b>fiascotopnm</b> to <i>N</i>.
+Set level of verbosity to <i>N</i>.  Level is 0 (no messages but errors), 1, or 2
+(show debugging output); default is 1.
 
 <dt><b>-v</b>, <b>--version</b>
 <dd>
@@ -118,13 +121,9 @@ following methods (in the specified order):
 <li>--config=<i>name</i>
 </ol>
 
-<dt><b>-h</b>, <b>--info</b>
+<dt><b>-h</b>
 <dd>
-Print brief help, then exit.
-
-<dt><b>-H</b>, <b>--help</b>
-<dd>
-Print detailed help, then exit.
+Print a list of the options, then exit.
 
 </dl>
 
@@ -139,12 +138,11 @@ fiascotopnm foo.wfa &gt;foo.ppm
 "foo.ppm".
 
 <pre>
-fiascotopnm -o foo1.wfa foo2.wfa
+fiascotopnm foo1.wfa foo2.wfa &gt;foo.ppm
 </pre>
 
 <p>Decompress the FIASCO files "foo1.wfa" and
-"foo2.wfa" and write the frames to the image files
-"foo1.wfa.ppm" and "foo2.wfa.ppm".
+"foo2.wfa" and store both images, one after the other, in "foo.ppm".
 
 <pre>
 fiascotopnm -oimage foo1.wfa
@@ -155,13 +153,11 @@ frames to the image files "image.00.ppm", ... ,
 "image.14.ppm".
 
 <pre>
-fiascotopnm --fast --magnify=-1 --double video.wfa &gt;stream.ppm
+fiascotopnm --magnify=-1 foo.wfa &gt;small.ppm
 </pre>
 
-<p>Decompress the FIASCO file "video.wfa".  The
-decompression speed is as fast as possible: the image is decompressed
-(in 4:2:0 format) at a quarter of its original size; then the image is
-enlarged again by pixel doubling.
+<p>Decompress the FIASCO file "foo.wfa" to an image of half the width and height
+of the original one.
 
 <h2 id="files">FILES</h2>
 
@@ -179,10 +175,6 @@ enlarged again by pixel doubling.
 <h2 id="environment">ENVIRONMENT</h2>
 
 <dl compact>
-<dt><b>FIASCO_IMAGES</b>
-
-<dd>Save path for image files. Default is "./".
-
 <dt><b>FIASCO_DATA</b>
 
 <dd>Search path for FIASCO files. Default is "./".
