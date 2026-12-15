@@ -7,9 +7,11 @@
 #include <assert.h>
 #include <stdio.h>
 #include <stdbool.h>
+#include <ctype.h>
 
 #include "pm_c_util.h"
 #include "mallocvar.h"
+#include "nstring.h"
 #include "shhopt.h"
 #include "pbm.h"
 
@@ -100,8 +102,14 @@ parseCommandLine(int argc, const char ** argv,
             if (foundNegative)
                 argv[i-1] = argv[i];
             else {
-                if (atoi(argv[i]) < 0) {
-                    cmdlineP->minneighbors = - atoi(argv[i]);
+                if (argv[i][0] == '-' && isdigit((unsigned char)argv[i][1])) {
+                    const char * error;
+
+                    pm_string_to_uint(&argv[i][1], &cmdlineP->minneighbors,
+                                      &error);
+                    if (error)
+                        pm_error("Invalid minimum number of neighbors '%s'.  "
+                                 "%s", &argv[i][1], error);
                     foundNegative = TRUE;
                 }
             }
@@ -230,7 +238,7 @@ setSample(const bit *  const prevrow,
     uint32_t sample;
 
     sample =
-        ((prevrow[col8 - 1]       )  << 29) |
+        ((prevrow[col8 - 1] & 0x01)  << 29) |
         ((prevrow[col8]           )  << 21) |
         ((prevrow[col8 + 1] & 0x80)  << 13) |
         ((thisrow[col8 - 1] & 0x01)  << 19) |
@@ -630,7 +638,7 @@ processBlob(pm_pixelcoord const start,
 
    None of the blob is marked visited in visited[][].
 
-   If the blob has fewer than 'trivialSize' pixels, erase it (flip its color).
+   If the blob has 'trivialSize' pixels or fewer, erase it (flip its color).
 
    Update visited[][] to flag all pixels of the blob as visited.
 
@@ -643,6 +651,10 @@ processBlob(pm_pixelcoord const start,
     */
     PixQueue toExplore;
     PixQueue blob;
+        /* The pixels of the blob we've explored so far, except that as soon
+           as there are enough for us to know that the blob isn't trivial, we
+           stop adding to it, because the list would take a lot of memory.
+        */
 
     pixQueue_init(&toExplore);
     pixQueue_init(&blob);
@@ -653,7 +665,8 @@ processBlob(pm_pixelcoord const start,
     while (!pixQueue_isEmpty(&toExplore)) {
         pm_pixelcoord const thisPix = pixQueue_pop(&toExplore);
 
-        pixQueue_push(&blob, thisPix);
+        if (pixQueue_size(&blob) <= trivialSize)
+            pixQueue_push(&blob, thisPix);
 
         queueNeighbors(thisPix, pixels, cols, rows, visited, &toExplore);
     }
@@ -808,7 +821,7 @@ main(int argc, const char *argv[]) {
     pbmclean(ifP, stdout, cmdline, &nFlipped);
 
     if (cmdline.verbose)
-        pm_message("%f pixels flipped", nFlipped);
+        pm_message("%.0f pixels flipped", nFlipped);
 
     pm_close(ifP);
 
