@@ -6,7 +6,7 @@
 
 <body>
 <h1>pm_make_tmpfile()</h1>
-Updated: 10 November 2007
+Updated: 08 December 2026
 <br>
 
 <h2>NAME</h2>
@@ -24,32 +24,33 @@ pm_make_tmpfile(FILE **       fileP,
 
 <h2>EXAMPLE</h2>
 
-<p>This simple example creates a temporary file, writes "hello
-world" to it, then writes some search patterns to it, then uses
-it as input to <b>grep</b>:
+<p>This simple example creates a temporary file, writes some search
+patterns to it, then uses it as input to <b>grep</b>:
 
 <pre>
 #include &lt;netpbm/pm.h&gt;
 
 FILE * myfileP;
 const char * myfilename;
+const char * grepCommand;
 
 pm_make_tmpfile(&amp;myfileP, &amp;myfilename);
 
-fprintf(myfile, "^account:\\s.*\n");
-fprintf(myfile, "^name:\\s.*\n");
+fprintf(myfileP, "^account:\\s.*\n");
+fprintf(myfileP, "^name:\\s.*\n");
 
-fclose(myFileP);
+fclose(myfileP);
 
-asprintfN(&amp;grepCommand, "grep --file='%s' /tmp/infile &gt;/tmp/outfile");
+pm_asprintf(&amp;grepCommand,
+            "grep --file='%s' /tmp/infile &gt;/tmp/outfile", myfilename);
 
 system(grepCommand);
 
-strfree(grepCommand);
+pm_strfree(grepCommand);
 
 unlink(myfilename);
 
-strfree(myfilename);
+pm_strfree(myfilename);
 
 </pre>
 
@@ -71,10 +72,11 @@ file when your program exits, if the program failed to clean up after
 itself.
 
 <p>The temporary file goes in the directory named by the
-<b>TMPFILE</b> environment variable.  If <b>TMPFILE</b> is not set or
-is set to something unusable (e.g.  too long), <b>pm_tmpfile()</b>
-falls back to the value of the standard C library symbol
-<b>P_tmpdir</b> (like the standard C library's <b>tmpfile()</b>).
+<b>TMPDIR</b> environment variable.  If <b>TMPDIR</b> is not set or
+is null, it is the one named by the <b>TMP</b> environment variable, then
+the <b>TEMP</b> environment variable, and if none of them is set, the value
+of the standard C library symbol <b>P_tmpdir</b> (like the standard C
+library's <b>tmpfile()</b>).
 
 <p>The name of the file within that directory is like
 <b>myprog_blrfx</b>, where <b>myprog</b> is the name of your program
@@ -86,7 +88,7 @@ it issues a message to Standard Error and aborts the program.
 
 <h2>HISTORY</h2>
 
-<p><b>pm_tmpfile()</b> was introduced in Netpbm 10.27 (March 2005).
+<p><b>pm_make_tmpfile()</b> was introduced in Netpbm 10.27 (March 2005).
 
 </body>
 </html>

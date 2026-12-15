@@ -40,10 +40,16 @@ for scanned document pages.
 <p>A JBIG encoded image can be stored in several resolutions in one or
 several BIEs. All resolution layers except the lowest one are stored
 efficiently as differences to the next lower resolution layer.  You
-can use options <b>-x</b> and <b>-y</b> to stop the decompression at a
+can use options <b>-xmax</b> and <b>-ymax</b> to stop the decompression at a
 specified maximal output image size.  The input image can consist of
 several concatenated BIEs which contain different increasing
 resolution layers of the same image.
+
+<p><b>jbigtopnm</b> cannot decode a BIE with multiple resolution layers if it
+stores the layers of a stripe together or stores the layers from high to low
+resolution (<b>pnmtojbig</b> creates such BIEs with <b>-o</b> values of 4 and
+higher).  It also cannot convert an image with more than 16
+bit planes, except that you can extract one plane with <b>-plane</b>.
 
 <h2 id="options">OPTIONS</h2>
 
@@ -68,8 +74,14 @@ exists, then use the smallest one available.
 <dd>Decode only up to the largest resolution layer which is still not
 more than <i>number</i> pixels high.  If no such resolution layer
 exists, then use the smallest one available.  You can also use options
-<b>-x</b> and <b>-y</b> together which selects the largest layer that
+<b>-xmax</b> and <b>-ymax</b> together which selects the largest layer that
 satisfies both limits.
+
+<p><b>jbigtopnm</b> considers <b>-xmax</b> and <b>-ymax</b> only when it goes
+from one layer to the next within a BIE that stores all of one layer before
+the next one (with <b>pnmtojbig</b>, that is <b>-o 2</b> or <b>-o 3</b>, which
+is the default).  It always decodes the first layer of each BIE in the input,
+and it decodes all layers of a BIE with another order.
 
 <dt><b>-binary</b>
 

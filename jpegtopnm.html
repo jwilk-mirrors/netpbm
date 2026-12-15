@@ -2,7 +2,7 @@
 <html><head><title>Jpegtopnm User Manual</title></head>
 <body>
 <h1>jpegtopnm</h1>
-Updated: 20 March 2023
+Updated: 08 December 2026
 <br>
 <a href="#index">Table Of Contents</a>
 
@@ -97,7 +97,7 @@ properties of the inks to which the color space refers.
 <b>jpegtopnm</b> interprets the colors using the common transformation
 which assumes all the inks are simply subtractive and linear.
 
-<p>See the <a href="jpegtopnm.html"><b>jpegtopnm</b> manual</a>
+<p>See the <a href="pnmtojpeg.html#loss"><b>pnmtojpeg</b> manual</a>
 for information on how images lose quality when you convert to and
 from JFIF.
 
@@ -142,7 +142,9 @@ Use a faster, lower-quality upsampling routine.
 processing large images.  Value is in thousands of bytes, or millions
 of bytes if "M" is suffixed to the number.  For example,
 <b>-maxmemory 4m</b> selects 4000000 bytes.  If <b>jpegtopnm</b> needs
-more space, it uses temporary files.
+more space, it uses temporary files, if the JPEG library it uses can do that.
+Many, such as usual builds of libjpeg-turbo, cannot; with these <b>jpegtopnm</b>
+fails with the message "Backing store not supported."
 
 <dt><b>-adobe</b>
 <dt><b>-notadobe</b>
@@ -223,7 +225,8 @@ information and succeed.
 <p>One particular case where <b>-repair</b> makes a difference is the
 common case that the file is truncated somewhere after the JFIF
 header.  Without <b>-repair</b>, that always causes a failure; with
-<b>-repair</b> it always causes success.  Because the image
+<b>-repair</b> it never does, except that <a href="#exitstatus">the exit status</a>
+is nonzero.  Because the image
 information is laid out generally top to bottom in the JFIF stream,
 the image <b>jpegtopnm</b> produces in this case has the proper image
 contents at the top, but the bottom is padded with gray.
@@ -252,6 +255,8 @@ file.  A higher value of <i>n</i> gets more trace information.
 
 <dd>
 Print trace information about the processing of EXIF header information.
+This has effect only with <b>-dumpexif</b>, because the program does not
+interpret the EXIF header otherwise.
 
 <p>This option was new in Netpbm 11.02 (March 2023).
 
@@ -308,6 +313,21 @@ with all the other programs that deal with the NetPBM formats.  Also,
 the command syntax of <b>jpegtopnm</b> is consistent with that of the
 other Netpbm tools, unlike <b>djpeg</b>.
 
+<h2 id="exitstatus">EXIT STATUS</h2>
+
+<dl compact>
+<dt>0
+<dd><b>jpegtopnm</b> converted the image and found nothing wrong with it.
+
+<dt>1
+<dd><b>jpegtopnm</b> failed.
+
+<dt>2
+<dd><b>jpegtopnm</b> produced a complete PNM image, but the JPEG library issued
+warnings, typically because the input is damaged, so the output might not be
+what was intended.
+</dl>
+
 <h2 id="environment">ENVIRONMENT</h2>
 
 <dl compact>
@@ -358,6 +378,7 @@ by Bryan Henderson on March 19, 2000.
 <li><a href="#options">OPTIONS</a>
 <li><a href="#examples">EXAMPLES</a>
 <li><a href="#hints">HINTS</a>
+<li><a href="#exitstatus">EXIT STATUS</a>
 <li><a href="#environment">ENVIRONMENT</a>
 <li><a href="#seealso">SEE ALSO</a>
 <li><a href="#author">AUTHOR</a>

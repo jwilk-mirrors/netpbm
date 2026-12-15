@@ -2,7 +2,7 @@
 <html><head><title>Fitstopnm User Manual</title></head>
 <body>
 <h1>fitstopnm</h1>
-Updated: 02 August 2015
+Updated: 08 December 2026
 <br>
 <a href="#index">Table Of Contents</a>
 
@@ -17,7 +17,8 @@ fitstopnm - convert a FITS file into a PNM image
 [<b>-printmax</b>]
 [<b>-min=</b><i>f</i>]
 [<b>-max=</b><i>f</i>]
-[<b>-omaxval=</b><i>N</i>
+[<b>-omaxval=</b><i>N</i>]
+[<b>-verbose</b>]
 [<i>FITSfile</i>]
 
 <p>Minimum unique abbreviation of option is acceptable.  You may use double
@@ -31,8 +32,9 @@ space in place of the equals sign to separate an option name from its value.
 
 <p><b>fitstopnm</b> reads a FITS (Flexible Image Transport System) file as
 input and produces a PPM image if the FITS file consists of 3 image planes
-(NAXIS = 3 and NAXIS3 = 3), or a PGM image if the FITS file consists of 2
-image planes (NAXIS = 2), or if you specify the <b>-image</b> option.
+(NAXIS = 3 and NAXIS3 = 3), or a PGM image if the FITS file consists of one
+image plane (NAXIS = 2, or NAXIS3 = 1), or if you specify the <b>-image</b>
+option.
 
 <p>Note that the PPM image is highly unlikely to be a true PPM image, as it is
 not normal for a FITS image to use the third axis as R, G, and B components of
@@ -65,13 +67,15 @@ want.
 
 <dt><b>-omaxval=</b><i>N</i>
 
-<p>This is the maxval that the output PNM image is to have.
+<dd>This is the maxval that the output PNM image is to have.
 
 <p>By default, the maxval is the least possible to retain all the
 precision of the FITS input.  That means the difference between the
-highest and lowest sample value in the input.  If the values range
-from -5 to 100, for example, the default maxval would be 106 and each
-PNM sample value would correspond to one FITS sample value.
+highest and lowest sample value in the input (as integers, i.e. without the
+scaling that the BSCALE header specifies).  If the values range
+from -5 to 100, for example, the default maxval would be 105 and each
+PNM sample value would correspond to one FITS sample value.  But the maxval
+is never more than 65535.
 
 <p>For a FITS input with floating point sample values, the precision is
 essentially unlimited, so this is not possible.  In that case, the default
@@ -107,6 +111,11 @@ and quits without doing its normal job.
           END {print "min=" min; " max=" max}'
 </code>
 </pre>
+
+<dt><b>-verbose</b>
+
+<dd>This causes the program to report details of the conversion to Standard
+Error.
 
 </dl>
 

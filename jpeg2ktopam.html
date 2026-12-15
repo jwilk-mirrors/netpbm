@@ -43,6 +43,18 @@ generates PBM.  If the color space is RGB (JAS_IMAGE_CS_RGB),
 <b>jpeg2ktopam</b> generates a PPM image.  If the input image is anything
 else, <b>jpeg2ktopam</b> generates a PAM image with no tuple type identified.
 
+<p>A JPC stream by itself does not identify a color space, so
+<b>jpeg2ktopam</b> goes by the number of components: if there are at least
+three, it takes the image as RGB, with the first three components being red,
+green, and blue; otherwise, it takes it as grayscale, with the first component
+being the gray level.
+
+<p>In the PBM, PGM, and PPM cases, any components in addition to those that
+represent the color, such as an alpha channel, are not part of the output.
+
+<p>All components that go into the output must have the same width and height.
+<b>jpeg2ktopam</b> cannot convert an image with subsampled color components.
+
 <p>In the PGM and PPM cases, <b>jpeg2ktopam</b> assumes the intensity
 values in the input image have the same meaning as for PGM and PPM.
 One thing that implies is the ITU-R Recommendation BT.709 color space,
@@ -52,17 +64,20 @@ JP2 image to PPM, it changes the visual image (slightly) -- the colors
 in the output are not the same as in the input.
 
 <p>In the PAM image, the output samples are numerically identical to
-the input samples.  If the input samples are signed, they are
+the input samples, provided that all components have the same precision (see
+below).  If the input samples are signed, they are
 represented in two's complement form in the output (because PAM
-samples are always unsigned).  The PAM plane numbers are identical to
-the JPC component numbers.
+samples are always unsigned), with as many bits as the component's precision.
+The PAM plane numbers are identical to the JPC component numbers, unless the
+image is a JP2 image with a palette.
 
 <p>A JPEG-2000 image has a "precision," which is the number of bits used for
 each code (in Netpbm lingo, "sample").  Actually, each component has a
 separate precision.  The maxval of a PGM, PPM, or PAM output is the
 largest number you can represent in the JPEG-2000 precision of the JPEG-2000
-component with the greatest precision.  The samples in all components are
-scaled to that maxval.  So if the red component has a precision of 4 bits
+component with the greatest precision, among those that go into the output.
+That precision must not be more than 16 bits.  The samples in all components
+are scaled to that maxval.  So if the red component has a precision of 4 bits
 and the green component has a precision of 6 bits, the maxval is 63 and
 the red component codes from the JPEG-2000 image are multiplied by 63/15 to
 generate the output samples.

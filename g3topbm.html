@@ -14,7 +14,7 @@ g3topbm - convert a Group 3 fax file into a PBM image
 <b>g3topbm</b>
 [<b>-reversebits</b>]
 [<b>-stretch</b>]
-[<b>-width=</b><i>pixels</i> | paper_size={A3|A4|A5|A6|B4}]
+[<b>-width=</b><i>pixels</i> | <b>-paper_size=</b>{<b>A3</b>|<b>A4</b>|<b>A5</b>|<b>A6</b>|<b>B4</b>}]
 [<b>-stop_error</b>]
 [<b>-correctlong</b>]
 [<b>-kludge</b>]
@@ -50,7 +50,7 @@ file or that the compression method is MH.  The program will interpret any
 sequence of bytes you give it as if it is G3 and, while typically issuing a
 lot of error messages about the file not conforming to the G3 MH format, will
 produce output (unless you use
-<b>-stoperror</b>).  In particular, if you feed <b>g3topbm</b> an MR or MMR
+<b>-stop_error</b>).  In particular, if you feed <b>g3topbm</b> an MR or MMR
 file, it will not tell you of your mistake.
 
 <p>There are subformats of TIFF that use the Group 3 fax encodings
