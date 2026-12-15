@@ -55,7 +55,7 @@ parseCommandLine(int                  argc,
     OPTENT3(0, "scale",  OPT_UINT, &scale,                   &scaleSpec, 0);
 
     opt.opt_table = option_def;
-    opt.short_allowed = false; /* We have some short (old-fashioned) options */
+    opt.short_allowed = false; /* We have no short (old-fashioned) options */
     opt.allowNegNum = false;  /* We have no parms that are negative numbers */
 
     pm_optParseOptions3(&argc, (char **)argv, opt, sizeof(opt), 0);
@@ -167,17 +167,21 @@ validateComputableDimensions(unsigned int const width,
    Make sure that multiplication for output image width and height do not
    overflow.
 
-   See validateComputetableSize() in libpam.c and pbm_readpbminitrest() in
-   libpbm2.c
+   See validateComputableSize() in libpam.c and libpbm2.c
 -----------------------------------------------------------------------------*/
-    unsigned int const maxWidthHeight = INT_MAX - 2;
-    unsigned int const maxScaleFactor = maxWidthHeight / MAX(height, width);
-    unsigned int const greaterScaleFactor = MAX(xScaleFactor, yScaleFactor);
+    unsigned int const maxWidthHeight  = INT_MAX - 2;
+    unsigned int const maxXScaleFactor = maxWidthHeight / width;
+    unsigned int const maxYScaleFactor = maxWidthHeight / height;
 
-    if (greaterScaleFactor > maxScaleFactor)
-        pm_error("Scale factor '%u' too large.  "
+    if (xScaleFactor > maxXScaleFactor)
+        pm_error("Horizontal scale factor %u is too large.  "
                  "The maximum for this %u x %u input image is %u.",
-                 greaterScaleFactor, width, height, maxScaleFactor);
+                 xScaleFactor, width, height, maxXScaleFactor);
+
+    if (yScaleFactor > maxYScaleFactor)
+        pm_error("Vertical scale factor %u is too large.  "
+                 "The maximum for this %u x %u input image is %u.",
+                 yScaleFactor, width, height, maxYScaleFactor);
 }
 
 

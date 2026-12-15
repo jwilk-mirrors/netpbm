@@ -13,6 +13,11 @@ not yet  BJH  Release 11.17.00
 
               rawtoppm: reject conflicting command line options.
 
+              pamenlarge: use more liberal limits on scale factors.
+
+              many programs: reject "nan", "inf", and "infinity" for floating
+              point numbers on the command line.
+
               libnetpbm: fix crash or memory corruption when memory allocation
               fails in 'pnm_allocpamrown'.  Affects pamrecolor, pamaltsat,
               pamthreshold, pamscale, pamditherbw, pamlevels, pamcomp,
