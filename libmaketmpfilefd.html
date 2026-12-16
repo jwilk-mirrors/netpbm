@@ -18,38 +18,39 @@ pm_make_tmpfile_fd() - create a temporary named file
 <pre>
 #include &lt;netpbm/pm.h&gt;
 
-pm_make_tmpfile(int *         fdP,
-                const char ** filenameP);
+pm_make_tmpfile_fd(int *         fdP,
+                   const char ** filenameP);
 </pre>
 
 <h2>EXAMPLE</h2>
 
-<p>This simple example creates a temporary file, writes "hello
-world" to it, then writes some search patterns to it, then uses
-it as input to <b>grep</b>:
+<p>This simple example creates a temporary file, writes some search
+patterns to it, then uses it as input to <b>grep</b>:
 
 <pre>
 #include &lt;netpbm/pm.h&gt;
 
 int fd;
 const char * myfilename;
+const char * grepCommand;
 
-pm_make_tmpfile_fd(&amp;fdP, &amp;myfilename);
+pm_make_tmpfile_fd(&amp;fd, &amp;myfilename);
 
-write(fd, "^account:\\s.*\n", 16);
-fprintf(fd, "^name:\\s.*\n", 13);
+write(fd, "^account:\\s.*\n", 14);
+write(fd, "^name:\\s.*\n", 11);
 
 close(fd);
 
-asprintfN(&amp;grepCommand, "grep --file='%s' /tmp/infile &gt;/tmp/outfile");
+pm_asprintf(&amp;grepCommand,
+            "grep --file='%s' /tmp/infile &gt;/tmp/outfile", myfilename);
 
 system(grepCommand);
 
-strfree(grepCommand);
+pm_strfree(grepCommand);
 
 unlink(myfilename);
 
-strfree(myfilename);
+pm_strfree(myfilename);
 
 </pre>
 
@@ -71,7 +72,7 @@ up after itself.
 
 <h2>HISTORY</h2>
 
-<p><b>pm_tmpfile()</b> was introduced in Netpbm 10.42 (March 2008).
+<p><b>pm_make_tmpfile_fd()</b> was introduced in Netpbm 10.42 (March 2008).
 
 </body>
 </html>

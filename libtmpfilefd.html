@@ -18,7 +18,7 @@ pm_tmpfile_fd() - create a temporary unnamed file
 <pre>
 #include &lt;netpbm/pm.h&gt;
 
-FILE *
+int
 pm_tmpfile_fd(void);
 </pre>
 
@@ -31,16 +31,17 @@ world" to it, then reads back and prints those contents.
 #include &lt;netpbm/pm.h&gt;
 
 int fd;
+char buffer[13];
 
-fd = pm_tmpfile();
+fd = pm_tmpfile_fd();
 
-write(fd, "hello world\n", 17);
+write(fd, "hello world\n", 13);
 
 lseek(fd, 0, SEEK_SET);
 
 read(fd, buffer, sizeof(buffer));
 
-fprintf(STDOUT, "temp file contains '%s'\n", buffer);
+fprintf(stdout, "temp file contains '%s'\n", buffer);
 
 close(fd);
 
@@ -60,7 +61,7 @@ rather than as a stream, as <b>fopen()</b> would.
 
 <h2>HISTORY</h2>
 
-<p><b>pm_tmpfile()</b> was introduced in Netpbm 10.42 (March 2008).
+<p><b>pm_tmpfile_fd()</b> was introduced in Netpbm 10.42 (March 2008).
 
 </body>
 </html>

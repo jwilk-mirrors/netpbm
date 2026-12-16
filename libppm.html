@@ -400,17 +400,17 @@ a set of 11 basic colors people universally recognize.  They are:
 <pre>
 <code>
     typedef enum {
-        BKCOLOR_BLACK = 0,
-        BKCOLOR_GRAY,
-        BKCOLOR_WHITE,
-        BKCOLOR_RED,
+        BKCOLOR_GRAY = 0,
+        BKCOLOR_BROWN,
         BKCOLOR_ORANGE,
+        BKCOLOR_RED,
         BKCOLOR_YELLOW,
         BKCOLOR_GREEN,
         BKCOLOR_BLUE,
         BKCOLOR_VIOLET,
         BKCOLOR_PURPLE,
-        BKCOLOR_BROWN
+        BKCOLOR_WHITE,
+        BKCOLOR_BLACK
     } bk_color;
 </code>
 </pre>
@@ -481,7 +481,7 @@ is not set, Netpbm defaults to the first existing file from this list:
 <li><b>/usr/share/netpbm/rgb.txt</b>
 <li><b>/etc/X11/rgb.txt</b>
 <li><b>/usr/lib/X11/rgb.txt</b>
-<li><b>/usr/openwinlib/rgb.txt</b>
+<li><b>/usr/share/X11/rgb.txt</b>
 <li><b>/usr/X11R6/lib/X11/rgb.txt</b>
 </ol>
 
@@ -635,8 +635,17 @@ colorP, const int value)</b>
 <p>You must ensure that the color you are adding isn't already present
 in the <b>colorhash_table</b>.
 
-<p>There is no way to update an entry or delete an entry from a 
-<b>colorhash_table</b>.
+<p>The return value is 0 if the function succeeds and -1 if there is not
+enough storage.
+
+<p>There is no way to update an entry in a <b>colorhash_table</b>, but you can
+delete it with <b>ppm_delfromcolorhash()</b> and add it again.
+
+<p><b>void ppm_delfromcolorhash( colorhash_table cht, const pixel * const
+colorP )</b>
+
+<p>This deletes the specified color from the specified
+<b>colorhash_table</b>.  If the color is not in there, it does nothing.
 
 <p><b>int ppm_lookupcolor( const colorhash_table cht, const pixel *
 const colorP )</b>
@@ -649,18 +658,23 @@ that color.
 returns -1.  (So if you assign the value -1 to a color, the return
 value is ambiguous).
 
-<p><b>colorhist_vector ppm_colorhashtocolorhist( const colorhash_table cht,</b>
+<p><b>colorhist_vector ppm_colorhashtocolorhist(const colorhash_table cht,</b>
 
-<b>const int ncolors )</b>
+<b>const int ncolors)</b>
 
 <p>This converts a <b>colorhash_table</b> to a
 <b>colorhist_vector</b>.  The return value is a new
 <b>colorhist_vector</b> which you must eventually free with
 <b>ppm_freecolorhist()</b>.
 
-<p><b>ncolors</b> is the number of colors in <b>cht</b>.  If it has
-more colors than that, <b>ppm_colorhashtocolorhist</b> does not create
-a <b>colorhist_vector</b> and returns NULL.
+<p><i>ncolors</i> is the maximum number of colors the created
+<b>colorhist_vector</b> will be able to hold.
+
+If <i>cht</i> has more colors than that, <b>ppm_colorhashtocolorhist</b> does
+not create a <b>colorhist_vector</b> and returns NULL.  If <i>cht</i> has less
+than that, you will be able to add more colors to the <b>colorhist_vector</b>
+later.  But if <i>ncolors</i> is zero, the <b>colorhist_vector</b>
+will contain all the colors in <i>cht</i> and have room for 5 more.
 
 <p><b>colorhash_table ppm_colorhisttocolorhash( const colorhist_vector chv, 
 const int ncolors ) </b>

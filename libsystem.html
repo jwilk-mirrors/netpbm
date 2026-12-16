@@ -413,15 +413,14 @@ struct bufferDesc {
 location in memory (address).  The Standard Input feeder will attempt
 to feed the entire buffer to the shell command's Standard Input; the
 Standard Output accepter will not accept any more data from the shell
-command's Standard Output than will fit in the buffer.  Both return
-the actual amount of data read or written, in bytes, at the location
-identified by <i>bytesTransferredP</i>.  Unless
+command's Standard Output than will fit in the buffer.  The Standard Output
+accepter returns the actual amount of data it placed in the buffer, in bytes,
+at the location identified by <i>bytesTransferredP</i>.  Unless
 <b>bytesTransferredP</b> is NULL.
 
-<p>Because a process typically terminates abnormally when it is not
-able to write everything to a pipe that it wanted to,
-<i>bytesTransferredP</i> is not usually useful in the Standard Input feeder
-case.
+<p><i>bytesTransferredP</i> is not useful in the Standard Input feeder case,
+because the feeder runs in a child process, so it cannot return anything in
+your process' memory.  You should just make it NULL for that case.
 
 
 <h3>File Stream</h3>

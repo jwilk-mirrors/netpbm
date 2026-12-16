@@ -169,7 +169,7 @@ href="libnetpbm_ug.html#pamstruct">the <b>pam</b> structure</a>.
 <b>tuple *</b><i>tuplerow</i><b>);</b>
 
 <p>
-<b>tuple * allocpamtuple(</b>
+<b>tuple pnm_allocpamtuple(</b>
 <b>struct pam *</b><i>pamP</i><b>);</b>
 
 <p>
@@ -178,7 +178,7 @@ href="libnetpbm_ug.html#pamstruct">the <b>pam</b> structure</a>.
 <b>);</b>
 
 <p>
-<b>tuple * allocpamtuplen(</b>
+<b>tuplen pnm_allocpamtuplen(</b>
 <b>struct pam *</b><i>pamP</i><b>);</b>
 
 <p>
@@ -408,8 +408,8 @@ C library string functions.
 <b>void pnm_YCbCrtuple(</b>
 <b>tuple </b><i>tuple</i><b>,</b>
 <b>double *</b><i>YP</i><b>,</b>
-<b>double *</b><i>CrP</i><b>,</b>
-<b>double *</b><i>CbP</i><b>);</b>
+<b>double *</b><i>CbP</i><b>,</b>
+<b>double *</b><i>CrP</i><b>);</b>
 
 <p>
 <b>void pnm_YCbCr_to_rgbtuple(</b>
@@ -533,7 +533,8 @@ alone.
 not one that <b>libnetpbm</b> recognizes as having an opacity plane),
 <b>pnm_applyopacityrown()</b> does nothing (which is the same as assuming
 opacity 100%).  The tuple types that <b>libnetpbm</b> recognizes as
-having opacity are <b>RGB_ALPHA</b> and <b>GRAYSCALE_ALPHA</b>.
+having opacity are <b>RGB_ALPHA</b>, <b>GRAYSCALE_ALPHA</b>, and
+<b>BLACKANDWHITE_ALPHA</b>.
 
 <p><b>pnm_unapplyopacityrown()</b> does the reverse.  It assumes the
 intensities are already reduced according to the opacity plane, and
@@ -592,7 +593,9 @@ pnm_normalizeRow(&amp;inpam1, inrow1, transform1, normInrow1);
 pnm_normalizeRow(&amp;inpam2, inrow2, transform2, normInrow2);
 
 for (col = 0; col &lt; outpam.width; ++col)
-    normOutrow[col] = (normInrow1[col] + normInrow2[col])/2;
+    for (plane = 0; plane &lt; outpam.depth; ++plane)
+        normOutrow[col][plane] =
+            (normInrow1[col][plane] + normInrow2[col][plane])/2;
 
 pnm_unnormalizeRow(&amp;outpam, normOutrow, transformOut, outrow);
 
@@ -645,34 +648,34 @@ destroy the objects.
 
 
 <p>
-<b>pnm_colorspec_rgb_integer(</b>
+<b>const char * pnm_colorspec_rgb_integer(</b>
 <b>struct pam * </b><i>pamP</i><b>,</b>
 <b>tuple </b><i>color</i><b>,</b>
 <b>sample </b><i>maxval</i>
 <b>);</b>
 
 <p>
-<b>pnm_colorspec_rgb_norm(</b>
+<b>const char * pnm_colorspec_rgb_norm(</b>
 <b>struct pam * </b><i>pamP</i><b>,</b>
-<b>tuple </b><i>color</i>
+<b>tuple </b><i>color</i><b>,</b>
 <b>unsigned int </b><i>digitCt</i>
 <b>);</b>
 
 <p>
-<b>pnm_colorspec_rgb_x11(</b>
+<b>const char * pnm_colorspec_rgb_x11(</b>
 <b>struct pam * </b><i>pamP</i><b>,</b>
 <b>tuple </b><i>color</i><b>,</b>
 <b>unsigned int </b><i>hexDigitCt</i>
 <b>);</b>
 
 <p>
-<b>pnm_colorspec_dict(</b>
+<b>const char * pnm_colorspec_dict(</b>
 <b>struct pam * </b><i>pamP</i><b>,</b>
 <b>tuple </b><i>color</i>
 <b>);</b>
 
 <p>
-<b>pnm_colorspec_dict_close(</b>
+<b>const char * pnm_colorspec_dict_close(</b>
 <b>struct pam * </b><i>pamP</i><b>,</b>
 <b>tuple </b><i>color</i>
 <b>);</b>
@@ -710,7 +713,7 @@ color <i>color</i> in integer/maxval form like &quot;rgb-255:0/128/254&quot;.
 example);
 
 <p><b>pnm_colorspec_rgb_norm</b> returns the color specification for the
-color <i>color</i> in normalized form like &quot;rgbi:0.000/0.052/0.996&quot;.
+color <i>color</i> in normalized form like &quot;rgbi:0.000/0.502/0.996&quot;.
 <i>digitCt</i> is the number of digits after the decimal point (3 in this
 example).  The function rounds and zero-fills as necessary.
 
@@ -725,7 +728,7 @@ color <i>color</i> as name such as &quot;pink&quot; from the color dictionary.
 If the color is not in the dictionary, including where the function does not
 find a color dictionary file, the return value is null.
 
-<p><b>pnm_colorspect_dict_close</b> is the same as <b>pnm_colorspec_dict</b>
+<p><b>pnm_colorspec_dict_close</b> is the same as <b>pnm_colorspec_dict</b>
 except that when the color is not in the dictionary, it returns the closest
 color to it that <em>is</em> in the dictionary.  As an exception, if the
 function cannot find a color dictionary file or the file it finds does not

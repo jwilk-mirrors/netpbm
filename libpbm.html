@@ -200,7 +200,7 @@ one.  <b>pbm_writepbmrow()</b> writes a row to a PBM file.
 <b>pbm_writepbmrow()</b> except that you supply the row to write as an
 array of bytes packed with bits instead of as a <b>bits</b> array.
 The format of <i>packed_bits </i> is the same as that returned by
-<b>pbm_readpbmrow()</b>.
+<b>pbm_readpbmrow_packed()</b>.
 
 <p><b>pbm_writepbm()</b> writes the header and all data for a PBM
 image to a PBM file.  This function combines <b>pbm_writepbminit()</b>
@@ -235,7 +235,7 @@ the file is the wrong size to contain all the image data.
 header (as if <b>pbm_readpbminit() </b> was the last operation on the
 file).  It checks the file size to see if the number of bytes left in
 the file are the number required to contain the image raster.  If the
-file is too short, <b>pbm_check()</b> causes the program t <a
+file is too short, <b>pbm_check()</b> <a
 href="liberror.html#error">throws an error</a>.  Otherwise, it returns
 one of the following values (enumerations of the <b>enum
 pm_check_code</b> type) as <b>*</b><i>retval</i>:
@@ -247,9 +247,7 @@ pm_check_code</b> type) as <b>*</b><i>retval</i>:
 
 <dt><b>PM_CHECK_UNKNOWN_TYPE</b>
 
-<dd><i>format</i> is not a format whose size <b>pbm_check()</b> can
-anticipate.  The only format with which <b>pbm_check()</b> can deal is
-raw PBM format.
+<dd><i>check_type</i> is not a type of check <b>pbm_check()</b> knows.
 
 <dt><b>PM_CHECK_TOO_LONG</b>
 
@@ -258,7 +256,18 @@ raster.  The extra data might be another image.
 
 <dt><b>PM_CHECK_UNCHECKABLE</b>
 
-<dd>The file is not a kind that has a predictable size, so there is no
+<dd><b>pbm_check</b> cannot tell if the file is the right size for one
+of these reasons:
+  <ul>
+    <li>The file is not a kind that has a predictable size.
+        Only a regular file has predictable size.  A pipe is a common example
+        of a file that does not.
+    <li><i>format</i> is not a format whose size <b>pbm_check()</b> can
+        anticipate.  The only format with which <b>pbm_check()</b> can deal is
+        raw PBM format.
+  </ul>
+
+so there is no
 simple way for <b>pbm_check()</b> to know if it is the right size.
 Only a regular file has predictable size.  A pipe is a common example
 of a file that does not.

@@ -28,12 +28,11 @@ in this facility.
 <h2 id="fontobject">Font Object</h2>
 
 <p><b>libnetpbm</b> represents a font with an object of type
-<b>struct font</b>.  The library provides functions to create these objects.
+<b>struct font2</b> (or, for backward compatibility, <b>struct font</b>).
+The library provides functions to create these objects.
   
-<p>The object these functions create is in newly allocated memory and you
-can't actually free it.  The memory may be in multiple pieces, pointing to
-each other, and <b>libnetpbm</b> provides no destroy function.  (This is only
-because of implementation laziness).
+<p>The object these functions create is in newly allocated memory; you
+free them with <b>pbm_destroybdffont</b>.
 
 
 <h2 id="thefunctions">The Functions</h2>
@@ -63,6 +62,9 @@ because of implementation laziness).
     <dd>A fixed space font
 </dl>
 
+<p>This is <em>not</em> a dynamic object.  Do not attempt to destory it
+with <b>pbm_destroybdffont</b>.
+  
 <h4>Copyright</h4>
 
 <p>The provenance of the built-in fonts are not known for sure, but in 2018,
@@ -136,7 +138,7 @@ instead.
       <li><a href="#pbm_loadfont">pbm_loadfont</a>
       <li><a href="#pbm_loadpbmfont">pbm_loadpbmfont</a>
       <li><a href="#pbm_loadbdffont2">pbm_loadbdffont2</a>
-      <li><a href="#pbm_loadbdffont">pbm_loadbdfont</a>
+      <li><a href="#pbm_loadbdffont">pbm_loadbdffont</a>
       <li><a href="#pbm_expandbdffont">pbm_expandbdffont</a>
       <li><a href="#pbm_dumpfont">pbm_dumpfont</a>
       </ul>

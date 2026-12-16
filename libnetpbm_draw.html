@@ -411,10 +411,10 @@ vector, not raster, font.
 
 <h3><b>ppmd_read_font</b></h3>
 
-<p>This function associates a Ppmdfont file, which you identify by
-naming the Ppmdfont file, with a handle that you can use to identify
-the font to other functions.  Technically, this function reads the
-font into memory.
+<p>This function associates a Ppmdfont file, which you identify with a stream
+(<b>FILE *</b>) that is open for reading and positioned to the beginning of
+the font, with a handle that you can use to identify the font to other
+functions.  Technically, this function reads the font into memory.
 
 <h3><b>ppmd_free_font</b></h3>
 

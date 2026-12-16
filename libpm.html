@@ -476,20 +476,27 @@ using the ITU-R Recommendation BT.709 gamma transfer function.
 
 <p><b>pm_message()</b> is a <b>printf()</b> style routine to write an
 informational message to the Standard Error file stream.
-<b>pm_message()</b> suppresses the message, however, if the user
-specified the <b>-quiet</b> <a href="index.html#commonoptions">common
-option</a> on the command line.  Note that Netpbm programs are often
-used interactively, but also often used by programs.  In the
-interactive case, it is nice to issue messages about what the program
-is doing, but in the program case, such messages are usually
-undesirable.  By using <b>pm_message()</b> for all your messages, you
-make your program usable in both cases.  Without any effort on your
-part, program users of your program can avoid the messages by
-specifying the <b>-quiet</b> option.
+
+<p><b>libnetpbm</b> can be set to suppress these informational messages.  The
+setting is state for the whole program.  Use <b>pm_setMessage</b> to control
+this setting.  If you initialize the library with <b>pm_init()</b>,
+<b>libnetpbm</b> suppresses informational messages by default, but if you
+initialize with <b>pm_proginit()</b>, the initial setting is based on whether
+the user specified the <b>-quiet</b> <a href="index.html#commonoptions">common
+option</a> on the command line.  With <b>-quiet</b>, informational messages
+are suppressed; without it, they are enabled.
+
+Note that Netpbm programs are often used interactively, but also often used by
+programs.  In the interactive case, it is nice to issue messages about what
+the program is doing, but in the program case, such messages are usually
+undesirable.  By using <b>pm_message()</b> for all your informational
+messages, along with <b>pm_proginit</b>, you make your program usable in both
+cases; programs that invoke the program include a <b>-quiet</b> option and
+interactive users do not.
 
 <p>Netpbm distinguishes between error messages and information
-messages; <b>pm_message()</b> is just for informational messages.  To
-issue an error message, see
+messages; <b>pm_message()</b> is just for informational messages.  To issue an
+error message, see
 <a href="liberror.html#pm_errormsg"><b>pm_errormsg()</b></a>.
 
 <p><b>pm_setusermessagefn</b> registers a handler for informational

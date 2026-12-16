@@ -30,16 +30,17 @@ world" to it, then reads back and prints those contents.
 #include &lt;netpbm/pm.h&gt;
 
 FILE * myfileP;
+char buffer[13];
 
-myfile = pm_tmpfile();
+myfileP = pm_tmpfile();
 
-fprintf(myfile, "hello world\n");
+fprintf(myfileP, "hello world\n");
 
 fseek(myfileP, 0, SEEK_SET);
 
-fread(buffer, sizeof(buffer), 1, myfileP);
+fgets(buffer, sizeof(buffer), myfileP);
 
-fprintf(STDOUT, "temp file contains '%s'\n", buffer);
+fprintf(stdout, "temp file contains '%s'\n", buffer);
 
 fclose(myfileP);
 
@@ -51,11 +52,13 @@ fclose(myfileP);
 
 <p><b>pm_tmpfile()</b> creates and opens an unnamed temporary file.
 It is basically the same thing as the standard C library
-<b>tmpfile()</b> function, except that it uses the <b>TMPFILE</b>
+<b>tmpfile()</b> function, except that it uses the <b>TMPDIR</b>
 environment variable to decide where to create the temporary file.
-If <b>TMPFILE</b> is not set or is set to something unusable (e.g.
-too long), <b>pm_tmpfile()</b> falls back to the value of the
-standard C library symbol <b>P_tmpdir</b>, just like <b>tmpfile()</b>.
+If <b>TMPDIR</b> is not set or is null, it uses the <b>TMP</b> environment
+variable, then the <b>TEMP</b> environment variable, and if none of them is
+set, the value of the standard C library symbol <b>P_tmpdir</b>, just like
+<b>tmpfile()</b>.  If it cannot create a file in the directory thus
+determined, it does not try another one; it fails.
 
 <p>Unlike <b>tmpfile()</b>, <b>pm_tmpfile()</b> never returns NULL.
 If it fails, it issues a message to Standard Error and aborts the
