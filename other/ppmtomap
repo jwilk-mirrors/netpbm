@@ -2,4 +2,4 @@
 
 # This program exists for backward compatibility.
 
-pnmcolormap all $@
+pnmcolormap all "$@"
