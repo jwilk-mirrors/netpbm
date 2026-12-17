@@ -23,6 +23,13 @@ not yet  BJH  Release 11.17.00
               pamthreshold, pamscale, pamditherbw, pamlevels, pamcomp,
               pamarith.  Broken in Netpbm 10.36 (September 2006).
 
+              libnetpbm command line parser: fix read-only array bounds
+              violation on argv when argv has only 'argc' elements.  Affects
+              only 'jpegtopnm', as in the usual case, argv comes from the OS
+              and has an extra NULL pointer, making argc+1 total elements.
+              Broken some time before Netpbm 9.25 (March 2002).  jpegtopnm
+              was new in Netpbm 8.2 (March 2000).
+
               winicontopam: fix crash with image wider than 32767 columns.
               Broken in Netpbm 11.16 (September 2026).
 
