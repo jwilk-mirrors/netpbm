@@ -14,7 +14,7 @@ pamchannel - extract channels from a PAM image
 <b>pamchannel</b>
 [<b>-infile=</b><i>infile</i>]
 [<b>-tupletype=</b><i>tupletype</i>]
-[<i>channum</i> ...]
+<i>channum</i> ...
 
 <p>Minimum unique abbreviation of option is acceptable.  You may use double
 hyphens instead of single hyphen to denote options.  You may use white
@@ -33,7 +33,8 @@ with the first channel being zero.  The channels in the output are in the
 order of these arguments.
 
 <p>The output is the same dimensions as the input, except that the depth
-is the number of <i>channum</i> arguments you supply.  The tuple type
+is the number of <i>channum</i> arguments you supply, which must be from 1 to
+16.  The tuple type
 is a null string unless you specify the <b>-tupletype</b> option.
 
 <p>This program works on multi-image streams, producing a

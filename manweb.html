@@ -124,26 +124,26 @@ a main topic.  We'll call it <i>maintopic</i> and look at 4 ways
 
 <ol>
   <li>
-       <p>If <b>manweb</b> finds a file named <i>maintopic</i><b>.html</b>
-       in the web directory, the URL <b>manweb</b> passes to the
-       browser is just a <b>file:</b> URL that specifies that .html
-       file.
-       </li>
-  <li>
-       <p>If there's no .html file, but there is a file named
-       <i>maintopic</i><b>.url</b>, the contents of the first line of
+       <p>If <b>manweb</b> finds a file named <i>maintopic</i><b>.url</b>
+       in the web directory, the contents of the only line of
        that .url file is what <b>manweb</b> passes to the browser.  It
        doesn't interpret the contents at all.  If it's garbage, the
        browser chokes on it.
        </li>
   <li>       
-       <p>If there's neither a .html nor a .url file, but there is a
+       <p>If there's no .url file, but there is a
        directory named <i>maintopic</i>, <b>manweb</b> looks in the
        directory for a file named <i>index.html</i>.  If there is one,
        <b>manweb</b> passes a <b>file:</b> URL specifying that
        index.html file to the browser.  If there's no
        <i>index.html</i>, <b>manweb</b> uses a <b>file:</b> URL that
        specifies the directory itself.
+       </li>
+  <li>
+       <p>If there's neither a .url file nor a directory, but there is a
+       file named <i>maintopic</i><b>.html</b>, the URL <b>manweb</b>
+       passes to the browser is just a <b>file:</b> URL that specifies
+       that .html file.
        </li>
   <li>
        <p>If <b>manweb</b> doesn't find documentation in any of the
@@ -163,11 +163,7 @@ at each of the 4 cases above:
 
 <ol>
   <li>
-       Where <i>maintopic</i><b>.html</b> exists, subtopics are invalid.
-       You get a warning message and the subtopics are ignored.
-       </li>
-  <li>
-       Where there's no .html file but <i>maintopic</i><b>.url</b> exists,
+       Where <i>maintopic</i><b>.url</b> exists,
        <b>manweb</b> appends the subtopic chain to the URL it gets from the
        .url file as in the following example:  .url file contains
        <b>http://acme.com/productxyz/</b> and subtopics are
@@ -180,10 +176,14 @@ at each of the 4 cases above:
        .url file doesn't end with a slash (<b>/</b>), <b>manweb</b>
        issues a warning and doesn't append anything (ignores the subtopics).
   <li>
-       Where there's neither a .html file nor a .url file, but there's a
+       Where there's no .url file, but there's a
        <i>maintopic</i> directory, <b>manweb</b> recurses into that
        directory and begins a whole new search using the first subtopic
        as the main topic and the rest of the subtopics as subtopics of that.
+  <li>
+       Where only <i>maintopic</i><b>.html</b> exists, subtopics are invalid.
+       You get a warning message and the subtopics are ignored.
+       </li>
   <li>
        When there are subtopics, the <b>PATH</b> thing doesn't make sense,
        so <b>manweb</b> doesn't do it.

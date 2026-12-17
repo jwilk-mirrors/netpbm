@@ -14,7 +14,7 @@ several alternative methods.
 
 <b>pamaltsat</b>
 [<b>-method</b> <i>name</i>]
-[<b>-strength</b> <i>number</i>]
+<b>-strength</b> <i>number</i>
 [<b>-linear</b>]
 [<i>infile</i>]
 
@@ -27,7 +27,8 @@ one of various non-standard (<i>alt</i>ernative) methods.
 
 <p>The input is a Netpbm image from Standard Input or a file named by the
 arguments.  The output is a Netpbm image in the same format written to
-Standard Output.
+Standard Output.  <b>pamaltsat</b> leaves an image that does not have color, i.e.
+that has fewer than three planes, unchanged.
 
 <p>The most conventional way to change the saturation of an image is what
 <b>pambrighten</b> does.
@@ -85,7 +86,7 @@ there are two cases where it cannot be increased.  When the total intensity
 (or brightness) of a color is too high for the desired
 saturation, <b>pamaltsat</b> applies the maximum possible saturation that
 keeps the original intensity.  For example, any color with at least one
-component at the maxiumum is already fully saturated.  When one of the primary
+component at the maximum is already fully saturated.  When one of the primary
 components is zero, the definition of saturation given above no longer works
 because of a zero in the denominator.  <b>pamaltsat</b> offers no special
 treatment of this situation because it does not create discontinuities and
@@ -106,7 +107,7 @@ same total intensity.  The spectral method uses one of the simplest measures
 of such a difference: the difference between the highest and lowest component
 intensities, which is an additive value and therefore amenable to
 multiplication with good physical sense.  Although a complete hue-saturation
-model can be dervied from this approach, <b>pamaltsat</b> need not concern
+model can be derived from this approach, <b>pamaltsat</b> need not concern
 itself with it because it always preserves both hue and total intensity.
 
 <p>In order to change saturation, <b>pamaltsat</b> first multiplies the
@@ -174,7 +175,7 @@ affects neutral gray pixels.
 <dt><b>-linear</b>
 
 <dd>This tells <b>pamaltsat</b> that the input is the intensity-linear
-variation of a Netpbm image forat, in which the samples are proportional to
+variation of a Netpbm image format, in which the samples are proportional to
 light intensity rather than to brightness, as they are in true&mdash;or
 gamma-adjusted&mdash; Netpbm image formats.
 </dl>

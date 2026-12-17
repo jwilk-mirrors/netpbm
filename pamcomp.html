@@ -2,7 +2,7 @@
 <html><head><title>Pamcomp User Manual</title></head>
 <body>
 <h1>pamcomp</h1>
-Updated: 13 August 2011
+Updated: 17 December 2026
 <p>
 <a href="#index">Table Of Contents</a>
 
@@ -89,10 +89,14 @@ the original into a separate transparency mask and use that as input to
 image.  <b>pamcomp</b> uses only parts of the overlay image that fit
 within the underlying image.
 
-<p>The output image is a PAM image.  Its tuples are color, grayscale, or black
-and white, whichever is the "highest" format between the two input
-images.  The maxval of the output is the least common multiple of the maxvals
-of the input, up to the maximum possible PAM maxval, 65535.
+<p>The output image is based on the input image types.  If either is a PAM
+image, the output is PAM with tuples that are color, grayscale, or black and
+white, whichever is the "highest" format between the two input images.If neither input image is PAM,
+the output image is the &quot;higher&quot; of the PBM, PGM, or PPM formats of
+the inputs.
+
+<p>The maxval of the output is the least common multiple of the maxvals of the
+input, up to the maximum possible Netpbm maxval, 65535.
 
 <p>The output has an opacity channel if and only if the underlying image does,
 and then the opacities are as described under the <b>-mixtransparency</b>
@@ -122,14 +126,14 @@ is more than that).
 <h2 id="arguments">ARGUMENTS</h2>
 
 <p>The <i>overlay_file</i> argument is the name of the file containing the
-  overly image, while <i>underlying_file</i> is the name of the file
+  overlay image, while <i>underlying_file</i> is the name of the file
   containing the underlying image.  For either, you may specify &quot;-&quot;
   to indicate Standard Input, and <i>underlying</i> file defaults to Standard
   Input.  Make sure you aren't specifying (or defaulting) Standard Input as
   both.
 
 <p>Note that there may be a third input file, identified by an
-<b>-alphafile</b> option.
+<b>-alpha</b> option.
 
 
 <p>The <i>output_file</i> argument is the name of the file to which
@@ -208,7 +212,7 @@ negative to indicate shifting upward.
 <p>The overlay need not fit entirely (or at all) on the underlying image.
 <b>pamcomp</b> uses only the parts that lie over the underlying image.
 
-<p>Before Netpbm 10.10 (October 2002), <b>-xoff</b> was mutually 
+<p>Before Netpbm 10.10 (October 2002), <b>-yoff</b> was mutually 
 exclusive with <b>-valign</b> and always measured from the top edge.
 
 <dt><b>-alpha=</b><i>alpha-pgmfile</i>

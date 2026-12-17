@@ -2,7 +2,7 @@
 <html><head><title>Macptopbm User Manual</title></head>
 <body>
 <h1>macptopbm</h1>
-Updated: 29 March 1989
+Updated: 17 December 2026
 <br>
 <a href="#index">Table Of Contents</a>
 
@@ -11,13 +11,17 @@ macptopbm - convert a MacPaint file into a PBM image
 
 <h2 id="synopsis">SYNOPSIS</h2>
 
-<b>macptopbm</b> [<b>-extraskip</b> <i>N</i>] [<i>macpfile</i>]
+<b>macptopbm</b> [<b>-extraskip</b>=<i>N</i>] [<i>macpfile</i>]
+
+<p>Minimum unique abbreviation of option is acceptable.  You may use double
+hyphens instead of single hyphen to denote options.  You may use white
+space in place of the equals sign to separate an option name from its value.
 
 <h2 id="description">DESCRIPTION</h2>
 
 <p>This program is part of <a href="index.html">Netpbm</a>.
 
-<p><b>macptopbm</b>reads a MacPaint file as input and produces a PBM
+<p><b>macptopbm</b> reads a MacPaint file as input and produces a PBM
 image as output.
 
 <h2 id="options">OPTIONS</h2>
@@ -30,16 +34,21 @@ command line option:
 <p>You can abbreviate any option to its shortest unique prefix.
 
 <dl compact>
-<dt><b>-extraskip</b>
+<dt><b>-extraskip=</b><i>N</i>
 
-<dd>This option is to get around a problem with some methods of
-transferring files from the Mac world to the Unix world.  Most of
-these methods leave the Mac files alone, but a few of them add the
-"finderinfo" data onto the front of the Unix file.  This
-means an extra 128 bytes to skip over when reading the file.  The
-symptom to watch for is that the resulting PBM file looks shifted to
-one side.  If you get this, try <b>-extraskip</b> 128, and if that
-still doesn't look right try another value.
+<dd>This is an obsolete option maintained for backward compatibility.  It
+causes the program to skip over <i>N</i> bytes at the beginning of the file.
+In past versions of <b>macptopbm</b>, this was necessary for the particular
+case that the image starts with a MacBinary header, which is 128 bytes long.
+The program did not know how to process that, so the user would
+specify <b>-extraskip=128</b>.  But current <b>macptopbm</b>, starting with
+Netpbm 10.71 (June 2015), recognizes the MacBinary header.
+<p>
+Former documentation referred to the extra 128 bytes as &quot;finderinfo&quot;
+data and indicated that the option was intended to cover other undiscovered
+header formats as well.  The original program did not interpret the headers at
+all; all it needed to know was how long they are so it knew where the image
+raster starts.
 
 </dl>
 

@@ -29,9 +29,6 @@ from its value.
 (from the HSV color space) of each pixel of a Netpbm image.  You specify
 the percentage change for each of those parameters.
 
-<p>You can also remap the colors of the pixels so their Values cover the full
-range of possible Values.
-
 <p>The input image is from the file named <i>netpbmfile</i>, or Standard
 Input if <i>netpbmfile</i> is not specified.
   
@@ -79,11 +76,12 @@ in addition to not getting the specified brightness boost.  For
 
 <p><b>ppmflash</b> does another kind of brightening.  It changes the color of
 each pixel to bring it a specified percentage closer to white.  This increases
-the value and saturation.
+the Value and decreases the Saturation.
 
 <p><b>pambrighten</b> is meant to replace <b>ppmbrighten</b>.  It is the same
 as <b>ppmbrighten</b>, except that it recognizes the various Netpbm image
-formats rather than treating them all as PPM.  The output format is the same
+formats rather than treating them all as PPM, and it does not have
+a <b>-normalize</b> option.  The output format is the same
 as the input format and extra channels in a PAM image (such as a
 transparency channel) get passed through.
 

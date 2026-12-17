@@ -42,7 +42,7 @@ corresponding Bayer input, <b>pambayer</b> averages the sample values from
 the adjacent pixels that do have that component.
 
 <p>But you can have <b>pambayer</b> fill in black instead (see the
-<b>-noninterpolate</b> option), which gives you a simpler representation of
+<b>-nointerpolate</b> option), which gives you a simpler representation of
 what the camera saw, on which you might do further processing.  Such an image
 still looks right, though considerably dimmer, if you stand far enough away
 and let your eyes do the interpolation.
@@ -90,7 +90,7 @@ This option is mandatory.
 
 <dd>Each output pixel position corresponds to one position in the input
 Bayer pattern, which means only one of the three color components is
-supplied by the input.  For the other two, this option says to user zero.
+supplied by the input.  For the other two, this option says to use zero.
 Without it, <b>pambayer</b> instead interpolates from the adjacent pixels
 that do have that color component.
 

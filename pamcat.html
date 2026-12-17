@@ -93,7 +93,7 @@ You can supply the file names in a file instead of as arguments with a
 
 <p>Regardless of how you specify the input files, you may not concatenate
   more files than your system&apos;s limit on the number of concurrently
-  open files by one process.  16 is a typical number for that.
+  open files by one process.  1024 is a typical number for that.
 
 <p>To assemble a regular grid of images, you can use <b>pamundice</b>.
 
@@ -195,8 +195,8 @@ different for each image.
   <p>You may not specify file names as command line arguments together with
     <b>-listfile</b>
 
-  <p>You may not list more files than than your system&apos;s limit on the
-  number of concurrently open files by one process.  16 is a typical number
+  <p>You may not list more files than your system&apos;s limit on the
+  number of concurrently open files by one process.  1024 is a typical number
   for that.
     
   <p>This option was new in Netpbm 11.01 (December 2022).

@@ -44,7 +44,7 @@ and spreading out as far as possible until it hits pixels of another color
 If any 3 corners of the image are the same color, that's the background
 color.  If not, but 2 corners are the same color, the background color
 is the color of a pair of identically colored corners in this priority
-order: top, right, left, bottom.  If no two corners have the same color,
+order: top, left, right, bottom, diagonal.  If no two corners have the same color,
 the background color is the color of the upper left corner.
 
 <p>In a typical photograph, the area that you would consider the
@@ -136,7 +136,7 @@ command line option:
 </pre>
 <pre>
 <kbd>
-    $ pnmquant 5 test.pgm | pambackground test.ppm &gt;/tmp/bgmask.pam
+    $ pnmquant 5 test.ppm | pambackground &gt;/tmp/bgmask.pam
 </kbd>
 </pre>
 
