@@ -14,10 +14,10 @@
 
 #include <assert.h>
 #include <math.h>
-#include <string.h>
 
 #include "pm_c_util.h"
 #include "mallocvar.h"
+#include "nstring.h"
 #include "ppm.h"
 #include "pnm.h"
 #include "shhopt.h"
@@ -67,11 +67,17 @@ parseCommandLine(int argc, const char ** argv,
     if (argc-1 < 1)
         pm_error("Need an argument:  the shear angle");
     else {
-        char *endptr;
-        cmdlineP->angle = strtod(argv[1], &endptr) * M_PI / 180;
-        if (*endptr != '\0' || strlen(argv[1]) == 0)
-            pm_error("Angle argument is not a valid floating point number: "
-                     "'%s'", argv[1]);
+        double angleDegrees;
+        const char * error;
+        pm_string_to_double(argv[1], &angleDegrees, &error);
+
+        if (error) {
+            pm_error("Angle argument '%s' is not a valid "
+                     "floating point number.  %s",
+                     argv[1], error);
+        }
+        cmdlineP->angle = angleDegrees * M_PI / 180;
+
         if (argc-1 < 2)
             cmdlineP->inputFileName = "-";
         else {
