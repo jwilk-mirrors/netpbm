@@ -21,9 +21,8 @@ pamedge - edge-detect an image
 <p><b>pamedge</b> reads a Netpbm image (PNM or PAM) and produces
 an image that outlines the edges.
 
-<p>The output image is of the same type as the input, except that the
-maxval of the output is at least 255 and if the input is PBM, the output
-is PGM.
+<p>The output image is of the same type and maxval as the input, except that
+if the input is PBM, the output is PGM with maxval 255.
 
 <p>You can pipe the result through <kbd>pamditherbw -threshold</kbd> and
 play with the threshold value to get a PBM (bilevel image) of the edges.
@@ -33,8 +32,7 @@ two Sobel gradient operators at 90 degrees to each other.  For more
 details see "Digital Image Processing" by Gonzalez and
 Wintz, chapter 7.
 
-<p>The maxval of the output is the same as the maxval of the input, except at
-least 255.  The effect is better with larger maxvals, so you may want to
+<p>The effect is better with larger maxvals, so you may want to
 increase the maxval of the input by running it through <b>pamdepth</b> first.
 
 <h2 id="options">OPTIONS</h2>

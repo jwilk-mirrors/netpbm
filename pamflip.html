@@ -18,8 +18,8 @@ pamflip - flip or rotate a PAM or PNM image
 <b>-topbottom</b> | <b>-tb</b> |
 <b>-transpose</b> | <b>-xy</b> |
 <b>-reflect</b> |
-<b>-rotate90</b> | <b>-r90</b> | <b>-cw</b> |
-<b>-rotate270</b> | <b>-r270</b> | <b>-ccw</b> |
+<b>-rotate90</b> | <b>-r90</b> | <b>-ccw</b> |
+<b>-rotate270</b> | <b>-r270</b> | <b>-cw</b> |
 <b>-rotate180</b> | <b>-r180</b> |
 <b>-null</b> |
 <b>-xform=</b><i>xform1</i><b>,</b><i>xform2</i>...
@@ -27,6 +27,7 @@ pamflip - flip or rotate a PAM or PNM image
 [<b>-inverse</b>]
 [<b>-memsize=</b><i>mebibytes</i>]
 [<b>-pagesize=</b><i>bytes</i>]
+[<b>-verbose</b>]
 [<i>pamfile</i>]
 
 <p>All options can be abbreviated to their shortest unique prefix.  You
@@ -142,6 +143,8 @@ identically named options above.
 <li>transpose
 </ul>
 
+<p>You can list at most 10 transforms.
+
 <p>This option was new in Netpbm 10.13 (December 2002).
 
 <dt><b>-inverse=</b>
@@ -186,6 +189,11 @@ total real memory in your system should be a major factor in your estimate.
 memory you specify, it does the transformation in chunks, using temporary
 files for intermediate results.
 
+<p>With PBM input, <b>pamflip</b> ignores <b>-memsize</b> and never uses
+temporary files.  But note that such an image requires only 1 bit per pixel,
+as opposed to 16 bytes per pixel for color images, so is much more likely to
+fit in memory.
+  
 <p>In strict horizontal transformations (left for right) or the null
 transformation, <b>pamflip</b> never keeps more than one row in memory, so the
 memory size is irrelevant and <b>pamflip</b> doesn't use temporary files.

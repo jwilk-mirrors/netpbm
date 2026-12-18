@@ -32,28 +32,12 @@ the same type of image as the input.
 <b>pnmsmooth</b> step; otherwise, you can see the original pixels in
 the resulting image.
 
-<p>For PBM images, <b>pamenlarge</b> uses special fast algorithms for scale
-factors up to 10.  For larger factors, it uses a simple but slow algorithm.
-As a result, you can often get a significantly faster scale by running
-<b>pamenlarge</b> multiple times.  For example, enlarging by 3 and
-then by 5 is faster than enlarging once by 15.  And because the algorithms
-are different for the different scale factors, some faster than others,
-the order matters too.  For example, the following examples all produce
-the same output -- an image 15 times bigger on edge than the input --
-but at different speeds, each being faster than the one before.
+<p><b>pamenlarge</b> uses special fast algorithms for PBM images.
 
-<pre>
-<kbd>
-     $ pamenlarge -scale=15 test.pbm
-     $ pamenlarge -scale=5 test.pbm | pamenlarge -scale=3
-     $ pamenlarge -scale=3 test.pbm | pamenlarge -scale=5
-</kbd>
-</pre>
-
-<p>The special fast cases for factors up to 10 have existed since Release
-10.50 (March 2010).  The special cases for 1, 2, 3, and 5 go back to Release
-10.41 (December 2007).  Before 10.41, there are no special scale factors and
-PBM enlargement is significantly slower than today for all scale factors.
+<p>Before Netpbm 10.86 (March 2019), the fast algorithms were only for scale
+factors up to 10, so in those releases, enlarging by 3 and then by 5 is faster
+than enlarging once by 15.  Before Netpbm 10.50 (March 2010), they were only
+for factors 1, 2, 3, and 5, and before 10.41 (December 2007), there were none.
 
 <p><b>pamenlarge</b> can enlarge only by integer factors.  The slower
 but more general <b>pamscale</b> can enlarge or reduce by arbitrary
@@ -102,10 +86,10 @@ and <b>-scale</b> specifies both.
 does not scale vertically (i.e. the vertical scale factor is 1).  The converse
 applies if you specify <b>-yscale</b> and not <b>-xscale</b>.
 
-<p>You cannot specify <b>-scale</b> and also <b>-xscale</b> or <b>yscale</b>.
+<p>You cannot specify <b>-scale</b> and also <b>-xscale</b> or <b>-yscale</b>.
 
 <p>You must specify at least one of these options, unless you use the
-deprecaated method of specifying the scale factor via argument.
+deprecated method of specifying the scale factor via argument.
 
 <p>These options were all new in Netpbm 10.86 (March 2019).  Before that, use
 the scale argument.
