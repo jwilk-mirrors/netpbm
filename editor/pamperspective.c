@@ -29,6 +29,7 @@
 
 #include "pm_c_util.h"
 #include "mallocvar.h"
+#include "nstring.h"
 #include "shhopt.h"
 #include "pam.h"
 
@@ -324,50 +325,19 @@ static int parse_enum (const char *const text,
 static number
 parseFloat(const char * const text) {
 /*----------------------------------------------------------------------------
-  Parse an argument given to a float command line option.  We cannot
-  just call strtod, because we want to parse fractions like "5/3"
+  Parse an argument given to a float command line option.
+
+  It can be a floating point numeral like "1.7E3" or a fraction like "5/3".
 -----------------------------------------------------------------------------*/
-    bool error;
-    char * end;
-    number num;
-    char * buffer;
+    number retval;
+    const char * error;
 
-    buffer = strdup(text);
-    if (!buffer)
-        pm_error("Out of memory");
+    pm_string_frac_to_double(text, &retval, &error);
 
-    error = FALSE;
-    num = strtod(buffer, &end);    /* try strtod anyway */
-    switch(*end) {
-    case 0:           /* It is a plain number */
-        break;
-    case '/':         /* It might be a fraction */
-        /* (Try to) parse the numerator */
-        *end = 0;
-        num = strtod(text, &end);
-        error = (*end != '\0');
-        if (!error) {
-            char * const denStart = end + 1;
-            number denominator;
-
-            /* Undo the above change */
-            *end = '/';
-            /* (Try to) parse the denominator */
-            denominator = strtod(denStart, &end);
-            error = (fabs(denominator) < eps) || (*end != '\0');
-            if (!error)
-                num /= denominator;
-        };
-        break;
-    default:          /* It is no number format we know */
-        error = TRUE;
-    };
     if (error)
-        pm_error("Invalid number format: %s", text);
+        pm_error("Invalid number '%s'.  %s", text, error);
 
-    free(buffer);
-
-    return num;
+    return retval;
 }
 
 
@@ -511,7 +481,12 @@ parseCommandLine(int argc, const char * argv[],
       float_spec[i] = 1;
     };
     break;
-  default: pm_error ("Wrong (number of) command line arguments");
+  default:
+      pm_error("Wrong number of command line arguments.  "
+               "The possible arguments are the input file name "
+               "and a set of 2 coordinates for each of 4 corners, "
+               "so a total of 0, 1, 8, or 9 arguments.  "
+               "You specified %u", argc-1);
   };
 
   if (include_spec)
