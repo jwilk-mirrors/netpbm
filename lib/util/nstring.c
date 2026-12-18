@@ -421,6 +421,7 @@ pm_string_to_float(const char *  const string,
 }
 
 
+
 void
 pm_string_to_double(const char *  const string,
                     double *      const doubleP,
@@ -460,5 +461,84 @@ pm_string_to_double(const char *  const string,
         }
     }
 }
+
+
+
+static void
+fractionStringToDouble(const char *  const string,
+                       double *      const doubleP,
+                       const char ** const errorP) {
+/*----------------------------------------------------------------------------
+   Parse a string like "1/3" as a floating point number.
+
+   Assume the string contains a slash, but assume nothing else about it.
+-----------------------------------------------------------------------------*/
+    char * buffer;  /* malloced */
+
+    buffer = strdup(string);
+
+    if (!buffer)
+        pm_asprintf(errorP,
+                    "Could not get memory for a copy of the argument");
+    else {
+        char *       const slashPos       = strchr(buffer, '/');
+        const char * const numeratorStr   = &buffer[0];
+        const char * const denominatorStr = slashPos + 1;
+
+        int          numerator;
+        unsigned int denominator;
+        const char * error;
+
+        assert(slashPos);
+
+        *slashPos = '\0';   /* Split into two strings at slash */
+
+        pm_string_to_int(numeratorStr, &numerator, &error);
+
+        if (error) {
+            pm_asprintf(errorP, "Invalid numerator '%s' in fraction.  %s",
+                        numeratorStr, error);
+            pm_strfree(error);
+        } else {
+            const char * error;
+
+            pm_string_to_uint(denominatorStr, &denominator, &error);
+
+            if (error) {
+                pm_asprintf(errorP,
+                            "Invalid denominator '%s' in fraction.  %s",
+                            denominatorStr, error);
+                pm_strfree(error);
+            } else {
+                if (denominator == 0)
+                    pm_asprintf(errorP, "Denominator is zero");
+                else {
+                    *doubleP = (double)numerator / denominator;
+                    *errorP = NULL;
+                }
+            }
+        }
+        free(buffer);
+    }
+}
+
+
+
+void
+pm_string_frac_to_double(const char *  const string,
+                         double *      const doubleP,
+                         const char ** const errorP) {
+/*----------------------------------------------------------------------------
+   Like 'pm_string_to_double' except it also recognizes fractions like "1/3",
+   where numerator and denominator are integers, denominator being unsigned.
+-----------------------------------------------------------------------------*/
+    if (strchr(string, '/')) {
+        fractionStringToDouble(string, doubleP, errorP);
+    } else {
+        /* Parse it as a floating point numeral */
+        pm_string_to_double(string, doubleP, errorP);
+    }
+}
+
 
 

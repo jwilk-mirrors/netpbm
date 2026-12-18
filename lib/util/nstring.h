@@ -219,6 +219,11 @@ pm_string_to_double(const char *  const string,
                     double *      const doubleP,
                     const char ** const errorP);
 
+void
+pm_string_frac_to_double(const char *  const string,
+                         double *      const doubleP,
+                         const char ** const errorP);
+
 #ifdef __cplusplus
 }
 #endif
