@@ -2075,6 +2075,9 @@ not yet  BJH  Release 11.17.00
               because of a bug.  Now it isn't expected to.  Ppmtoicr was
               new in 1991.
 
+              mactopbm: recognize MacBinary header.  Obviate -extraskip
+              option.
+
               pnmtopalm: Fix arithmetic overflow with ridiculously large
               image.  Introduced after Netpbm 10.26 (January 2005) but before
               Netpbm 10.35 (August 2006).
