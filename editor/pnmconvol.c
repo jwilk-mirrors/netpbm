@@ -78,7 +78,7 @@ struct matrixOpt {
 
 
 
-struct cmdlineInfo {
+struct CmdlineInfo {
     /* All the information the user supplied in the command line,
        in a form easy for the program to use.
     */
@@ -203,18 +203,14 @@ parseMatrixRow(const char * const matrixOptRowString,
             pm_error("Failed parsing a row in the -matrix value.  %s", error);
             pm_strfree(error);
         } else {
-            if (colString[0] == '\0')
-                pm_error("The Column %u element of the row '%s' in the "
-                         "-matrix value is a null string", col,
-                         matrixOptRowString);
-            else {
-                char * trailingJunk;
-                weight[col] = strtod(colString, &trailingJunk);
+            const char * error;
 
-                if (*trailingJunk != '\0')
-                    pm_error("The Column %u element of the row '%s' in the "
-                             "-matrix value is not a valid floating point "
-                             "number", col, matrixOptRowString);
+            pm_string_to_float(colString, &weight[col], &error);
+
+            if (error) {
+                pm_error("The Column %u element of the row '%s' in the "
+                         "-matrix value is not a valid floating point "
+                         "number.  %s", col, matrixOptRowString, error);
             }
             pm_strfree(colString);
 
@@ -307,8 +303,8 @@ validateMatrixfileOpt(const char ** const matrixFileOpt) {
 
 
 static void
-parseCommandLine(int argc, char ** argv,
-                 struct cmdlineInfo * const cmdlineP) {
+parseCommandLine(int argc, const char ** argv,
+                 struct CmdlineInfo * const cmdlineP) {
 /*----------------------------------------------------------------------------
    parse program command line described in Unix standard form by argc
    and argv.  Return the information in the options as *cmdlineP.
@@ -319,8 +315,8 @@ parseCommandLine(int argc, char ** argv,
    Note that the strings we return are stored in the storage that
    was passed to us as the argv array.  We also trash *argv.
 -----------------------------------------------------------------------------*/
-    optEntry *option_def;
-        /* Instructions to pm_optParseOptions3 on how to parse our options.
+    optEntry * option_def;
+        /* Instructions to pm_optParseOptions4 on how to parse our options.
          */
     optStruct3 opt;
 
@@ -347,7 +343,7 @@ parseCommandLine(int argc, char ** argv,
     opt.short_allowed = FALSE;  /* We have no short (old-fashioned) options */
     opt.allowNegNum = FALSE;  /* We have no parms that are negative numbers */
 
-    pm_optParseOptions3( &argc, argv, opt, sizeof(opt), 0);
+    pm_optParseOptions4(&argc, argv, opt, sizeof(opt), 0);
         /* Uses and sets argc, argv, and some of *cmdlineP and others. */
 
     if (!biasSpec)
@@ -775,25 +771,25 @@ parsePlaneFileLine(const char *   const line,
         if (error)
             pm_error("Invalid format of line in convolution matrix file: "
                      "'%s'.  %s", line, error);
-
-        cursor = next;
-
-        if (*cursor) {
-            assert(*next == ' ');
-            ++cursor;  /* advance over space */
-        }
-        if (strlen(token) == 0)
-            pm_error("Column %u value in line '%s' of convolution matrix file "
-                     "is null string.", colCt, line);
         else {
-            char * trailingJunk;
-            weight[colCt] = strtod(token, &trailingJunk);
-            if (*trailingJunk != '\0')
-                pm_error("The Column %u element of the row '%s' in the "
-                         "-matrix value is not a valid floating point "
-                         "number", colCt, line);
+            const char * error;
 
-            ++colCt;
+            cursor = next;
+
+            if (*cursor) {
+                assert(*next == ' ');
+                ++cursor;  /* advance over space */
+            }
+
+            pm_string_to_float(token, &weight[colCt], &error);
+
+            if (error) {
+                pm_error("The Column %u element of the line '%s' of the "
+                         "convolution matrix file "
+                         "is not a valid floating point number.  %s",
+                         colCt, line, error);
+            } else
+                ++colCt;
         }
         pm_strfree(token);
     }
@@ -981,7 +977,7 @@ convKernelCreateSimpleFile(const char **        const fileNameList,
 
 
 static void
-getKernel(struct cmdlineInfo   const cmdline,
+getKernel(struct CmdlineInfo   const cmdline,
           unsigned int         const depth,
           struct ConvKernel ** const convKernelPP) {
 /*----------------------------------------------------------------------------
@@ -2296,16 +2292,16 @@ determineConvolveType(const struct ConvKernel * const convKernelP,
 
 
 int
-main(int argc, char * argv[]) {
+main(int argc, const char ** argv) {
 
-    struct cmdlineInfo cmdline;
+    struct CmdlineInfo cmdline;
     FILE * ifP;
     struct convolveType convolveType;
     struct ConvKernel * convKernelP;
     struct pam inpam;
     struct pam outpam;
 
-    pnm_init(&argc, argv);
+    pm_proginit(&argc, argv);
 
     parseCommandLine(argc, argv, &cmdline);
 
