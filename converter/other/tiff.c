@@ -51,12 +51,13 @@ number(const char * const value,
 static double
 dnumber(const char * const value) {
 
-    char * ep;
     double num;
+    const char * error;
 
-    num = strtod(value, &ep);
-    if (ep == value || *ep != '\0')
-        pm_error("Bad floating point number %s", value);
+    pm_string_to_double(value, &num, &error);
+
+    if (error)
+        pm_error("Bad floating point number '%s'.  %s", value, error);
 
     return num;
 }
