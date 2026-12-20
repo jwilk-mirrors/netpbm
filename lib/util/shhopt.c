@@ -279,8 +279,8 @@ argvRemove(int *argc, char *argv[], int i)
 {
     if (i >= *argc)
         return;
-    while (i++ < *argc)
-        argv[i - 1] = argv[i];
+    for (; i + 1 < *argc; ++i)
+        argv[i] = argv[i+1];
     --*argc;
 }
 

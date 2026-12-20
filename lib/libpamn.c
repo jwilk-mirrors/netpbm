@@ -73,7 +73,6 @@ allocpamrown(const struct pam * const pamP,
         allocationDepth(pamP) * sizeof(samplen);
 
     tuplen * tuplerown;
-    const char * error;
 
     /* The tuple row data structure starts with 'width' pointers to
        the tuples, immediately followed by the 'width' tuples
@@ -81,13 +80,14 @@ allocpamrown(const struct pam * const pamP,
     */
 
     tuplerown = malloc(pamP->width * (sizeof(tuplen *) + bytes_per_tuple));
-    if (tuplerown == NULL)
-        pm_asprintf(&error, "Out of memory allocating space for a tuple row of"
+    if (tuplerown == NULL) {
+        pm_asprintf(errorP,
+                    "Out of memory allocating space for a tuple row of "
                     "%u tuples by %u samples per tuple "
                     "by %u bytes per sample.",
                     pamP->width, allocationDepth(pamP),
                     (unsigned)sizeof(samplen));
-    else {
+    } else {
         /* Now we initialize the pointers to the individual tuples to make this
            a regulation C two dimensional array.
         */
