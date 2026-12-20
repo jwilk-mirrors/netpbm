@@ -729,9 +729,9 @@ prepTrig(int          const wd,
          int          const ht,
          bool         const randomseedSpec,
          unsigned int const randomseed) {
-
-/* create triangles using control points */
-
+/*----------------------------------------------------------------------------
+  Create triangles using control points.
+-----------------------------------------------------------------------------*/
     point rtl1, rtr1, rbl1, rbr1;
     point rtl2, rtr2, rbl2, rbr2;
     point c1p1, c1p2, c1p3, c1p4;
@@ -742,15 +742,23 @@ prepTrig(int          const wd,
     pm_randinit(&randSt);
     pm_srand2(&randSt, randomseedSpec, randomseed);
 
-    rtl1 = makepoint(0.0 + tiny(&randSt),               0.0 + tiny(&randSt));
-    rtr1 = makepoint((double) wd - 1.0 + tiny(&randSt), 0.0 + tiny(&randSt));
-    rbl1 = makepoint(0.0 + tiny(&randSt),               (double) ht - 1.0 + tiny(&randSt));
-    rbr1 = makepoint((double) wd - 1.0 + tiny(&randSt), (double) ht - 1.0 + tiny(&randSt));
+    rtl1 = makepoint(0.0 + tiny(&randSt),
+                     0.0 + tiny(&randSt));
+    rtr1 = makepoint((double) wd - 1.0 + tiny(&randSt),
+                     0.0 + tiny(&randSt));
+    rbl1 = makepoint(0.0 + tiny(&randSt),
+                     (double) ht - 1.0 + tiny(&randSt));
+    rbr1 = makepoint((double) wd - 1.0 + tiny(&randSt),
+                     (double) ht - 1.0 + tiny(&randSt));
 
-    rtl2 = makepoint(0.0 + tiny(&randSt),               0.0 + tiny(&randSt));
-    rtr2 = makepoint((double) wd - 1.0 + tiny(&randSt), 0.0 + tiny(&randSt));
-    rbl2 = makepoint(0.0 + tiny(&randSt),               (double) ht - 1.0 + tiny(&randSt));
-    rbr2 = makepoint((double) wd - 1.0 + tiny(&randSt), (double) ht - 1.0 + tiny(&randSt));
+    rtl2 = makepoint(0.0 + tiny(&randSt),
+                     0.0 + tiny(&randSt));
+    rtr2 = makepoint((double) wd - 1.0 + tiny(&randSt),
+                     0.0 + tiny(&randSt));
+    rbl2 = makepoint(0.0 + tiny(&randSt),
+                     (double) ht - 1.0 + tiny(&randSt));
+    rbr2 = makepoint((double) wd - 1.0 + tiny(&randSt),
+                     (double) ht - 1.0 + tiny(&randSt));
 
     if (nCP == 1) {
         c1p1 = oldCP[0];
@@ -1008,9 +1016,9 @@ prepTrig(int          const wd,
 
 static void
 prepQuad(void) {
-
-/* order quad control points */
-
+/*----------------------------------------------------------------------------
+  Order quad control points.
+-----------------------------------------------------------------------------*/
     if (nCP == 1) {
         /* create a rectangle from top-left corner of image and control
            point
@@ -1161,9 +1169,9 @@ prepQuad(void) {
 static void
 warpTrig(point   const p2,
          point * const p1P) {
-
-/* map target to source by triangulation */
-
+/*----------------------------------------------------------------------------
+  Map target to source by triangulation.
+-----------------------------------------------------------------------------*/
     point e1p1, e1p2, e1p3;
     point e2p1, e2p2, e2p3;
     unsigned int i;
@@ -1246,9 +1254,9 @@ warpTrig(point   const p2,
 static void
 warpQuad(point   const p2,
          point * const p1P) {
-
-/* map target to source for quad control points */
-
+/*----------------------------------------------------------------------------
+  Map target to source for quad control points.
+-----------------------------------------------------------------------------*/
     point h2, v2;
     point c1tl, c1tr, c1bl, c1br;
     point c2tl, c2tr, c2bl, c2br;
