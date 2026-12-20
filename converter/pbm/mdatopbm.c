@@ -174,6 +174,9 @@ md3Trans(FILE *       const ifP,
                     unsigned int i;
                     int d;
                     c = 257 - c;
+                    if (col + c > nInCols)
+                        pm_error("Row %u is wider than image width (%u)",
+                                 y1, nInCols);
                     d = getbyte(ifP);
                     for (i = 0; i < c; ++i) {
                         if (b == 1)
@@ -185,6 +188,9 @@ md3Trans(FILE *       const ifP,
                     /* not RLE sequence */
                     unsigned int i;
                     ++c;
+                    if (col + c > nInCols)
+                        pm_error("Row %u is wider than image width (%u)",
+                                 y1, nInCols);
                     for (i = 0; i < c; ++i) {
                         int d;
                         d = getbyte(ifP);

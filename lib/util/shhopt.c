@@ -253,18 +253,18 @@ argvRemove(int *         const argcP,
            const char ** const argv,
            unsigned int  const n) {
 /*------------------------------------------------------------------------
-   INPUT         argc    pointer to number of options.
-                 argv    array of option-/argument-strings.
-                 n       index of option to remove.
+  Remove argument 'n' from array 'argv', which has *argcP entries.  If
+  'n' is beyond the end of 'argv', do nothing.
 
-   OUTPUT        argc    new argument count.
-                 argv    array with given argument removed.
+  Update *argcP and argv for the removal.
+
+  N.B. "argument" here is in the general sense that includes options.
 --------------------------------------------------------------------------*/
     if (n < *argcP) {
         unsigned int i;
 
-        for (i = n; i++ < *argcP; )
-            argv[i - 1] = argv[i];
+        for (i = n; i + 1 < *argcP; ++i)
+            argv[i] = argv[i+1];
 
         --*argcP;
     }

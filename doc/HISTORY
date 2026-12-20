@@ -4,6 +4,29 @@ Netpbm.
 CHANGE HISTORY 
 --------------
 
+26.12.20 BJH  Release 11.16.10
+
+              libnetpbm: fix crash or memory corruption when memory allocation
+              fails in 'pnm_allocpamrown'.  Affects pamrecolor, pamaltsat,
+              pamthreshold, pamscale, pamditherbw, pamlevels, pamcomp,
+              pamarith.  Broken in Netpbm 10.36 (September 2006).
+
+              libnetpbm command line parser: fix read-only array bounds
+              violation on argv when argv has only 'argc' elements.  Affects
+              only 'jpegtopnm', as in the usual case, argv comes from the OS
+              and has an extra NULL pointer, making argc+1 total elements.
+              Broken some time before Netpbm 9.25 (March 2002).  jpegtopnm
+              was new in Netpbm 8.2 (March 2000).
+
+              ilbmtoppm: fix crash with input that contains out of range
+              values.  Found by Ahmed Mujahid abo Mujahid.  Always broken
+              (ilbmtoppm was in primordial Netpbm in 1991).
+
+              mdatopbm: fix crash with input that contains row that
+              decompresses to wider than the image.  Found by Ahmed Mujahid
+              abo Mujahid.  Always broken (mdatopbm was new in Netpbm 9.1
+              (May 2000).
+
 26.12.12 BJH  Release 11.16.09
 
               Build: fix compile failure in pbmtoibm23xx.  Broken in

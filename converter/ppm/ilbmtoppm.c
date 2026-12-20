@@ -1795,6 +1795,24 @@ PCHG_Decompress(PCHGHeader *     const PCHG,
 
 
 static void
+validateRegInBounds(unsigned int const reg,
+                    PCHGHeader * const pchgP) {
+
+    if (reg < pchgP->MinReg) {
+        pm_error("Input contains reg value %u, "
+                 "which is less than the minimum %u "
+                 "specified in the header",
+                 reg, pchgP->MinReg);
+    } else if (reg > pchgP->MaxReg) {
+        pm_error("Input contains reg value %u, "
+                 "which is greater than the maximum %u "
+                 "specified in the header",
+                 reg, pchgP->MaxReg);
+    }
+}
+
+
+static void
 PCHG_ConvertSmall(PCHGHeader *    const pchgP,
                   ColorMap *      const cmapP,
                   unsigned char * const mask,
@@ -1803,7 +1821,7 @@ PCHG_ConvertSmall(PCHGHeader *    const pchgP,
     unsigned char * dataCursor;
     unsigned long remDataSize;
     unsigned char thismask;
-    int bits, row, masklen, reg;
+    int bits, row, masklen;
     unsigned int totalChangeCt;
     unsigned int changedLineCt;
     unsigned char * maskCursor;
@@ -1840,11 +1858,14 @@ PCHG_ConvertSmall(PCHGHeader *    const pchgP,
                     else {
                         unsigned short const smallChange =
                             BIG_WORD(dataCursor);
+                        unsigned int const reg =
+                            ((smallChange & 0xf000) >> 12) +
+                            (i >= changeCt ? 16 : 0);
+
+                        validateRegInBounds(reg, pchgP);
 
                         dataCursor += 2; remDataSize -= 2;
 
-                        reg = ((smallChange & 0xf000) >> 12) +
-                            (i >= changeCt ? 16 : 0);
                         cmapP->mp_init[reg - pchgP->MinReg].reg = reg;
                         cmapP->mp_init[reg - pchgP->MinReg].r =
                             ((smallChange & 0x0f00) >> 8) * FACTOR_4BIT;
@@ -1889,10 +1910,10 @@ PCHG_ConvertSmall(PCHGHeader *    const pchgP,
                     else {
                         unsigned short const smallChange =
                             BIG_WORD(dataCursor);
+                        unsigned const reg = ((smallChange & 0xf000) >> 12) +
+                            (i >= changeCt16 ? 16 : 0);
 
                         dataCursor += 2; remDataSize -= 2;
-                        reg = ((smallChange & 0xf000) >> 12) +
-                            (i >= changeCt16 ? 16 : 0);
                         cmapP->mp_change[row][i].reg = reg;
                         cmapP->mp_change[row][i].r =
                             ((smallChange & 0x0f00) >> 8) * FACTOR_4BIT;
@@ -1935,7 +1956,6 @@ PCHG_ConvertBig(PCHGHeader *    const PCHG,
     unsigned int row;
     int changes;
     int masklen;
-    int reg;
     unsigned long totalchanges;
     int changedlines;
     unsigned long remDataSize;
@@ -1968,18 +1988,22 @@ PCHG_ConvertBig(PCHGHeader *    const PCHG,
             for (i = 0; i < changes; ++i) {
                 if (totalchanges >= PCHG->TotalChanges)
                     pm_error("insufficient data in BigLineChanges structures");
-
-                if (remDataSize < 6)
+                else if (remDataSize < 6)
                     pm_error("insufficient data in BigLineChanges structures");
+                else {
+                    unsigned int const reg = BIG_WORD(data); data += 2;
 
-                reg = BIG_WORD(data); data += 2;
-                cmap->mp_init[reg - PCHG->MinReg].reg = reg;
-                ++data; /* skip alpha */
-                cmap->mp_init[reg - PCHG->MinReg].r = *data++;
-                cmap->mp_init[reg - PCHG->MinReg].b = *data++;  /* yes, RBG */
-                cmap->mp_init[reg - PCHG->MinReg].g = *data++;
-                remDataSize -= 6;
-                ++totalchanges;
+                    validateRegInBounds(reg, PCHG);
+
+                    cmap->mp_init[reg - PCHG->MinReg].reg = reg;
+                    ++data; /* skip alpha */
+                    /* N.B. RBG, not RGB */
+                    cmap->mp_init[reg - PCHG->MinReg].r = *data++;
+                    cmap->mp_init[reg - PCHG->MinReg].b = *data++;
+                    cmap->mp_init[reg - PCHG->MinReg].g = *data++;
+                    remDataSize -= 6;
+                    ++totalchanges;
+                }
             }
             --changedlines;
         }
@@ -2006,6 +2030,8 @@ PCHG_ConvertBig(PCHGHeader *    const PCHG,
 
             MALLOCARRAY_NOFAIL(cmap->mp_change[row], changes + 1);
             for (i = 0; i < changes; ++i) {
+                unsigned int reg;
+
                 if (totalchanges >= PCHG->TotalChanges)
                     pm_error("insufficient data in BigLineChanges structures");
 
