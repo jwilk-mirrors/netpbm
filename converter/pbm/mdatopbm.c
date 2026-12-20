@@ -92,7 +92,6 @@ typedef unsigned char mdbyte;   /* Must be exactly one byte */
 
 static mdbyte header[128];      /* MDA file header */
 static bit **data;          /* PBM image */
-static mdbyte *mdrow;           /* MDA row after decompression (MD3 only) */
 
 static mdbyte
 getbyte(FILE * const ifP) {
@@ -220,9 +219,14 @@ md3Trans(FILE *       const ifP,
 
    Arguments are like 'md2Trans'.
 -----------------------------------------------------------------------------*/
+    mdbyte * mdrow;           /* MDA row after decompression; malloced */
     unsigned int y1;
 
     assert(nInCols > 0);  /* calling requirement */
+
+    MALLOCARRAY(mdrow, nInCols);
+    if (!mdrow)
+        pm_error("Failed to allocate a buffer for %u columns", nInCols);
 
     for (y1 = 0; y1 < nInRows; ++y1) {
         mdbyte b;
@@ -240,33 +244,45 @@ md3Trans(FILE *       const ifP,
         case 1:      /* Encoded data */
         case 2: {     /* Encoded as XOR with previous row */
             unsigned int col;
-            col = 0;
-            while (col < nInCols) {
+
+            for (col = 0; col < nInCols; ) {
                 int c;
                 c = getbyte(ifP);
                 if (c >= 129) {
                     /* RLE sequence */
                     unsigned int i;
-                    int d;
-                    c = 257 - c;
-                    d = getbyte(ifP);
-                    for (i = 0; i < c; ++i) {
-                        if (b == 1)
-                            mdrow[col++] = d;
-                        else
-                            mdrow[col++] ^= d;
+                    unsigned int count = 257 - c;
+                    if (col + count > nInCols) {
+                        pm_error("Row %u is wider than image width (%u)",
+                                 y1, nInCols);
+                    } else {
+                        mdbyte d;  /* byte to be repeated */
+                        d = getbyte(ifP);
+                        for (i = 0; i < count; ++i) {
+                            if (b == 1)
+                                mdrow[col++] = d;
+                            else
+                                mdrow[col++] ^= d;
+                        }
+                        assert (col <= nInCols);
                     }
                 } else {
                     /* not RLE sequence */
-                    unsigned int i;
-                    ++c;
-                    for (i = 0; i < c; ++i) {
-                        int d;
-                        d = getbyte(ifP);
-                        if (b == 1)
-                            mdrow[col++] = d;
-                        else
-                            mdrow[col++] ^= d;
+                    unsigned int const count = c + 1;
+                    if (col + count > nInCols) {
+                        pm_error("Row %u is wider than image width (%u)",
+                                 y1, nInCols);
+                    } else {
+                        unsigned int i;
+                        for (i = 0; i < count; ++i) {
+                            mdbyte d;  /* non-repeating byte */
+                            d = getbyte(ifP);
+                            if (b == 1)
+                                mdrow[col++] = d;
+                            else
+                                mdrow[col++] ^= d;
+                        }
+                        assert (col <= nInCols);
                     }
                 }
             }
@@ -286,6 +302,7 @@ md3Trans(FILE *       const ifP,
             }
         }
     }
+    free(mdrow);
 }
 
 
@@ -328,8 +345,6 @@ main(int argc, const char **argv) {
 
     data = pbm_allocarray(nOutCols, nOutRows);
 
-    MALLOCARRAY_NOFAIL(mdrow, nInCols);
-
     if (nInCols < 1)
         pm_error("Input image is zero width; we cannot handle that");
 
@@ -346,7 +361,6 @@ main(int argc, const char **argv) {
         pm_close(ifP);
     fflush(stdout);
     pbm_freearray(data, nOutRows);
-    free(mdrow);
 
     return 0;
 }

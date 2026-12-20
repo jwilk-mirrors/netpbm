@@ -36,6 +36,11 @@ not yet  BJH  Release 11.17.00
               values.  Found by Ahmed Mujahid abo Mujahid.  Always broken
               (ilbmtoppm was in primordial Netpbm in 1991).
 
+              mdatopbm: fix crash with input that contains row that
+              decompresses to wider than the image.  Found by Ahmed Mujahid
+              abo Mujahid.  Always broken (mdatopbm was new in Netpbm 9.1
+              (May 2000).
+
               winicontopam: fix crash with image wider than 32767 columns.
               Broken in Netpbm 11.16 (September 2026).
 
