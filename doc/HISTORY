@@ -32,6 +32,10 @@ not yet  BJH  Release 11.17.00
               Broken some time before Netpbm 9.25 (March 2002).  jpegtopnm
               was new in Netpbm 8.2 (March 2000).
 
+              ilbmtoppm: fix crash with input that contains out of range
+              values.  Found by Ahmed Mujahid abo Mujahid.  Always broken
+              (ilbmtoppm was in primordial Netpbm in 1991).
+
               winicontopam: fix crash with image wider than 32767 columns.
               Broken in Netpbm 11.16 (September 2026).
 
