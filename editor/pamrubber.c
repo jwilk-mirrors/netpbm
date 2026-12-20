@@ -71,8 +71,6 @@ static void
 parseCmdline(int argc, const char ** argv,
              struct CmdlineInfo * const cmdlineP) {
 
-/* parse all parameters from the command line */
-
     unsigned int option_def_index;
     char * endptr;
     unsigned int i;
