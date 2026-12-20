@@ -49,8 +49,9 @@ explicitly or choose one of many that <b>pamrecolor</b> knows by name.
 options.  If you specify neither, the program simply chooses a random color
 with the same luminosity for each pixel.
   
-<p>The output is a PAM image on standard output.  Options control the exact
-format of the PAM.  If you want a PNM (PBM, PGM, or PPM) image,
+<p>The output is a PAM image on standard output.  Its tuple type is RGB_ALPHA if
+the input has a transparency channel, which <b>pamrecolor</b> copies to the
+output, and RGB otherwise.  If you want a PNM (PBM, PGM, or PPM) image,
 use <a href="pamtopnm.html">pamtopnm</a> on the output.  There is no need to
 convert if you will use the image as input to a current Netpbm program, but
 many other programs don't know what a PAM is.
@@ -127,7 +128,7 @@ Computing RGB-to-XYZ and XYZ-to-RGB matrices</a> page.</dd>
 <dd>Instead of selecting a color space by name, you can specify explicitly the
 contribution of each color channel to the overall luminance as red, green, and
 blue multipliers.  These three options must be used together, and the
-three <i>fraction</i> values must sum to 1.0.  For example, you can specify
+three <i>fraction</i> values must not be negative and must sum to 1.0.  For example, you can specify
 the ProPhoto (ROMM) RGB color space with
 "<b>--rmult</b>=0.2880402 <b>--gmult</b>=0.7118741 <b>--bmult</b>=0.0000857".</dd>
 
@@ -148,13 +149,11 @@ each pixel of the input image.
 </dd>
 
 <dt><b>--colorfile</b>=<i>file</i></dt>
-<dd>Take per-pixel target colors from Netpbm file <i>file</i> instead
-of using a single target color for the entire image.
-<i>file</i> should be a PPM or color PAM image.
-If the image in the file wider or taller than the input image,
-<b>pamrecolor</b> uses only the left and top part of it.
-If the image is narrower or shorter, <b>pamrecolor</b> considers the
-image to be repeated in a tile pattern.
+<dd>Take per-pixel target colors from Netpbm file <i>file</i> instead of using
+a single target color for the entire image.  If the image in the file is wider
+or taller than the input image, <b>pamrecolor</b> uses only the left and top
+part of it.  If the image is narrower or shorter, <b>pamrecolor</b> considers
+the image to be repeated in a tile pattern.
 
 <p>If you specify neither <b>--targetcolor</b> nor
 <b>--colorfile</b>, <b>pamrecolor</b> will randomly select a target color for

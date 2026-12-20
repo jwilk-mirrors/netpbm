@@ -30,8 +30,10 @@ one image and rows 1, 3, 5, etc. are from another.  (See below for
 why you might expect to encounter such an image).
 
 <p><b>pammixinterlace</b> makes each row of the output a mixture
-of the corresponding row of the input and its two neighbors.  It uses
-half of the main row and a quarter each of the two neighbor rows.
+of the corresponding row of the input and its neighbors above and below.
+How it mixes them depends on the <b>-filter</b> option.  It copies the
+rows at the top and bottom edge, which do not have two neighbors,
+unchanged.
 
 <p>This can be useful if the image is a video capture from an
 interlaced video source.  In that case, each row shows the subject
@@ -67,7 +69,8 @@ command line options:
 <dt><b>-filter=</b>{<b>linear</b>,<b>fir</b>,<b>ffmpeg</b>}
 
 <dd>This option chooses between one of the three filtering mechanisms.
-<b>linear</b> is a linear-blend formula.  <b>fir</b> is a size-5 FIR
+<b>linear</b> is a linear-blend formula: half of the main row and a quarter
+each of the two neighbor rows.  <b>fir</b> is a size-5 FIR
 low-pass filter, and <b>ffmpeg</b> is a formula pulled from the
 documentation of the program <a
 href="http://ffmpeg.mplayerhq.hu"><b>ffmpeg</b></a>.

@@ -93,7 +93,7 @@ maxval (so it&apos;s range is 0..1).
 smoothly the various input images are mixed to produce each output pixel.  For
 example, consider running <b>pammixmulti</b> with three input images and a
 mask image that uses gray levels from 0 to 255. Given <b>-stdev</b>=0.0, gray
-levels 0-84 produce exclusively image 1; gray levels 85-170 produce
+levels 0-85 produce exclusively image 1; gray levels 86-170 produce
 exclusively image 2; and gray levels 171-255 produce exclusively image 3.  If
 the argument to <b>-stdev</b> is positive, images are blended according to a
 normal distribution.  Hence, gray levels around 85 produce an output pixel
@@ -116,6 +116,9 @@ like <b>-blend</b>=average. <i>number</i> defaults to 0.25.
 <h2 id="arguments">ARGUMENTS</h2>
 
 <p>You supply the names of the files to mix as non-option arguments.
+All the images must have the same width, height, depth, maxval, and tuple type.
+With <b>-blend=mask</b>, the mask image must have the same width and height as
+well.
 
 
 <h2 id="examples">EXAMPLES</h2>

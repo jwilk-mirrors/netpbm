@@ -14,9 +14,9 @@ pamlookup - map an image to a new image by using it as indices into a table
 <b>pamlookup</b>
 <b>-lookupfile=</b><i>lookupfile</i>
 [<b>-byplane</b>]
-<b>-missingcolor=</b><i>color</i>
+[<b>-missingcolor=</b><i>color</i>]
 [<b>-fit</b>]
-<i>indexfile</i>
+[<i>indexfile</i>]
 
 
 <p>All options can be abbreviated to their shortest unique prefix.
@@ -243,8 +243,8 @@ library routine</a>.
 <p>Another way to deal with a too-small lookup image is to use the 
 <b>-fit</b> option.
 
-<p>This option has no effect if you also specify <b>-fit</b> or
-<b>-byplane</b>.
+<p>This option has no effect if you also specify <b>-fit</b>.  You cannot
+specify it with <b>-byplane</b>.
 
 <dt><b>-fit</b>
 
@@ -252,7 +252,7 @@ library routine</a>.
 to fit the indices present in the index image, per the index image's
 maxval.  For example, if your index image has a single plane and a
 maxval of 255 and your lookup image is 1 row of 10 columns,
-<b>pamlookup</b> stretches your lookup image to 255 columns before
+<b>pamlookup</b> stretches your lookup image to 256 columns before
 doing the lookups.  <b>pamlookup</b> does the stretching (or
 shrinking) with the <a href="pamscale.html"><b>pamscale</b></a>
 program.

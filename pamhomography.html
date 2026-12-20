@@ -30,7 +30,7 @@ Updated: 04 December 2022
   [<b>-mapfile</b>=<i>map_file</i>]
   [<b>-view</b>=<i>coords</i>]
   [<b>-fill</b>=<i>color</i>]
-  [<b>-verbose</b>
+  [<b>-verbose</b>]
   [<i>pam_file</i>]
 
 <p>You can abbreviate any option to its shortest unique prefix. You can use
@@ -130,10 +130,10 @@ doing.
 
 
 
-<p>Cooordinates should normally be specified in clockwise order. The syntax is
-fairly flexible: all characters other than the plus sign, minus sign, and
-digits are treated as separators. Although coordinates need to be integers,
-they may lie outside the image's boundary.</p>
+<p>Coordinates should normally be specified in clockwise order. The syntax is
+fairly flexible: white space and all punctuation characters other than the plus
+sign and minus sign are treated as separators. Although coordinates need to be
+integers, they may lie outside the image's boundary.</p>
 
 <h2 id="PARAMETERS">PARAMETERS</h2>
 
@@ -196,7 +196,7 @@ it's leaning backwards in 3-D:</p>
 <p>flips the image left-to-right. Note that in this case the target
 quadrilateral's coordinates are listed in counterclockwise order because
 that represents the correspondence between points (0, 0) &harr; (440, 0) and
-(0, 639) &harr; (639, 0).</p>
+(0, 639) &harr; (440, 639).</p>
 
 <p>Scaling is also straightforward. The following command scales down the
 image from 441&times;640 to 341&times;540:</p>

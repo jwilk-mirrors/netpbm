@@ -53,8 +53,13 @@ rectangle.  When you specify only one control point, <b>pamrubber</b> uses a
 rectangle from the top left corner of the image to the single control
 point.
 
+<p>In "quad" mode, the order in which you list the control points does not
+matter, because <b>pamrubber</b> determines itself which one is the top left
+corner of the quadrilateral, etc.  That means you cannot use this mode to turn
+or mirror an image.
+
 <p>In "tri" mode, <b>pamrubber</b> conceptually cuts up the source
-and target image into triangles.  It Transforms within each corresponding pair
+and target image into triangles.  It transforms within each corresponding pair
 of triangles in a stretching fashion.  It's like pulling on the three corners
 of the triangle.  In this mode, each pixel in the source image gets mapped to
 a position in the target image. No pixels are lost.
@@ -82,10 +87,11 @@ Visualizing the Landscape of Old-Time Tokyo</a>.
 <h2 id="parameters">PARAMETERS</h2>
 
 <p>The parameters are control points (<i>cp</i>) in pairs of <i>x</i>
-and <i>y</i>.  The source and target image must have the same number of
-control points.  The minimum number of values specified here is 4 for a single
-control point in the source and target image.  The maximum is 16 for four
-control points in each image.
+and <i>y</i>, which are whole numbers.  All the points in the source image come
+first, followed by the points in the target image in the same order.  The source
+and target image must have the same number of control points.  The minimum
+number of values specified here is 4 for a single control point in the source
+and target image.  The maximum is 16 for four control points in each image.
 
 
 <p><i>filename</i> is the name of the input file. If you don't specify
@@ -109,8 +115,8 @@ You must specify exactly one of these options.
 
 <dt><b>-linear</b></dt>
 <dd>
-<p>This determines whether <b>pamrubber</b> uses nearest neighbor
-interpolation or bilinear interpolation of four source pixels.
+<p>This makes <b>pamrubber</b> use bilinear interpolation of four source
+pixels.  By default, it uses nearest neighbor interpolation.
 
 </dd>
 

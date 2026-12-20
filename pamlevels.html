@@ -53,27 +53,27 @@ In the examples below, <code>\</code> denotes a line continuation:
 
 <p>To brighten an image by setting a darker white point&mdash;
 <pre>
-    pamlevels -f1 black -t1 black \
-      -f2 white:0.9 -t2 white in.ppm &gt; out.ppm
+    pamlevels -from1 black -to1 black \
+      -from2 white:0.9 -to2 white in.ppm &gt; out.ppm
 </pre>
 
 <p>To adjust the white point&mdash;
 <pre>
-    pamlevels -f1 black -t1 black \
-      -f2 rgbi:0.9/0.83/0.80 -t2 white in.ppm &gt; out.ppm
+    pamlevels -from1 black -to1 black \
+      -from2 rgbi:0.9/0.83/0.80 -to2 white in.ppm &gt; out.ppm
 </pre>
 
 <p>To set a lighter black point&mdash;
 <pre>
-    pamlevels -f1 white:0.06 -t1 black \
-      -f2 white -t2 white in.ppm &gt; out.ppm
+    pamlevels -from1 white:0.06 -to1 black \
+      -from2 white -to2 white in.ppm &gt; out.ppm
 </pre>
 
 <p>To increase brightness by compression&mdash;
 <pre>
     pamlevels \
-      -f1 black -t1 black -f2 white -t2 white \
-      -f3 white:0.5 -t3 white:0.6 in.ppm &gt; out.ppm
+      -from1 black -to1 black -from2 white -to2 white \
+      -from3 white:0.5 -to3 white:0.6 in.ppm &gt; out.ppm
 </pre>
 The latter transformation is similar to gamma-correction.
 
