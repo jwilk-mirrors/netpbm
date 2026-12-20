@@ -23,46 +23,50 @@
 #include <stdio.h>
 #include <stdlib.h> /* atoi() */
 
+#include "nstring.h"
 #include "pam.h"
 
-static const char *usagestr = "pnmfile|- xtiles ytiles xdelta ydelta";
 
-int main(int argc, char *argv[])
-{
-    const char *filename = "-";
+
+int
+main(int argc, const char ** argv) {
+
+    const char * filename;
     int xtiles, ytiles, xdelta, ydelta;
-    FILE *fp;
+    FILE *ifP;
 
     struct pam spam, dpam;
     tuple **spix, *dpix;
-    int xtilesize, ytilesize, sx, sy, dx, dy, p;
+    int xtilesize, ytilesize, dx, dy;
 
-
-
-    pnm_init(&argc, argv);
+    pm_proginit(&argc, argv);
 
     if (argc-1 != 5) {
-        pm_error("Wrong number of arguments.  Program requires 5 arguments; "
-                 "you supplied %d.  Usage: %s", argc-1, usagestr);
+        pm_error("Wrong number of arguments.  Program requires 5 arguments:  "
+                 "input file name, horizontal tile count, "
+                 "vertical tile count, horizontal delta, and vertical delta.  "
+                 "You supplied %u", argc-1);
     }
 
     filename = argv[1];
-    xtiles = atoi(argv[2]);
-    ytiles = atoi(argv[3]);
-    xdelta = atoi(argv[4]);
-    ydelta = atoi(argv[5]);
+    xtiles   = atoi(argv[2]);
+    ytiles   = atoi(argv[3]);
+    xdelta   = atoi(argv[4]);
+    ydelta   = atoi(argv[5]);
 
-    if (filename == NULL || *filename == '\0'
-        || xtiles <= 0 || ytiles <= 0 || xdelta < 0 || ydelta < 0)
-        pm_error("invalid argument");
+    if (streq(filename, ""))
+        pm_error("Filename argument is null string");
+
+    if (xtiles <= 0 || ytiles <= 0)
+        pm_error("tile count arguments must be positive");
+    if (xdelta < 0 || ydelta < 0)
+        pm_error("tile delta arguments cannot be negative");
 
     /* read src pam */
 
-    fp = pm_openr(filename);
+    ifP = pm_openr(filename);
 
-    spix = pnm_readpam(fp, &spam, PAM_STRUCT_SIZE(tuple_type));
-
-    pm_close(fp);
+    spix = pnm_readpam(ifP, &spam, PAM_STRUCT_SIZE(tuple_type));
 
     /* init dst pam */
 
@@ -71,11 +75,12 @@ int main(int argc, char *argv[])
 
     if (xtilesize <= 0)
         pm_error("xtilesize must be positive.  You specified %d", xtilesize);
+
     if (ytilesize <= 0)
         pm_error("ytilesize must be positive.  You specified %d", ytilesize);
 
     dpam = spam;
-    dpam.file = stdout;
+    dpam.file   = stdout;
     dpam.width  = xtiles * xtilesize;
     dpam.height = ytiles * ytilesize;
 
@@ -86,20 +91,23 @@ int main(int argc, char *argv[])
     /* generate dst pam */
 
     for (dy = 0; dy < dpam.height; dy++) {
-        sy = ((int) (dy / ytilesize)) * ydelta + (dy % ytilesize);
+        int const sy = ((int) (dy / ytilesize)) * ydelta + (dy % ytilesize);
+
         for (dx = 0; dx < dpam.width; dx++) {
-            sx = ((int) (dx / xtilesize)) * xdelta + (dx % xtilesize);
-                for (p = 0; p < spam.depth; ++p) {
-                    dpix[dx][p] = spix[sy][sx][p];
+            int const sx =
+                ((int) (dx / xtilesize)) * xdelta + (dx % xtilesize);
+
+            unsigned int p;
+
+            for (p = 0; p < spam.depth; ++p) {
+                dpix[dx][p] = spix[sy][sx][p];
             }
         }
         pnm_writepamrow(&dpam, dpix);
     }
 
-    /* all done */
+    pm_close(ifP);
 
     pnm_freepamarray(spix, &spam);
     pnm_freepamrow(dpix);
-
-    exit(EXIT_SUCCESS);
 }
