@@ -121,7 +121,7 @@ image. This option has no effect with <b>-blackandwhite</b>.
 <dt><b>-patfile=</b><i>pamfile</i>
 <dd>Specify an image to use as a repeated background pattern for
 the stereogram instead of a random-dot pattern. Intricate images
-generally produce a crisper 3-D effect that simpler images. The
+generally produce a crisper 3-D effect than simpler images. The
 output file will have the same maxval and format (black and white,
 grayscale or color) as the pattern file. You cannot specify the
 <b>-patfile</b> option along with <b>-blackandwhite</b>,
@@ -151,6 +151,9 @@ true-color values.  Consequently, the texture image should align with
 the depth-map image.  (Note that it's required to have the same
 dimensions.)  The texture image's background color is ignored when
 blending colors.
+
+<p>If you also specify <b>-patfile</b>, the texture and the pattern must have
+the same tuple type and maxval.
 
 <p>This option was new in Netpbm 10.53 (December 2010).
 
@@ -209,8 +212,8 @@ artifacts in the 3-D image.  Steer's website, referenced under
 <dd>Magnify each pixel in the pattern file or each random dot by
 integral scaling factor <i>scale</i>. Note that
 <b>pamstereogram</b> applies the pattern magnification
-<em>after</em> pattern shifting (<b>-xshift</b> and
-<b>-yshift</b>).
+<em>before</em> pattern shifting (<b>-xshift</b> and
+<b>-yshift</b>), i.e. the shifts are in pixels of the output image.
 
 <dt><b>-guidebottom</b>
 <dd>
@@ -283,7 +286,7 @@ masks that assume a pattern magnification of 1.
 
 <dt><b>-eyesep=</b><i>inches</i>
 <dd>Specify the separation in inches between your eyes. The
-default, 2.5 inches (6.4 cm), should be sufficient for most people
+default, 2.56 inches (6.5 cm), should be sufficient for most people
 and probably doesn't need to be changed.
 
 <dt><b>-depth=</b><i>fraction</i>
@@ -300,7 +303,7 @@ and in the far plane.  This is an alternative to
 <b>-eyesep</b> and <b>-depth</b>.  The following equalities hold:
 
 <ul>
-  <li><i>eyesep</i> = 2 * <i>far</i>
+  <li><i>eyesep</i> = 2 * <i>far</i> / <i>dpi</i>
   <li><i>depth</i> = 2 * (<i>far</i> &minus; <i>near</i>) /
       (2 * <i>far</i> &minus; <i>near</i>)
 </ul>
@@ -317,8 +320,7 @@ distances in the resulting stereogram).
 
 <dt><b>-randomseed=</b><i>integer</i>
 <dd>Specify a seed to be used for the random number generator.
-The default is to use a seed based on the time of day, to one second
-granularity.
+The default is to use a seed derived from the time of day and the process ID.
 
 <p>It is useful to specify the seed if you want to create reproducible
 results.  With the same random seed, you should get identical results

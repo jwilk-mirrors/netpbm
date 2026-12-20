@@ -454,10 +454,10 @@ coincidentally part of a resampling calculation.
 convolution how they vary the resampling process from the perfect one
 based on sinc:
 
-<p>The impulse filter assumes that the original continuous image is in
-fact a step function -- the very one we computed as the first step in
-the resampling.  This is mathematically equivalent to the discrete
-sampling method.
+<p>The &quot;point&quot; filter assumes that the original continuous image is
+in fact a step function -- the very one we computed as the first step in the
+resampling.  This is mathematically equivalent to the discrete sampling
+method.
 
 <p>The box (rectangle) filter assumes the original image is a
 piecewise linear function.  Its graph just looks like straight lines
@@ -487,7 +487,8 @@ sense only as filter functions and some make sense only as window functions.
 
 <dl>
 <dt>point
-<dd>The graph of this is a single point at X=0, Y=1.
+<dd>The graph of this is a single point at X=0, Y=1.  This is an impulse
+function.
 
 <dt>box
 
@@ -621,6 +622,14 @@ command line options:
   specified with <b>-filter</b>.
 
   <p>See <a href="#resampling">Resampling</a>.
+
+<dt><b>-linear</b>
+<dd>
+  This option says that the sample values in the image are proportional to
+  light intensity instead of being gamma-adjusted.  You cannot use it with
+  <b>-filter</b>, and it has no effect with <b>-nomix</b>.
+
+  <p>See <a href="#linear">Linear vs Gamma-adjusted</a>.
 
 <dt><b>-verbose</b>
 <dd>

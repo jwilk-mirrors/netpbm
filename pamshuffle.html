@@ -12,8 +12,8 @@ pamshuffle - Shuffle pixels of a Netpbm image
 <h2 id="synopsis">SYNOPSIS</h2>
 
 <b>pamshuffle</b>
-[<b>-column</b>
-[<b>-randomseed</b> <i>integer</i>]]
+[<b>-column</b>]
+[<b>-randomseed=</b><i>integer</i>]
 [<i>pamfile</i>]
 
 <p>Minimum unique abbreviations of option are acceptable.  You may use
@@ -109,7 +109,7 @@ pamshuffle -column image.ppm
 
 <pre>
 <kbd>
-pamflip -cw image.ppm | pamshuffle | pamflip -ccw
+pamflip -cw image.ppm | pamshuffle -column | pamflip -ccw
 </kbd>
 </pre>
 
