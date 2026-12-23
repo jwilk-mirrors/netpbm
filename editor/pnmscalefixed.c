@@ -72,7 +72,9 @@ parse_command_line(int argc, char ** argv,
     unsigned int option_def_index;
     int xysize, xsize, ysize, pixels;
     int reduce;
-    float xscale, yscale, scale_parm;
+    float xscale, yscale;
+    bool scaleParmSpec;  /* There is a scale parameter */
+    float scaleParm;  /* meaningful only if 'scaleParmSpec; is true */
 
     MALLOCARRAY_NOFAIL(option_def, 100);
 
@@ -140,7 +142,7 @@ parse_command_line(int argc, char ** argv,
 
     if (xysize) {
         /* parameters are xbox, ybox, and optional filespec */
-        scale_parm = 0.0;
+        scaleParmSpec = false;
         if (argc-1 < 2)
             pm_error("You must supply at least two parameters with -xysize:  "
                      "x and y dimensions of the bounding box.");
@@ -167,15 +169,16 @@ parse_command_line(int argc, char ** argv,
                 pm_error("With no dimension options, you must supply at least "
                          "one parameter:  the scale factor.");
             else {
-                float scale_parm;
                 const char * error;
 
-                pm_string_to_float(argv[1], &scale_parm, &error);
+                scaleParmSpec = true;
+
+                pm_string_to_float(argv[1], &scaleParm, &error);
 
                 if (error)
                     pm_error("Invalid scale parameter.  %s", error);
 
-                if (scale_parm == 0.0)
+                if (scaleParm == 0.0)
                     pm_error("The scale parameter %s is not "
                              "a positive number.",
                              argv[1]);
@@ -194,11 +197,12 @@ parse_command_line(int argc, char ** argv,
                 cmdline_p->input_filespec = argv[1];
 
             if (reduce != -1) {
-                scale_parm = ((double) 1.0) / ((double) reduce);
+                scaleParmSpec = true;
+                scaleParm = ((double) 1.0) / ((double) reduce);
                 pm_message("reducing by %d gives scale factor of %f.",
-                           reduce, scale_parm);
+                           reduce, scaleParm);
             } else
-                scale_parm = 0.0;
+                scaleParmSpec = false;
         }
     }
 
@@ -206,9 +210,9 @@ parse_command_line(int argc, char ** argv,
     cmdline_p->ysize = ysize == -1 ? 0 : ysize;
     cmdline_p->pixels = pixels == -1 ? 0 : pixels;
 
-    if (scale_parm) {
-        cmdline_p->xscale = scale_parm;
-        cmdline_p->yscale = scale_parm;
+    if (scaleParmSpec) {
+        cmdline_p->xscale = scaleParm;
+        cmdline_p->yscale = scaleParm;
     } else {
         cmdline_p->xscale = xscale == -1.0 ? 0.0 : xscale;
         cmdline_p->yscale = yscale == -1.0 ? 0.0 : yscale;
