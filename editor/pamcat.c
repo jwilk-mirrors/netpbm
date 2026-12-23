@@ -38,13 +38,7 @@ enum Orientation {TOPBOTTOM, LEFTRIGHT};
 enum Justification {JUST_CENTER, JUST_MIN, JUST_MAX};
   /* Justification of images in concatenation */
 
-/* FOPEN_MAX is usually defined in stdio.h, PATH_MAX in limits.h
-   Given below are typical values.  Adjust as necessary.
- */
-
-#ifndef FOPEN_MAX
-  #define FOPEN_MAX 16
-#endif
+/* PATH_MAX is usually defined in limits.h. */
 
 #ifndef PATH_MAX
   #define PATH_MAX 255
@@ -234,12 +228,15 @@ createInFileListFmFile(const char  *        const listFileNm,
     FILE * const lfP = pm_openr(listFileNm);
 
     const char ** inputFileNm;
+    unsigned int inputFileAlloc;
+        /* Number of elements allocated for inputFileNm[] */
     unsigned int inputFileCt;
     unsigned int emptyLineCt;
     unsigned int stdinCt;
     int eof;
 
-    MALLOCARRAY_NOFAIL(inputFileNm, FOPEN_MAX);
+    inputFileNm    = NULL;
+    inputFileAlloc = 0;
 
     for (inputFileCt = emptyLineCt = stdinCt = eof = 0; !eof; ) {
 
@@ -260,15 +257,23 @@ createInFileListFmFile(const char  *        const listFileNm,
                          "(%u bytes).  Maximum is %u bytes",
                          (unsigned)lineLen, PATH_MAX);
             else /* 0 < lineLen < PATH_MAX */ {
-                if (inputFileCt >= FOPEN_MAX)
-                    pm_error("Too many files in list file.  Maximum is %u",
-                             FOPEN_MAX);
-                else {
-                    inputFileNm[inputFileCt] = buf;
-                    ++inputFileCt;
-                    if (streq(buf, "-"))
-                        ++stdinCt;
+                if (inputFileCt >= inputFileAlloc) {
+                    /* Allocate more space in inputFileAlloc[] */
+                    if (inputFileAlloc > UINT_MAX / 2)
+                        pm_error("Too many input files for computation ");
+
+                    inputFileAlloc = MAX(16, MIN(inputFileAlloc * 2,
+                                                 inputFileAlloc + 65536));
+                    REALLOCARRAY(inputFileNm, inputFileAlloc);
+                    if (!inputFileNm) {
+                        pm_error("Failed to allocate memory for a list of %u "
+                                 "input files", inputFileAlloc);
+                    }
                 }
+                inputFileNm[inputFileCt] = buf;
+                ++inputFileCt;
+                if (streq(buf, "-"))
+                    ++stdinCt;
             }
         }
     }
