@@ -254,7 +254,7 @@ createInFileListFmFile(const char  *        const listFileNm,
                 ++emptyLineCt;
             else if (lineLen > PATH_MAX)
                 pm_error("Path/file name in list file is too long "
-                         "(%u bytes).  Maximum is %u bytes",
+                         "(%u bytes).  Maximum allowded by OS is %u bytes",
                          (unsigned)lineLen, PATH_MAX);
             else /* 0 < lineLen < PATH_MAX */ {
                 if (inputFileCt >= inputFileAlloc) {
@@ -270,11 +270,12 @@ createInFileListFmFile(const char  *        const listFileNm,
                                  "input files", inputFileAlloc);
                     }
                 }
-                inputFileNm[inputFileCt] = buf;
+                inputFileNm[inputFileCt] = pm_strdup(buf);
                 ++inputFileCt;
                 if (streq(buf, "-"))
                     ++stdinCt;
             }
+            free(buf);
         }
     }
 
