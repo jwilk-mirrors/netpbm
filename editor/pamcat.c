@@ -423,32 +423,34 @@ static void
 reportPlans(unsigned int       const fileCt,
             const struct pam * const outpamP) {
 
+    /* N.B. the plainness aspect of outpamP->format (PBM_FORMAT vs
+       RPBM_FORMAT) is irrelevant.  The plainness of the output is controlled
+       by libnetpbm global variable pm_plain_output.
+    */
+
+    const char * const plainness = pm_plain_output ? "Plain" : "Raw";
+
     pm_message("Concatenating %u input images", fileCt);
 
     pm_message("Output width, height, depth: %u x %u x %u",
                outpamP->width, outpamP->height, outpamP->depth);
 
     if (outpamP->format == RPBM_FORMAT)
-        pm_message("Using PBM fast path and producing raw PBM output");
-    else if (outpamP->format == PBM_FORMAT)
-        pm_message("Output format: Plain PBM");
+        pm_message("Using PBM fast path");
+
+    if (PAM_FORMAT_TYPE(outpamP->format) == PBM_TYPE)
+        pm_message("Output format: %s PBM", plainness);
     else {
         pm_message("Output maxval (max of all inputs): %lu", outpamP->maxval);
 
-        switch (outpamP->format) {
-        case PGM_FORMAT:
-            pm_message("Output format: Plain PGM");
+        switch (PAM_FORMAT_TYPE(outpamP->format)) {
+        case PGM_TYPE:
+            pm_message("Output format: %s PGM", plainness);
             break;
-        case RPGM_FORMAT:
-            pm_message("Output format: Raw PGM");
+        case PPM_TYPE:
+            pm_message("Output format: %s PPM", plainness);
             break;
-        case PPM_FORMAT:
-            pm_message("Output format: Plain PPM");
-            break;
-        case RPPM_FORMAT:
-            pm_message("Output format: Raw PPM");
-            break;
-        case PAM_FORMAT:
+        case PAM_TYPE:
             pm_message("Output format: PAM");
 
             if (strlen(outpamP->tuple_type) > 0)
