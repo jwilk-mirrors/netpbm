@@ -149,7 +149,7 @@ parseCommandLine(int argc, const char ** const argv,
 
     if (jtop + jbottom + jleft + jright + jcenter > 1)
         pm_error("You may specify only one of -jtop, -jbottom, "
-                 "-jleft, and -jright");
+                 "-jleft, -jright, and -jcenter");
     else {
         switch (cmdlineP->orientation) {
         case LEFTRIGHT:
