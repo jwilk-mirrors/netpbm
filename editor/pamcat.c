@@ -505,7 +505,7 @@ computeOutputParms(unsigned int       const fileCt,
 
         if (!firstTupletype)
             firstTupletype = inpamP->tuple_type;
-        if (inpamP->tuple_type != firstTupletype)
+        if (!streq(inpamP->tuple_type, firstTupletype))
             allSameTt = false;
 
         if (inpamP->visual) {
