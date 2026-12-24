@@ -11,6 +11,7 @@
  * implied warranty.
  */
 
+#include <stdbool.h>
 #include <stdio.h>
 
 #include "pm_c_util.h"
@@ -20,7 +21,7 @@
 #include "pam.h"
 #include "srf.h"
 
-struct cmdlineInfo {
+struct CmdlineInfo {
     /* All the information the user supplied in the command line,
        in a form easy for the program to use.
     */
@@ -34,7 +35,7 @@ static bool verbose;
 
 static void
 parseCommandLine(int argc, const char ** argv,
-                 struct cmdlineInfo * const cmdlineP) {
+                 struct CmdlineInfo * const cmdlineP) {
 /*----------------------------------------------------------------------------
    parse program command line described in Unix standard form by argc
    and argv.  Return the information in the options as *cmdlineP.
@@ -176,7 +177,7 @@ convertImage(FILE *       const ifP,
 int
 main(int argc, const char * argv[]) {
 
-  struct cmdlineInfo cmdline;
+  struct CmdlineInfo cmdline;
   FILE *             ifP;
   struct srf         srf;
   int                eof;   /* No more images in input */
@@ -193,8 +194,7 @@ main(int argc, const char * argv[]) {
 
   srf_init(&srf);
 
-  eof = FALSE;
-  for (imageSeq = 0; !eof; ++imageSeq) {
+  for (imageSeq = 0, eof = false; !eof; ++imageSeq) {
       if (verbose)
           pm_message("Converting Image %u", imageSeq);
 
@@ -210,6 +210,5 @@ main(int argc, const char * argv[]) {
 
   return 0;
 }
-
 
 
