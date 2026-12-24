@@ -1337,7 +1337,7 @@ concatenateTopBottomGen(const struct pam *  const outpamP,
         unsigned int startRow;
         bool backChanged;
             /* The background color is different from that of the previous
-               input image.
+               input image or there is no previous input image.
             */
 
         if (inpamP->width == outpamP->width) {
@@ -1357,7 +1357,7 @@ concatenateTopBottomGen(const struct pam *  const outpamP,
 
                 backChanged =
                     fileSeq == 0 ||
-                        pnm_tupleequal(outpamP, background, backgroundPrev);
+                        !pnm_tupleequal(outpamP, background, backgroundPrev);
                 pnm_freepamtuple(backgroundPrev);
 
                 startRow = 1;
