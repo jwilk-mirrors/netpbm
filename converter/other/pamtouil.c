@@ -33,7 +33,7 @@
 #define LOW_CHAR '`'
 #define HIGH_CHAR '~'
 
-struct cmdlineInfo {
+struct CmdlineInfo {
     /* All the information the user supplied in the command line,
        in a form easy for the program to use.
     */
@@ -55,7 +55,7 @@ typedef struct {    /* character-pixel mapping */
 
 static void
 parseCommandLine(int argc, char ** argv,
-                 struct cmdlineInfo * const cmdlineP) {
+                 struct CmdlineInfo * const cmdlineP) {
 /*----------------------------------------------------------------------------
    Note that the file spec array we return is stored in the storage that
    was passed to us as the argv array.  The outname array is in newly
@@ -383,9 +383,9 @@ freeCmap(cixel_map    const cmap[],
 
 
 int
-main(int argc, char *argv[]) {
+main(int argc, const char ** argv) {
 
-    struct cmdlineInfo cmdline;
+    struct CmdlineInfo cmdline;
     struct pam pam;   /* Input PAM image */
     FILE * ifP;
     tuple ** tuples;
@@ -395,7 +395,7 @@ main(int argc, char *argv[]) {
     cixel_map cmap[MAXCOLORS];
     unsigned int charspp;
 
-    pnm_init(&argc, argv);
+    pm_proginit(&argc, argv);
 
     parseCommandLine(argc, argv, &cmdline);
 
