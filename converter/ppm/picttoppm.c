@@ -2229,8 +2229,9 @@ readColorTable(FILE * const ifP) {
 
     Longword ctSeed;
     Word     ctFlags;
-    Word     ctSize;
+    Word     ctSize;  /* Size of color table minus 1 */
     bool     ctInIndexOrder;
+    unsigned int colorTableSz;  /* Size of color table */
     unsigned int i;
     struct RGBColor * colorTable;
 
@@ -2246,8 +2247,17 @@ readColorTable(FILE * const ifP) {
     stage = "getting color table info";
 
     ctSeed  = readLong(ifP);
+
     ctFlags = readWord(ifP);
+
     ctSize  = readWord(ifP);
+
+    colorTableSz = ctSize + 1;
+
+    if (colorTableSz > 256) {
+        pm_error("Input file header says %u entries in color table, "
+                 "but 256 is the maximum possible.", colorTableSz);
+    }
 
     ctInIndexOrder = !!(ctFlags & 0x80);
 
@@ -2276,7 +2286,7 @@ readColorTable(FILE * const ifP) {
         colorTable[i].blu = 0;
     }
 
-    for (i = 0; i <= ctSize; ++i) {
+    for (i = 0; i < colorTableSz; ++i) {
         Word const indexVal = readWord(ifP);
             /* The index value given in the color table in the file.  It
                is either an actual color index or meaningless, depending

@@ -32,9 +32,13 @@ not yet  BJH  Release 11.17.00
               Broken some time before Netpbm 9.25 (March 2002).  jpegtopnm
               was new in Netpbm 8.2 (March 2000).
 
+              picttoppm: Fix memory corruption with invalid input (color table
+              too large).  Always broken (picttoppm was in primordial Netpbm
+              in 1989).  Found by Matheus Theodoro of Thoughtfullab.
+
               ilbmtoppm: fix crash with input that contains out of range
-              values.  Found by Ahmed Mujahid abo Mujahid.  Always broken
-              (ilbmtoppm was in primordial Netpbm in 1991).
+              values.  Always broken (ilbmtoppm was in primordial Netpbm in
+              1991).  Found by Ahmed Mujahid abo Mujahid.
 
               mdatopbm: fix crash with input that contains row that
               decompresses to wider than the image.  Found by Ahmed Mujahid
@@ -4089,6 +4093,10 @@ not yet  BJH  Release 11.17.00
               Remove general history from change file
 
 06.08.19 BJH  Release 10.35.00
+
+              THIS IS THE FIRST RELEASE IN SUBVERSION.
+              OLDER CODE CHANGES WERE IN A CVS REPOSITORY THAT NO LONGER
+              EXISTS (AND THERE IS NO ARCHIVE COPY OF IT).
 
               Add pgmdeshadow.
 
