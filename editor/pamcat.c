@@ -380,13 +380,6 @@ typedef struct {
     bool mustCreateOpacity;
         /* The opacity plane value must be set to opaque */
 
-    bool mustPadZero;
-        /* Where the target tuple type is deeper than the source tuple
-           type, all higher numbered planes must be cleared to zero.
-
-           This is mutually exclusive with the rest of the musts.
-        */
-
 } TtTransform;
 
 
@@ -413,12 +406,10 @@ ttXformForImg(const struct pam * const inpamP,
              (outpamP->have_opacity && inpamP->have_opacity));
         retval.mustCreateOpacity  =
             (outpamP->have_opacity && !inpamP->have_opacity);
-        retval.mustPadZero = false;
     } else {
         retval.mustPromoteColor   = false;
         retval.mustPromoteOpacity = false;
         retval.mustCreateOpacity  = false;
-        retval.mustPadZero        = true;
     }
     return retval;
 }
@@ -940,17 +931,21 @@ padPlanesRow(const struct pam *  const inpamP,
 -----------------------------------------------------------------------------*/
     TtTransform const ttTransform = ttXformForImg(inpamP, outpamP);
 
+    unsigned int firstZeroPadPlane;
+        /* Number of first plane that needs to be set to zero as padding. */
+
+    firstZeroPadPlane = inpamP->depth;  /* initial assumption */
+
     assert(inpamP->allocation_depth >= outpamP->depth);
 
     if (ttTransform.mustPromoteOpacity) {
         unsigned int col;
 
-        assert(outpamP->depth >= PAM_TRN_PLANE);
-
         for (col = 0; col < inpamP->width; ++col) {
             outrow[col][outpamP->opacity_plane] =
                 outrow[col][inpamP->opacity_plane];
         }
+        firstZeroPadPlane = MAX(firstZeroPadPlane, outpamP->opacity_plane + 1);
     }
     if (ttTransform.mustPromoteColor) {
         unsigned int col;
@@ -963,6 +958,7 @@ padPlanesRow(const struct pam *  const inpamP,
             outrow[col][PAM_GRN_PLANE] = outrow[col][0];
             outrow[col][PAM_BLU_PLANE] = outrow[col][0];
         }
+        firstZeroPadPlane = MAX(firstZeroPadPlane, PAM_BLU_PLANE + 1);
     }
 
     if (ttTransform.mustCreateOpacity) {
@@ -970,12 +966,14 @@ padPlanesRow(const struct pam *  const inpamP,
 
         for (col = 0; col < inpamP->width; ++col)
             outrow[col][outpamP->opacity_plane] = outpamP->maxval;
+
+        firstZeroPadPlane = MAX(firstZeroPadPlane, outpamP->opacity_plane + 1);
     }
 
-    if (ttTransform.mustPadZero) {
+    {
         unsigned int plane;
 
-        for (plane = inpamP->depth; plane < outpamP->depth; ++plane) {
+        for (plane = firstZeroPadPlane; plane < outpamP->depth; ++plane) {
             unsigned int col;
 
             for (col = 0; col < inpamP->width; ++col)
