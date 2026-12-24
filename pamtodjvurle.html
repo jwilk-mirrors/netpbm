@@ -2,7 +2,7 @@
 <html><head><title>Pamtodjvurle User Manual</title></head>
 <body>
 <h1>pamtodjvurle</h1>
-Updated: 10 April 2004
+Updated: 21 December 2026
 <br>
 <a href="#index">Table Of Contents</a>
 
@@ -14,9 +14,10 @@ pamtodjvurle - convert a Netpbm image to DjVu Color RLE format
 <b>pamtodjvurle</b>
 
 [<b>-transparent</b> <i>color</i>]
-[<i>netpbmfile</i> [<i>rlefile</i>]]
+[<b>-showcolormap</b>]
+[<i>netpbmfile</i>]
 
-<p>Minimum unique abbreviation of options in acceptable.
+<p>Minimum unique abbreviation of options is acceptable.
 
 <h2 id="description">DESCRIPTION</h2>
 
@@ -30,7 +31,7 @@ PNM) as input and produces DjVu Color RLE format as output.
 <p>In addition to the options common to all programs based on libnetpbm
 (most notably <b>-quiet</b>, see <a href="index.html#commonoptions">
 Common Options</a>), <b>pamtodjvurle</b> recognizes the following
-command line option:
+command line options:
 
 <dl compact>
 <dt><b>-transparent</b> <i>colorname</i>
@@ -43,6 +44,11 @@ href="libnetpbm_image.html#colorname">argument of the <b>pnm_parsecolor()</b>
 library routine</a>.
 
 <p>Default is "white".
+
+<dt><b>-showcolormap</b>
+
+<dd>This option causes <b>pamtodjvurle</b> to print on Standard Error the color
+map of the output: the index and the sample values of every color.
 </dl>
 
 <h2 id="seealso">SEE ALSO</h2>

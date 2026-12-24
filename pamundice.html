@@ -225,9 +225,10 @@ This is an alternative to specifying a file name pattern as an argument.
 <p>The named file contains file names, one per line.  Each file contains the
   image for one tile, in row-major order, top to bottom, left to right.  So
   the first file is the upper left tile, the second is the one to right of
-  that, etc.  The number of lines in the file must be equal to the number of
+  that, etc.  The number of lines in the file should normally be the number of
   tiles in the output, the product of the <b>-across</b> and <b>-down</b>
-  values.
+  values.  If it is less, the program fails; if it is more, the program
+  issues a warning and ignores the extra lines at the end.
   
 <p>The file names have no meaning to <b>pamundice</b>.  You can list the same
   file multiple times to have identical tiles in the output.

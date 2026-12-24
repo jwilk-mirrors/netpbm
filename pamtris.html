@@ -118,8 +118,7 @@ the value of the respective sample of the incoming tuple; and the alpha
 sample (the last one) is updated to the <i>maxval</i>;
 
 <li>The depth value in the corresponding position in the depth buffer is
-updated to a depth value directly proportional to that of the incoming
-tuple.
+updated to that of the incoming tuple.
 </ol>
 
 <p>Otherwise, that particular tuple effects no change at all in the frame
@@ -658,8 +657,8 @@ equal to the current maxval and num_attribs, respectively, although the above
 side effects will still apply even in such cases.
 
 <p>Since this command deals with memory allocation, it may fail to execute
-successfully. If that happens, no lines of input will be read anymore and
-<b>pamtris</b> will be terminated as if the <b>quit</b> command was given.
+successfully. If that happens, <b>pamtris</b> fails immediately, without
+reading any more lines of input.
 <dt><b>quit</b></dt>
 <dd>
 <p>This terminates <b>pamtris</b>. It will not read any more lines of input

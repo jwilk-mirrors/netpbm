@@ -2,7 +2,7 @@
 <html><head><title>Pamtofits User Manual</title></head>
 <body>
 <h1>pamtofits</h1>
-Updated: 25 September 2005
+Updated: 08 December 2026
 <br>
 <a href="#index">Table Of Contents</a>
 
@@ -27,7 +27,9 @@ the output file is either 8 bits/pixel, or 16 bits/pixel, depending on
 the value of maxval in the input file.  If the input file is a PBM or
 PGM image, the output file consists of a single plane image (NAXIS =
 2). If instead the input file is a PPM image, the output file will
-consist of a three-plane image (NAXIS = 3, NAXIS3 = 3).
+consist of a three-plane image (NAXIS = 3, NAXIS3 = 3).  For a PAM image,
+there is one plane in the output for each plane of the input (NAXIS = 3,
+NAXIS3 = depth if the depth is more than 1).
 
 <h2 id="options">OPTIONS</h2>
 

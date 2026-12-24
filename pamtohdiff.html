@@ -28,8 +28,8 @@ input image and the sample directly above it (in the previous row) in
 the input image.  The horizontal difference image has the property
 that if a row of the original image is identical to the row above it
 over a long extent, the corresponding row in the horizontal difference
-image will contain all zeroes.  That makes it compress better than the
-original image.
+image will contain the same value (half the maxval; see below) over that
+extent.  That makes it compress better than the original image.
 
 <p>Because the horizontal difference samples can be positive or
 negative, but PAM samples are unsigned integers, the samples in the

@@ -2,7 +2,7 @@
 <html><head><title>Pamtotiff User Manual</title></head>
 <body>
 <h1>pamtotiff</h1>
-Updated: 05 April 2017
+Updated: 22 December 2026
 <br>
 <a href="#index">Table Of Contents</a>
 
@@ -26,7 +26,7 @@ pamtotiff - convert a Netpbm image to a TIFF file
 
 [<b>-rowsperstrip=</b><i>n</i>]
 
-[<b>-minisblack</b>|<b>-miniswhite</b>|<b>mb</b>|<b>mw</b>]
+[<b>-minisblack</b>|<b>-miniswhite</b>|<b>-mb</b>|<b>-mw</b>]
 
 [<b>-truecolor</b>]
 
@@ -254,7 +254,7 @@ produces grayscale TIFF output and this option has no effect.
 two passes through the input file, thus improving speed and memory
 usage.  See <a href="#multipass">Multiple Passes</a>.
 
-<p><b>-truecolor</b> tells <b>pamtotiff</b> to produce the 24-bit RGB
+<p><b>-truecolor</b> tells <b>pamtotiff</b> to produce the RGB
 form of TIFF output if it is producing a color TIFF image.  Without
 this option, <b>pamtotiff</b> produces a colormapped (paletted) TIFF
 image unless there are more than 256 colors (and in the latter case,
@@ -413,12 +413,12 @@ value that will ensure each strip is no more than 8 kilobytes long.
 generates only a few of them.  <b>pamtotiff</b> creates a grayscale
 TIFF file if its input is a PBM (monochrome) or PGM (grayscale) or
 equivalent PAM file.  <b>pamtotiff</b> also creates a grayscale file
-if it input is PPM (color) or equivalent PAM, but there is only one
-color in the image.
+if its input is PPM (color) or equivalent PAM, but it contains only shades of
+gray, and at most 256 of them.
 
-<p>If the input is a PPM (color) file and there are 256 colors or
-fewer, but more than 1, <b>pamtotiff</b> generates a color palette
-TIFF file.  If there are more colors than that, <b>pamtotiff</b>
+<p>If the input is a PPM (color) file that does not contain only shades of
+gray and there are 256 colors or fewer, <b>pamtotiff</b> generates a color
+palette TIFF file, unless you specify <b>-truecolor</b>.  If there are more colors than that, <b>pamtotiff</b>
 generates an RGB (not RGBA) single plane TIFF file.  Use
 <b>pnmtotiffcmyk</b> to generate the cyan-magenta-yellow-black ink
 color separation TIFF format.
@@ -440,20 +440,22 @@ defined processing of other PAM subformats.
 <p><b>pamtotiff</b> assumes any 1 plane PAM image is BLACKANDWHITE
 or GRAYSCALE (and doesn't distinguish between those two).
 
-<p><b>pamtotiff</b> assumes a PAM with more than 1 plane is of tuple
+<p><b>pamtotiff</b> assumes a 2 plane PAM image is BLACKANDWHITE or GRAYSCALE
+as well, and ignores the second plane.
+
+<p><b>pamtotiff</b> assumes a PAM with more than 2 planes is of tuple
 type RGB except with that number of planes instead of 3.
 <b>pamtotiff</b> doesn't really understand red, green, and blue, so it
-has no trouble with a 2-component or 5-component color space.  The
+has no trouble with a 5-component color space.  The
 TIFF format allows an arbitrary number of color components, so
 <b>pamtotiff</b> simply maps the PAM planes directly to TIFF color
 components.  I don't know if the meanings of 5 components in a TIFF image
 are standard at all, but the function is there if you want to use it.
 
-<p>Note that <b>pamtotiff</b> may generate either a truecolor or
-colormapped image with an arbitrary number of color components.  In
-the truecolor case, the raster has that number of planes.  In the
-colormapped case, the raster has of course 1 plane, but the color map
-has all the color components in it.
+<p>Note that this works only for a truecolor image, whose raster has that
+number of planes.  In a colormapped image, the raster has of course 1 plane,
+and a TIFF color map has exactly 3 color components, so <b>pamtotiff</b>
+discards all the planes after the third.  Use <b>-truecolor</b> to avoid that.
 
 <p>The most common reason for a PAM to have extra planes is when the tuple
 type is xxx_ALPHA, which means the highest numbered plane is a transparency
@@ -498,12 +500,12 @@ pixel) than the cached file version of the image would.
 which means how big in real dimensions (centimeters, etc.) each pixel in the
 raster is.  That information is in the TIFF XRESOLUTION, YRESOLUTION,
 and RESOLUTIONUNIT tags.  By default, <b>pamtotiff</b> does not include
-any tags of these types, but you can specify them with the <b>-tags</b>
+any tags of these types, but you can specify them with the <b>-tag</b>
 option.
 
 <p>There are also options <b>-xresolution</b>, <b>-yresolution</b>,
-and <b>-resolutionunit</b>, but those are obsolete.  Before <b>-tags</b>
-existed (before Netpbm 10.31 (December 2005), they were the only way.
+and <b>-resolutionunit</b>, but those are obsolete.  Before <b>-tag</b>
+existed (before Netpbm 10.31 (December 2005)), they were the only way.
 
 <p>Note that the number of pixels in the image and how much information
 each contains is determined independently from the setting of the

@@ -2,7 +2,7 @@
 <html><head><title>Pamtogif User Manual</title></head>
 <body>
 <h1>pamtogif</h1>
-Updated: 09 June 2021
+Updated: 21 December 2026
 <br>
 <a href="#index">Table Of Contents</a>
 
@@ -58,12 +58,13 @@ the Netpbm package).
 
 <p><b>pamtogif</b> creates either an original GIF87 format GIF file or the
   newer GIF89 format.  It creates GIF89 when the output needs to have features
-  that were new with GIF89, to wit transparency or comments.  Otherwise, it
-  creates GIF87.  Really old GIF readers conceivably could not recognize
-  GIF89.  The output needs to have transparency when either the input has a
+  that were new with GIF89, to wit transparency, comments, or a pixel aspect
+  ratio.  Otherwise, it creates GIF87.  Really old GIF readers conceivably
+  could not recognize GIF89.  The output needs to have transparency when either the input has a
   transparency information or you specify the <b>-transparent</b> option.  It
   needs to have comments when you specify the
-  <b>-comment</b> option.
+  <b>-comment</b> option, and a pixel aspect ratio when you specify a value
+  other than 1 with the <b>-aspect</b> option.
 
 <p><b>pamtogif</b> generates a GIF image with a single image block, which
 means the image cannot have more than 256 colors in it (it contains a single
@@ -87,6 +88,9 @@ transparent, so the limit is still 256.
   these tuple types, you can make <b>pamtogif</b> process the transparency
   information by changing the tuple type accordingly before you pass it
   to <b>pamtogif</b>.  You can use <b>pamstack</b> to change the tuple type.
+  <b>pamtogif</b> fails if the tuple type is not one of a visual image, i.e.
+  does not begin with <b>RGB</b>, <b>GRAYSCALE</b>, or <b>BLACKANDWHITE</b>,
+  because it then cannot tell which planes are the color planes.
 
 <p><b>pamtogif</b> was new in Netpbm 10.37 (December 2006).  In older Netpbm,
 use <b>ppmtogif</b>.
@@ -231,7 +235,7 @@ $ pamtogif -comment "this is a comment" &lt;xxx.ppm &gt;xxx.gif
 <dt><b>-noclear</b>
 
 <dd>
-<p>This option causes the output not to contain any GIF clear codes.
+<p>This option causes the output not to contain GIF clear codes.
 
 <p>In GIF, the stream defines codes that represent strings of pixels as it
 goes.  The stream contains definitions of codes mixed in with the references
@@ -254,6 +258,10 @@ the maximum is reached.
 
 <p>The default is to use the clear codes.
 
+<p>Regardless of this option, the output contains a clear code at the very
+  beginning.  It has no effect there, but it is conventional for it to be
+  there.
+  
 <p>This option was new in Netpbm 10.82 (March 2018).  Before that, the program
 aways uses the clear codes.
     

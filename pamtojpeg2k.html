@@ -68,8 +68,8 @@ can contain extra information about an image that JPC cannot.
 
 <p>When the input is a PAM image other than a PBM, PGM, or PPM equivalent,
 the JPC raster produced contains whatever the PAM raster does.  It can have
-any number of planes with any meanings; the planes are in the same order in
-the JPC output as in the PAM input.
+any number of planes up to 16384 with any meanings; the planes are in the same
+order in the JPC output as in the PAM input.
 
 <p>A JPC image has a "precision," which is the number of bits used for
 each code (in Netpbm lingo, "sample").  Actually, it has a separate
@@ -82,7 +82,7 @@ represent in pure binary code.  E.g. if the precision is 4, the maxval
 is 15.  <b>pamtojpeg2k</b> does of course scale the sample values from
 the input maxval to the output maxval.  Example: The input maxval is
 99.  This means JPC precision is 7 bits and the JPC maxval is 127.  A
-sample value of 33 in the input becomes a sample value of 43 in the
+sample value of 33 in the input becomes a sample value of 42 in the
 output.
 
 <p><b>pamtojpeg2k</b> generates the JPC output with the <a
@@ -171,7 +171,7 @@ for details.
 <dd><i>ratio</i> is a floating point number that specifies the compression
 ratio.  <b>pamtojpeg2k</b> will adjust quality as necessary to ensure that
 you get this compression ratio.  E.g. 4 means the output will be about
-one fourth the size in bytes of the input file.
+one fourth the size in bytes of the input file.  It must be positive.
 
 <p>The ratio concerns just the raster part of the image, with the denominator
 being what the raster would take if it were encoded the most naive way

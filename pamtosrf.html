@@ -2,7 +2,7 @@
 <html><head><title>Pamtosrf User Manual</title></head>
 <body>
 <h1>pamtosrf</h1>
-Updated: 27 May 2011
+Updated: 22 December 2026
 <br>
 <a href="#index">Table Of Contents</a>
 
@@ -21,23 +21,25 @@ pamtosrf - convert a sequence of Netpbm images to a SRF image file
 
 <p>This program is part of <a href="index.html">Netpbm</a>.
 
-<p><b>pamtosrf</b> reads a Netpbm image stream as input and produces a
-an SRF image file as output.  I don't know exactly what SRF is, but on popular
+<p><b>pamtosrf</b> reads a Netpbm image stream as input and produces
+an SRF image file as output.  I don't know exactly what SRF is, but one popular
 use of it is in Garmin vehicle information files, which tell a GPS receiver
 how to depict a vehicle on its display.
 
 <p>An SRF file can contain multiple images; each image in a multi-image
 Netpbm input stream becomes one image in the SRF.
 
-<p><b>pamtosrf</b> does not care how many images there are or what their
-dimensions or content are.  However, a Garmin vehicle information file has
-specific requirements, so if you don't make your Netpbm input conform, neither
-will your SRF output.  For such a file, you should have two image: the first
-for 3D oblique views of the vehicle and the second for overhead views.  Each
-image is a horizontal concatenation of 36 square images, each rotated 10
-degrees from the previous, thereby covering the full 360 degree circle.
-You could create this concatenation with <b>pamcat -lr</b> and you could
-create the individual views with <b>pnmrotate</b>.
+<p><b>pamtosrf</b> rejects any image more than 32,767 pixels wide or 65,535
+  pixels high because the SRF format does not allow any more.  Other than
+  that, the program does not care how many images there are or what their
+  dimensions or content are.  However, a Garmin vehicle information file has
+  specific requirements, so if you don't make your Netpbm input conform,
+  neither will your SRF output.  For such a file, you should have two images:
+  the first for 3D oblique views of the vehicle and the second for overhead
+  views.  Each image is a horizontal concatenation of 36 square images, each
+  rotated 10 degrees from the previous, thereby covering the full 360 degree
+  circle.  You could create this concatenation with <b>pamcat -lr</b> and you
+  could create the individual views with <b>pnmrotate</b>.
 
 
 <p>One way to use <b>pamtosrf</b> is to get an SRF file, convert it to PAM

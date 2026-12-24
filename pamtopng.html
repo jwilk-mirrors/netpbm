@@ -2,7 +2,7 @@
 <html><head><title>Pamtopng User Manual</title></head>
 <body>
 <h1>pamtopng</h1>
-Updated: 13 March 2019
+Updated: 22 December 2026
 <br>
 <a href="#index">Table Of Contents</a>
 
@@ -81,7 +81,6 @@ Its age and popularity also probably make it have fewer bugs.
 
 <ul>
 <li><b>-palette</b>
-<li><b>-history</b>
 <li><b>-filter</b>
 <li><b>-size</b>
 <li><b>-paeth</b>
@@ -226,7 +225,8 @@ part of the key.  The text string per se begins after the key and any
 delimiter characters after it, plus the text in subsequent continuation lines.
 
 <p>There is no limit on the length of a file line or entry or key or text
-string.  There is no limit on the number of entries.
+string, but a key is limited to 79 characters by the PNG format.  There is no
+limit on the number of entries.
 
 <dt><b>-ztxt=</b><i>filename</i>
 <dd>The same as <b>-text</b>, except the text string is compressed in the

@@ -38,7 +38,7 @@ from its value.
 
 <p>This program is part of <a href="index.html">Netpbm</a>.
 
-<p><b>pamtosvg</b> reads a PNM image as input and produce an SVG
+<p><b>pamtosvg</b> reads a Netpbm image as input and produces an SVG
 (Scalable Vector Graphics) image as output.  Thus, it traces curves
 in the input image and creates a set of splines that represent the
 image.
@@ -61,11 +61,15 @@ CorelTrace, and Autotrace do.  It is in fact derived from Autotrace.
 <p>SVG is a gigantic format, capable of amazing things.  <b>pamtosvg</b>
 exploits only a morsel of it.  The SVG image produced by <b>pamtosvg</b>
 consists of a single &lt;svg&gt; element, which has a "width"
-attribute and a "height" attribute.  The value of that element
-is composed of &lt;path&gt; elements.  That's it.
+attribute, a "height" attribute, and a declaration of the SVG namespace.
+The value of that element is composed of &lt;path&gt; elements.  That's it.
 
 <p>In the SVG output, distances are unitless, with one unit corresponding
 to one pixel of the input.
+
+<p>If the input has an opacity channel, <b>pamtosvg</b> ignores it.
+
+<p>The image can be at most 65535 pixels wide and high.
 
 <p>So that <b>pamtosvg</b> will find simple curves in the image, you
 may want to remove speckles from it with <b>pbmclean</b> and consolidate
@@ -165,14 +169,14 @@ or a file with a weird name.
 
 <dd>Report the progress of the tracing to Standard Error as it happens.
 
-<dt><b>-tangent-surround</b>
+<dt><b>-tangent-surround=</b><i>integer</i>
 
 <dd>Consider the specified number of points to either side of a point
 when computing the tangent at that point.  Default is 3.
 
-<dt><b>-width-weight-factor</b>
+<dt><b>-width-weight-factor=</b><i>float</i>
 
-<dd>Weight factor for fitting the linewidth.
+<dd>Weight factor for fitting the linewidth.  Default is 6.0.
 
 </dl>
 

@@ -12,7 +12,7 @@ pamtouil - convert a PNM or PNM/transparency image into a Motif UIL icon file
 
 <h2 id="synopsis">SYNOPSIS</h2>
 
-<b>pamtouil</b> [<b>-name=</b><i>uilname</i>] [<i>pamfile</i>]
+<b>pamtouil</b> [<b>-name=</b><i>uilname</i>] [<b>-verbose</b>] [<i>pamfile</i>]
 
 <p>You may abbreviate any option to its shortest unique prefix.
 You may use two hyphens instead of one to delimit an option.  You may
@@ -39,7 +39,7 @@ in the RGB database.
 <p>In addition to the options common to all programs based on libnetpbm
 (most notably <b>-quiet</b>, see <a href="index.html#commonoptions">
 Common Options</a>), <b>pamtouil</b> recognizes the following
-command line option:
+command line options:
 
 <dl compact>
 
@@ -48,9 +48,14 @@ command line option:
 <dd>
      Allows you to specify the prefix string which is printed in the
      resulting UIL output.  If not specified, will default to the filename
-     (without extension) of the ppmfile argument.  If <b>-name</b> is not
-     specified and no ppmfile is specified (i.e. piped input), the
-     prefix string will default to the string "noname".
+     (without directory and extension) of the <i>pamfile</i> argument.  If
+     <b>-name</b> is not specified and no <i>pamfile</i> is specified (i.e.
+     piped input), the prefix string will default to the string "noname".
+
+<dt><b>-verbose</b>
+
+<dd>
+     Issue informational messages about the conversion.
 
 </dl>
 

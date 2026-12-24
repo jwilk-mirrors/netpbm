@@ -13,7 +13,7 @@ pamunlookup - inverse of pamlookup
 
 <b>pamunlookup</b>
 <b>-lookupfile=</b><i>lookupfile</i>
-<i>inputfile</i>
+[<i>inputfile</i>]
 
 
 <p>All options can be abbreviated to their shortest unique prefix.
@@ -44,7 +44,8 @@ number.  That number is the index in a given lookup table of the tuple value
 that is in the same position in the input image.
 
 <p>You specify the lookup table the same way as for
-<a href="pamlookup.html#lookupimage"><b>pamlookup</b></a>.
+<a href="pamlookup.html#lookupimage"><b>pamlookup</b></a> , except that the
+lookup image must be of the whole number index type.
 
 <p>Where a tuple in the input image is not in the lookup table, the
 number <b>pamunlookup</b> places in the output index image is one greater than
@@ -83,9 +84,9 @@ of <b>pamunlookup</b> is the following index image:
 
 <h3 id="misc">Miscellaneous</h3>
 
-<p>The <i>inputfile</i> argument identifies the file containing the index PAM
-or PNM image.  <b>-</b> means Standard Input.  It won't work if both the input
-image file and lookup table file are Standard Input.
+<p>The <i>inputfile</i> argument identifies the file containing the input image.  <b>-</b> means Standard Input, which is also the default.
+It won't work if both the input image file and lookup table file are Standard
+Input.
 
 The output index image goes to Standard Output.
 

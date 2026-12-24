@@ -2,7 +2,7 @@
 <html><head><title>Pamtowinicon User Manual</title></head>
 <body>
 <h1>pamtowinicon</h1>
-Updated: 16 August 2026
+Updated: 08 December 2026
 <br>
 <a href="#index">Table Of Contents</a>
 
@@ -119,13 +119,15 @@ pixel is <em>fully</em> opaque and to transparent elsewhere.
 
 <h3 id="bmpoutput">BMP Output</h3>
 
-<p>When BMP encoding an image with 256 or fewer colors and does not contain
-  transparency information, <b>pamtowinicon</b> uses <b>BI_RGB</b> format with
-  a color palette.  It generates 1, 4, or 8 bits per pixel, based on how many
-  colors there are.
+<p>When BMP encoding an image that has 256 or fewer colors and needs no
+  transparency information other than an AND mask, i.e. every pixel is either
+  fully opaque or fully transparent, <b>pamtowinicon</b> uses <b>BI_RGB</b>
+  format with a color palette.  It generates 1, 4, or 8 bits per pixel, based
+  on how many colors there are.
 
-<p>If the image has more than 256 colors or contains transparency information,
-the program uses <b>BI_RGB</b> format with no palette, 32 bits per pixel.
+<p>If the image has more than 256 colors, translucent pixels, or 5 channels,
+or is so small that a palette would not save any space, the program uses
+<b>BI_RGB</b> format with no palette, 32 bits per pixel.
 
 <p><b>pamtowinicon</b> never generates 16-bit <b>BI_RGB</b> or
 <b>BI_BITFIELDS</b> BMP encoded images.

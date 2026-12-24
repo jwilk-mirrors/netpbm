@@ -2,7 +2,7 @@
 <html><head><title>Pamtopdbimg User Manual</title></head>
 <body>
 <h1>pamtopdbimg</h1>
-Updated: 12 March 2022
+Updated: 08 December 2026
 <br>
 <a href="#index">Table Of Contents</a>
 
@@ -27,12 +27,23 @@ pamtopdbimg - convert a Netpbm image to a Palm Pilot Image Viewer PDB Image
 
 <p>This program is part of <a href="index.html">Netpbm</a>.
 
-<p><b>pamtopdbimg</b> reads a Netpbm image as input and produced a Palm Pilot
-Image Viewer image (and Image record in a PDB file) as output.
+<p><b>pamtopdbimg</b> reads a Netpbm image as input and produces a Palm Pilot
+Image Viewer image (an Image record in a PDB file) as output.
 
 <p>If the Netpbm image is black and white, the Pilot image is monochrome.
 Otherwise, the Pilot image is either 4-level or 16-level grayscale, depending
 on the <b>-4depth</b> option.
+
+<p>The input must not be a color image.
+
+<p>A Pilot image is at least 160 pixels wide and 160 pixels high, and its width
+is a multiple of 16.  If the input image does not meet these requirements,
+<b>pamtopdbimg</b> pads it with white on the right and bottom.
+
+<p>The Pilot can handle no more than 64K bytes of (uncompressed) image data, so
+<b>pamtopdbimg</b> fails if the image, after padding, has more than 524288
+pixels for a monochrome image, 262144 for 4-level grayscale, or 131072 for
+16-level grayscale.
 
 
 <h2 id="options">OPTIONS</h2>
@@ -47,7 +58,8 @@ command line options:
 <dt><b>-title=</b><i>text</i>
 
 <dd>
-The title of the image, to be included in the image.
+The title of the image, to be included in the image.  The maximum length is
+31 characters.  The default is "unnamed".
 
 <dt><b>-compressed</b>
 <dt><b>-uncompressed</b>
@@ -58,6 +70,7 @@ The title of the image, to be included in the image.
 <b>-uncompressed</b> says to generate the image in uncompressed format.
 <b>-maybecompressed</b> says to generate whichever format is smaller
 (the compression algorithm sometimes actually makes the data larger).
+That is the default.
 
 <dt><b>-4depth</b>
 
@@ -73,13 +86,14 @@ grayscale (4 bits per pixel) format.  If you don't specify this,
 <dt><b>-notefile=</b><i>filename</i>
 
 <dd>
-Attach the note in the specified file to the image.
+Attach the note in the specified file to the image.  The maximum size of the
+file is 65533 bytes.
 <p>
 If you don't specify this, <b>pamtopdbimg</b> does not attach any note.
 
 <dt><b>-fixedtime</b>
 <dd>
-Fake the mtime and ctime vaues in the PDB image with a value that is the
+Fake the mtime and ctime values in the PDB image with a value that is the
 same every time you run the program.  This facilitates testing and
 verification because it means with the same input you always get the
 same output.
