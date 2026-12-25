@@ -19,12 +19,6 @@
 #include "mallocvar.h"
 #include "nstring.h"
 
-#define UNSPEC INT_MAX
-    /* UNSPEC is the value we use for an argument that is not specified
-       by the user.  Theoretically, the user could specify this value,
-       but we hope not.
-       */
-
 typedef struct {
 /*----------------------------------------------------------------------------
    A location in one dimension (row or column) in the image.
@@ -53,11 +47,11 @@ struct CmdlineInfo {
     const char * inputFileName;  /* File name of input file */
 
     /* The following describe the rectangle the user wants to cut out.
-       the value UNSPEC for any of them indicates that value was not
-       specified.  A negative value means relative to the far edge.
-       'width' and 'height' are not negative.  These specifications
-       do not necessarily describe a valid rectangle; they are just
-       what the user said.
+       A location of type LOCTYPE_NONE means the user did not specify it.
+       'width' and 'height' are meaningful only if 'widthSpec' and
+       'heightSpec', respectively, are true, and then are positive.  These
+       specifications do not necessarily describe a valid rectangle; they are
+       just what the user said.
 
        These do not follow the Netpbm convention of having members of this
        structure that are identical to the name of an option class being
@@ -113,14 +107,14 @@ parseLegacyLocationArgs(const char **        const argv,
 
     if (leftArg < 0) {
         cmdlineP->leftLoc.locType = LOCTYPE_FROMFAR;
-        cmdlineP->leftLoc.n       = -leftArg;
+        cmdlineP->leftLoc.n       = -(unsigned int)leftArg;
     } else {
         cmdlineP->leftLoc.locType = LOCTYPE_FROMNEAR;
         cmdlineP->leftLoc.n       = leftArg;
     }
     if (topArg < 0) {
         cmdlineP->topLoc.locType = LOCTYPE_FROMFAR;
-        cmdlineP->topLoc.n       = -topArg;
+        cmdlineP->topLoc.n       = -(unsigned int)topArg;
     } else {
         cmdlineP->topLoc.locType = LOCTYPE_FROMNEAR;
         cmdlineP->topLoc.n       = topArg;
@@ -132,7 +126,7 @@ parseLegacyLocationArgs(const char **        const argv,
     } else {
         cmdlineP->widthSpec = 0;
         cmdlineP->rghtLoc.locType = LOCTYPE_FROMFAR;
-        cmdlineP->rghtLoc.n = -(widthArg - 1);
+        cmdlineP->rghtLoc.n = 1 - (unsigned int)widthArg;
     }
     if (heightArg > 0) {
         cmdlineP->height = heightArg;
@@ -141,7 +135,7 @@ parseLegacyLocationArgs(const char **        const argv,
     } else {
         cmdlineP->heightSpec = 0;
         cmdlineP->botLoc.locType = LOCTYPE_FROMFAR;
-        cmdlineP->botLoc.n = -(heightArg - 1);
+        cmdlineP->botLoc.n = 1 - (unsigned int)heightArg;
     }
 }
 
@@ -244,7 +238,7 @@ parseCommandLine(int argc, const char ** const argv,
                 cmdlineP->leftLoc.n       = left;
             } else {
                 cmdlineP->leftLoc.locType = LOCTYPE_FROMFAR;
-                cmdlineP->leftLoc.n       = -left;
+                cmdlineP->leftLoc.n       = -(unsigned int)left;
             }
         } else if (cropleftSpec) {
             if (cropleft > UINT_MAX-1)
@@ -264,7 +258,7 @@ parseCommandLine(int argc, const char ** const argv,
                 cmdlineP->rghtLoc.n       = right;
             } else {
                 cmdlineP->rghtLoc.locType = LOCTYPE_FROMFAR;
-                cmdlineP->rghtLoc.n       = -right;
+                cmdlineP->rghtLoc.n       = -(unsigned int)right;
             }
         } else if (croprightSpec) {
             if (cropright > UINT_MAX-1)
@@ -285,7 +279,7 @@ parseCommandLine(int argc, const char ** const argv,
                 cmdlineP->topLoc.n       = top;
             } else {
                 cmdlineP->topLoc.locType = LOCTYPE_FROMFAR;
-                cmdlineP->topLoc.n       = -top;
+                cmdlineP->topLoc.n       = -(unsigned int)top;
             }
         } else if (croptopSpec) {
             if (croptop > UINT_MAX-1)
@@ -305,7 +299,7 @@ parseCommandLine(int argc, const char ** const argv,
                 cmdlineP->botLoc.n       = bottom;
             } else {
                 cmdlineP->botLoc.locType = LOCTYPE_FROMFAR;
-                cmdlineP->botLoc.n       = -bottom;
+                cmdlineP->botLoc.n       = -(unsigned int)bottom;
             }
         } else if (cropbottomSpec) {
             if (cropbottom > UINT_MAX-1)
@@ -320,11 +314,15 @@ parseCommandLine(int argc, const char ** const argv,
 
 
 
-static int
+static double
 near(Location     const loc,
      unsigned int const edge) {
+/*----------------------------------------------------------------------------
+   The column or row number of 'loc' in an image with 'edge' columns or rows.
 
-    int retval;
+   We return it as 'double' because it can be out of the range of 'int'.
+-----------------------------------------------------------------------------*/
+    double retval;
 
     switch (loc.locType) {
     case LOCTYPE_NONE:
@@ -335,7 +333,7 @@ near(Location     const loc,
         retval = loc.n;
         break;
     case LOCTYPE_FROMFAR:
-        retval = (int)edge - (int)loc.n;
+        retval = (double)edge - loc.n;
     }
 
     return retval;
@@ -354,40 +352,55 @@ computeCutBoundsOneDim(unsigned int const origSz,
 /*----------------------------------------------------------------------------
    Do one dimension (vertical or horizontal) of the function of
    'computeCutBounds'.
+
+   Abort the program if the bounds are such that one cannot do arithmetic on
+   them in 'int', e.g. add one or compute the distance between them.
 -----------------------------------------------------------------------------*/
+    int const limit = INT_MAX - 10;
+
+    double nearLoc, farLoc;
+
     if (dimSpec)
         assert(dimArg > 0);
 
     if (nearArg.locType == LOCTYPE_NONE) {
         if (farArg.locType == LOCTYPE_NONE) {
-            *nearLocP = 0;
+            nearLoc = 0;
             if (dimSpec)
-                *farLocP = 0 + (int)dimArg - 1;
+                farLoc = (double)dimArg - 1;
             else
-                *farLocP = (int)origSz - 1;
+                farLoc = (double)origSz - 1;
         } else {
-            *farLocP = near(farArg, origSz);
+            farLoc = near(farArg, origSz);
             if (dimSpec)
-                *nearLocP = near(farArg, origSz) - (int)dimArg + 1;
+                nearLoc = near(farArg, origSz) - dimArg + 1;
             else
-                *nearLocP = 0;
+                nearLoc = 0;
         }
     } else {
-        *nearLocP = near(nearArg, origSz);
+        nearLoc = near(nearArg, origSz);
         if (farArg.locType == LOCTYPE_NONE) {
             if (dimSpec)
-                *farLocP = near(nearArg, origSz) + (int)dimArg - 1;
+                farLoc = near(nearArg, origSz) + dimArg - 1;
             else
-                *farLocP = (int)origSz - 1;
+                farLoc = (double)origSz - 1;
         } else {
-            if (dimSpec) {
+            if (dimSpec)
                 pm_error("You may not specify left, right, and width "
                          "or top, bottom, and height.  "
                          "Choose at most two of each of these sets.");
-            } else
-                *farLocP = near(farArg, origSz);
+
+            farLoc = near(farArg, origSz);
         }
     }
+    if (nearLoc < -limit || nearLoc > limit ||
+        farLoc  < -limit || farLoc  > limit || farLoc - nearLoc >= limit)
+        pm_error("The cut you specified goes from column/row %.0f to %.0f, "
+                 "which is too large or too far from the image "
+                 "to be computed", nearLoc, farLoc);
+
+    *nearLocP = nearLoc;
+    *farLocP  = farLoc;
 }
 
 
@@ -772,7 +785,8 @@ extractRowsPbm(const struct pam * const inpamP,
         readOffset  = 0;
         writeOffset = leftcol;
     } else {
-        totalWidth = -leftcol + MAX(rightcol+1, inpamP->width);
+        totalWidth =
+            (unsigned int)-leftcol + MAX(rightcol+1, inpamP->width);
         if (totalWidth > INT_MAX - 10)
             pm_error("Specified left/right edge is too far "
                      "from the left/right end of input image");
