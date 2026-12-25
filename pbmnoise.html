@@ -16,7 +16,7 @@ pbmnoise - create a PBM image made up of white noise
 [<b>-ratio=</b><i>M</i><b>/</b><i>N</i>]
 [<b>-pack</b>]
 [<b>-randomseed=</b><i>integer</i>]
-[<b>-endian=</b>]{<b>big</b>|<b>little</b>|<b>native</b>|<b>swap</b>}] 
+[<b>-endian=</b>{<b>big</b>|<b>little</b>|<b>native</b>|<b>swap</b>}] 
 
 <p>Minimum unique abbreviations of option are acceptable.  You may use double
 hyphens instead of single hyphen to denote options.  You may use white space
@@ -132,7 +132,7 @@ is less efficient.
   pbmnoise 600 400 > red.pbm
   pbmnoise 600 400 > green.pbm
   pbmnoise 600 400 > blue.pbm
-  rgb3topbm red.pbm green.pbm blue.pbm > random.ppm
+  rgb3toppm red.pbm green.pbm blue.pbm > random.ppm
 </code></pre>
 
 

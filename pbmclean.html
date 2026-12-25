@@ -15,6 +15,7 @@ pbmclean - despeckle a PBM image
 [<b>-minneighbors=</b><i>N</i>]
 [<b>-black</b>|<b>-white</b>]
 [<b>-extended</b>]
+[<b>-verbose</b>]
 [<i>pbmfile</i>]
 
 <?makeman .SH OPTION USAGE ?>
@@ -76,12 +77,12 @@ the foreground color.  The minimum number of pixels is one plus
 the <b>-minneighbors</b> value.  You specify the foreground color with
 <b>-black</b> and <b>-white</b> (default is black).
 
-<p>For example, if <b>-minneighbors</b> is 2 and the foreground color is
+<p>For example, if <b>-minneighbors</b> is 4 and the foreground color is
 black, and the image contains a straight line 4 pixels long, <b>pbmclean</b>
 erases that -- turns all four pixels white.  <b>pbmclean</b> also erases
 4 pixels in a square or L-shape.
 
-<p>The default <b>-minneighbors</b> is 4, so a blob must have at least 5
+<p>The default <b>-minneighbors</b> is 1, so a blob must have at least 2
 pixels to escape <b>pbmclean</b>'s purge.
 
 <p>Extended mode was new in Netpbm 10.56 (September 2011).
@@ -107,6 +108,9 @@ white pixels alone and just erases isolated black pixels.  Vice versa
 for <b>-white</b>.  You may specify both <b>-black</b> and
 <b>-white</b> to get the same as the default behavior.
 
+<p>With <b>-extended</b>, you may specify only one of <b>-black</b>
+and <b>-white</b>, and the default is <b>-black</b>.
+
 <dt><b>-minneighbors=</b><i>N</i>
 
 <dd>This determines how many pixels must be in a cluster in order
@@ -123,6 +127,11 @@ instead of <b>-minneighbors</b>.  Before Netpbm 10.27 (March 2005),
 detection.
 
 <p>This option was new in Netpbm 10.56 (September 2011).
+
+<dt><b>-verbose</b>
+
+<dd>This causes <b>pbmclean</b> to issue informational messages to Standard Error about its processing.
+
 
 </dl>
 

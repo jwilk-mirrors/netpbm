@@ -105,7 +105,7 @@ displayed image.
 
 <dd>Use the entire screen to display the image.
 
-<dt><b>-geometry=</b><i>W</i><b>x</b><i>H</i>[{<b>+</b>,<b>-</b>}<i>X</i>{<b>+</b>,<b>-</b>}<i>Y</i>
+<dt><b>-geometry=</b><i>W</i><b>x</b><i>H</i>[{<b>+</b>,<b>-</b>}<i>X</i>{<b>+</b>,<b>-</b>}<i>Y</i>]
 
 <dd>This sets the size and position of the window in which <b>pamx</b>
 displays the image.
@@ -130,7 +130,7 @@ which provide backing-store.
 
 <dt><b>-private</b>
 
-<dd>Force <b>pamx</b> to use of a private colormap.  By default,
+<dd>Force <b>pamx</b> to use a private colormap.  By default,
 <b>pamx</b> allocates colors shared unless there are not enough colors
 available.
 
@@ -143,7 +143,7 @@ doing to Standard Error.
 
 <dd>
 Force the use of a specific visual type to display an image.  By
-default, <b>pamx</b> tries to pick the best available image for a
+default, <b>pamx</b> tries to pick the best available visual for a
 particular image type.  The available visual types are:
 <b>DirectColor</b>, <b>TrueColor</b>, <b>PseudoColor</b>,
 <b>StaticColor</b>, <b>GrayScale</b>, and <b>StaticGray</b>.
@@ -167,7 +167,7 @@ image.
 <dt><b>-title=</b><i>text</i>
 
 <dd>Set the title bar title of the window.  Default is the file name of
-the input file, or "stdin" if the image is from Standard Input.
+the input file, or "Unnamed" if the image is from Standard Input.
 
 </dl>
 

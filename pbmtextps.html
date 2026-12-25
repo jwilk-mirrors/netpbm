@@ -131,6 +131,11 @@ larger value is effective.
 It is the same as <kbd>-leftmargin=0 -rightmargin=0 -topmargin=0
 -bottommargin=0</kbd>.
 
+<p>But the image always includes the text baseline and the point on it where
+the text starts, so there can be white space at the bottom and left even with
+<b>-crop</b>.  For example, there is always white space below a quotation mark.
+To remove that, use <b>pnmcrop</b>.
+
 <p>You cannot specify any other margin-affecting options with <b>-crop</b>.
 
 <p>The default top margin, when you specify neither <b>-ascent</b>,
@@ -160,7 +165,7 @@ is as if you specified <b>-rightmargin=0</b>.
   </pre>
 
 <p>But you can also spread it across multiple arguments.  <b>pbmtextps</b>
-  concatenates them right to left with a single space in between:
+  concatenates them left to right with a single space in between:
   
   <pre>
     <kbd>
@@ -222,7 +227,7 @@ command line options:
 <p>This specifies the font to use.  <i>fontname</i> is the name of any valid
 Postscript font which is installed on the system.
 
-<p>The default is <b>TimesRoman</b>.
+<p>The default is <b>Times-Roman</b>.
 
 <p>Here is a way to get a list of the names of all the available fonts:
 

@@ -47,7 +47,7 @@ images on a small display, but it obscures pixel-level details.  2x4 mode is
 also good for displaying PGM images:
 
 <pre>
-pamscale -width 158 | pnmnorm | pamditherbw -threshold | pbmtoascii -2x4
+pamscale -width 158 | pnmnorm | pamditherbw -threshold | pamtopnm | pbmtoascii -2x4
 </pre>
 
 should give good results.
