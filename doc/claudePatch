@@ -227,7 +227,6 @@ sequence numbers 0001-2140.
 0225-pamditherbw-fix-overflow-of-sum-with-large-clump.patch
 0226-pamditherbw-detect-write-errors-on-Standard-Output.patch
 0227-pamditherbw-fix-comment-on-Floyd-Steinberg-error-vectors.patch
-0228-pamenlarge-fix-rejection-of-valid-xscale-and-yscale.patch
 0229-pamfunc-fix-result-of-large-multipliers-and-small-divisors.patch
 0230-pamfunc-fix-validation-of-bit-masks.patch
 0231-pamhomography-fix-use-of-uninitialized-flag-with-mapfile.patch
@@ -312,11 +311,6 @@ sequence numbers 0001-2140.
 0310-pamwipeout-fix-rounding-errors-in-the-gradient.patch
 0311-pamwipeout-fix-gradient-so-that-it-reaches-the-far-edge.patch
 0312-pamwipeout-fix-use-of-uninitialized-variable.patch
-0313-pbmclean-fix-undefined-shift-in-setSample.patch
-0314-pbmclean-fix-excessive-memory-use-with-extended.patch
-0315-pbmclean-fix-validation-of-the-old-option-N.patch
-0316-pbmclean-fix-format-of-number-of-pixels-flipped.patch
-0317-pbmclean-fix-out-of-bounds-access-for-image-of-width-0.patch
 0318-pbmmask-fix-memory-corruption-with-more-than-32767-columns-rows.patch
 0319-pbmmask-fix-expand-for-the-first-row-and-column.patch
 0320-pbmmask-fix-missed-background-pixels-on-the-edge.patch
@@ -390,7 +384,6 @@ sequence numbers 0001-2140.
 0388-pnmnorm-fix-division-by-zero-for-image-without-pixels.patch
 0389-pnmnorm-detect-write-errors-at-the-end-of-the-output.patch
 0390-pnmnorm-fix-comments.patch
-0391-pnmpad-fix-check-for-too-large-height.patch
 0392-pnmpad-fix-messages-for-invalid-option-values.patch
 0393-pnmpad-reject-image-without-pixels-if-color-is-needed.patch
 0394-pnmpad-fix-inexact-color-with-promote-none.patch
@@ -516,16 +509,8 @@ sequence numbers 0001-2140.
 0514-pbmtext-fix-comments-about-characters-missing-in-the-font.patch
 0515-pbmtext-fix-width-in-message-about-too-many-lines.patch
 0516-pbmtext-fix-endless-loop-where-wchar_t-has-16-bits.patch
-0517-pbmtextps-fix-temporary-file-left-behind-after-failure.patch
-0518-pbmtextps-fix-message-about-unprintable-character-in-text.patch
-0519-pbmtextps-fix-format-of-resolution-passed-to-Ghostscript.patch
-0520-pbmtextps-mention-verbose-in-message-about-failed-Ghostscript.patch
-0521-pbmtextps-fix-stray-n-in-displayed-Ghostscript-messages.patch
-0522-pbmtextps-fix-text-clipped-at-image-edges-with-stroke.patch
 0523-pbmtextps-fix-undetected-failure-to-write-output.patch
-0524-pbmupc-fix-access-beyond-argv-with-missing-arguments.patch
 0525-pgmkernel-fix-undetected-failure-to-write-output.patch
-0526-pgmmake-fix-acceptance-of-NaN-as-gray-level.patch
 0527-pgmramp-fix-rounding-errors-with-large-maxval-or-size.patch
 0528-ppmcolors-fix-ignored-option-plain.patch
 0529-ppmwheel-fix-samples-above-the-maxval.patch
@@ -533,8 +518,6 @@ sequence numbers 0001-2140.
 0531-ppmrough-fix-crashes-with-width-or-height-0-or-1.patch
 0532-ppmrough-fix-integer-overflow-with-large-var.patch
 0533-ppmrough-fix-width-of-right-and-bottom-border.patch
-0534-ppmpat-fix-stack-buffer-overflow-with-squig-in-large-images.patch
-0535-ppmpat-fix-blank-output-for-small-camo-and-squig-images.patch
 0536-ppmpat-fix-undetected-failure-to-write-the-output.patch
 0537-ppmcie-fix-missing-validation-of-the-image-size.patch
 0538-ppmcie-fix-missing-validation-of-the-custom-color-system.patch
@@ -746,7 +729,6 @@ sequence numbers 0001-2140.
 0744-pnmmargin-and-other-scripts-accept-file-names-with-blanks.patch
 0745-pamstretch-gen-quote-the-name-of-the-temporary-file.patch
 0746-pamstretch-gen-exit-when-a-signal-arrives.patch
-0747-pnmmargin-accept-color-COLOR-and-color-names-with-blanks.patch
 0748-ppmbrighten-handle-the-options-quiet-and-plain.patch
 0749-ppmquant-exit-with-failure-if-pnmquant-or-pnmremap-fails.patch
 0750-ppmquant-accept-mapfile-FILE.patch
@@ -779,7 +761,6 @@ sequence numbers 0001-2140.
 0777-ppmrainbow-do-not-let-the-shell-interpret-the-arguments.patch
 0778-ppmrainbow-stop-after-an-invalid-option.patch
 0779-ppmrainbow-check-that-the-width-is-sufficient.patch
-0780-ppmtomap-accept-file-names-with-blanks.patch
 0781-pamfixtrunc-exit-with-failure-if-pamfix-is-killed.patch
 0782-manweb-really-ignore-subtopics-if-the-URL-is-not-a-directory.patch
 0783-manweb-avoid-a-double-slash-in-the-URL.patch
