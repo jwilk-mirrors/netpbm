@@ -21,6 +21,10 @@ pbmtopi3 - convert a PBM image into an Atari Degas .pi3 file
 <p><b>pbmtopi3</b> reads a PBM image as input and produces an Atari
 Degas .pi3 file as output.
 
+<p>A .pi3 image is always 640 pixels wide and 400 pixels high.  If the input
+image is larger, <b>pbmtopi3</b> cuts off the right and bottom; if it is
+smaller, <b>pbmtopi3</b> pads it with white on the right and bottom.
+
 <h2 id="options">OPTIONS</h2>
 
 <p>There are no command line options defined specifically

@@ -15,6 +15,8 @@ pbmtoxbm - convert a PBM image to an X11 bitmap
 
 [{<b>-x10</b>|<b>-x11</b>}]
 
+[<b>-name</b> <i>name</i>]
+
 [<i>pbmfile</i>]
 
 <h2 id="description">DESCRIPTION</h2>
@@ -50,6 +52,17 @@ XBM.
 <p>You may not specify this with <b>-x10</b>.
 
 <p>The X11 version is the default, so this option has no effect.
+
+<p>This option was new with Netpbm 10.37 (December 2006).
+
+<dt><b>-name</b> <i>name</i>
+
+<dd>This specifies the name of the image, with which the names of the C
+macros and the C array in the output begin.  It must consist of at most 56
+letters, digits, and underscores and not start with a digit.
+
+<p>By default, <b>pbmtoxbm</b> derives the name from the input file name, or
+uses "noname" if the input is from Standard Input.
 
 <p>This option was new with Netpbm 10.37 (December 2006).
 

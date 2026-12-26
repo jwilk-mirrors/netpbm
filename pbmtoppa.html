@@ -121,9 +121,10 @@ bottom margin in 1/600 inches (default: 150 = 0.25 inch)
 
 <dd>paper size: <b>us</b> or <b>a4</b>.  Default is <b>us</b>.
 
-<dt><b>-d</b> <i>dpi</i>
+<dt><b>-d</b>
 <dd>
-Print resolution in dots per inch.
+Print the printer version, offsets, and margins that result from the
+configuration files and the options before this one, and exit.
 
 <dt><b>-f</b> <i>cfgfile</i>
 
@@ -167,24 +168,27 @@ place of the <b>-f</b> option.
 non-null prefix of these words.  Valid values are the same as with the
 corresponding invocation parameters.
 
+<p>But <b>xoffset</b> and <b>yoffset</b> set the offset, whereas <b>-x</b> and
+<b>-y</b> add to it.
+
 <h2 id="examples">EXAMPLES</h2>
 
 <p>Print a test pattern: 
 <pre>
-<b>pbmpage | pbmppa &gt;/dev/lp1</b>
+<b>pbmpage | pbmtoppa &gt;/dev/lp1</b>
 </pre>
 
 <p>
 Print three pages:
 <pre>
-<b>cat page1.pbm page2.pbm page3.pbm | pbmppa &gt;/dev/lp1</b>
+<b>cat page1.pbm page2.pbm page3.pbm | pbmtoppa &gt;/dev/lp1</b>
 </pre>
 <p>
 Print the Postscript file myfile.ps:
 <pre>
-gs -sDEVICE=rawpbm -q -dNOPAUSE -r600 \
-   -sOutputFile=- myfile.ps ;\
-| pbmtoppa | lpr
+gs -sDEVICE=pbmraw -q -dNOPAUSE -dBATCH -r600 \
+   -sOutputFile=- myfile.ps \
+   | pbmtoppa | lpr
 </pre>
 
 <h2 id="calibration">CALIBRATION</h2>
