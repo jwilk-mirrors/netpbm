@@ -2,7 +2,7 @@
 <html><head><title>Pgmtost4 User Manual</title></head>
 <body>
 <h1>pgmtost4</h1>
-Updated: 20 January 2015
+Updated: 27 December 2026
 <br>
 <a href="#index">Table Of Contents</a>
 
@@ -23,20 +23,18 @@ pgmtost4 - convert PGM image to SBIG ST-4 format
 <p><b>pgmtost4</b> reads a PGM image as input and produces a
 Santa Barbara Instrument Group SBIG ST-4 camera CCD image as output.
 
-<p>Note that this format is distinct from the SBIG format used with mos
-SBIG cameras.  For that, see <b>pgmtosbig</b>
+<p>Note that this format is distinct from the SBIG format used with most
+SBIG cameras.  For that, see
+<b><a href="pgmtosbig.html">pgmtosbig</a></b>.
 
-<ul>
-<li>The image is uncompressed
-<li>The image says it is from a "ST-6" camera
-<li>The image header has these lines:
-<ul>
-<li>camera type
-<li>height
-<li>width
-<li>saturation level  
-</ul>
-</ul>
+<p>An ST-4 image always has the same dimensions and one byte per pixel, so the
+input must be 192 pixels wide and 165 pixels high and have maxval 255.  You can
+use <b>pamscale</b>, <b>pamcut</b>, <b>pnmpad</b>, and <b>pamdepth</b> to make
+it so.
+
+<p>The format has no header.  After the raster, there is a 192 byte footer with
+a comment, the exposure time, focal length, aperture area, and calibration
+factor.  <b>pgmtost4</b> puts arbitrary values in these.
 
 
 <h2 id="options">OPTIONS</h2>
@@ -54,8 +52,8 @@ Common Options</a>.)
 
 <h2 id="history">HISTORY</h2>
 
-<p><b>pgmtosbig</b> was new in Netpbm 10.70, and was intended primarily as a
-test tool for <b>sbigtopgm</b>.
+<p><b>pgmtost4</b> was new in Netpbm 10.70 (March 2015), and was intended
+primarily as a test tool for <b>st4topgm</b>.
 
 <hr>
 <h2 id="index">Table Of Contents</h2>

@@ -2,7 +2,7 @@
 <html><head><title>Pgmmedian User Manual</title></head>
 <body>
 <h1>pgmmedian</h1>
-Updated: 20 January 2022
+Updated: 27 December 2026
 <br>
 <a href="#index">Table Of Contents</a>
 
@@ -45,6 +45,10 @@ Such pixels typically show up as speckles.
 go off the edge of the image, are just copied.  For example, if <b>-height</b>
 is 9, the first 4 and last 4 rows of the input image are just copied to the
 output.
+
+<p>If the width or height of the median mask is an even number, the mask
+extends one pixel more to the left or top of the pixel in question than to the
+right or bottom.
   
 <p>See the <b>-type</b> and <b>-cutoff</b> options for information on
 how <b>pgmmedian</b> chooses between the two methods.
@@ -78,7 +82,8 @@ value.
 
 <dd>Width of the median mask to apply.
 
-<p>Maximum allowed is the width of the input image.
+<p>If this is greater than the width of the input image, the output is the
+same width as the input.
   
 <p>Default is 3.
 
@@ -86,7 +91,8 @@ value.
 
 <dd>Height of the median mask to apply.
 
-<p>Maximum allowed is the height of the input image.
+<p>If this is greater than the height of the input image, the output is the
+same height as the input.
   
 <p>Default is 3.
 

@@ -61,12 +61,22 @@ command line option:
 <dt>-d <i>distance</i>
 <dd>The distance.  Default is 1.
 
+<p>Where the image has no two pixels at this distance in a certain direction,
+because it is too narrow or short, the features for that angle, and
+the average, are <b>nan</b> (not a number).  E.g. with an image that is a single
+row, only the features for 0 degrees are meaningful.  If there are no such
+pixels in any direction, or the distance is greater than the width of the
+image, the program fails.
+
 </dl>
 
 <h2 id="limitations">LIMITATIONS</h2>
 
 <p>The method for finding the Maximal Correlation Coefficient, which requires
 finding the second largest eigenvalue of a matrix Q, does not always converge.
+
+<p><b>pgmtexture</b> cannot process an image with a maxval greater than 255.
+You can use <b>pamdepth</b> to reduce the maxval.
 
 <h2 id="seealso">SEE ALSO</h2>
 

@@ -14,7 +14,7 @@ pgmkernel - generate a convolution kernel
 <p>
 <b>pgmkernel</b>
 [<b>-weight=</b><i>number</i>]
-[<b>-maxval=</b>] {<i>size</i> | <i>width</i> <i>height</i>}
+[<b>-maxval=</b><i>maxval</i>] {<i>size</i> | <i>width</i> <i>height</i>}
 
 <p>Minimum unique abbreviation of option is acceptable.  You may use double
 hyphens instead of single hyphen to denote options.  You may use white
@@ -60,7 +60,7 @@ command line options:
 <dd>The distance from the center is weighted by this; a higher number means
 the value falls off more quickly as you go away from the center.
 <p>
-This must be a positive real number.
+This must be a nonnegative real number.
 <p>
 The default is 6.0.
 

@@ -2,7 +2,7 @@
 <html><head><title>Pdbimgtopam User Manual</title></head>
 <body>
 <h1>pdbimgtopam</h1>
-Updated: 25 September 2010
+Updated: 08 December 2026
 <br>
 <a href="#index">Table Of Contents</a>
 
@@ -22,13 +22,13 @@ pdbimgtopam - convert a Palm Pilot Image Viewer PDB Image to a PAM image
 
 <p>This program is part of <a href="index.html">Netpbm</a>.
 
-<p><b>pdbimgtopam</b> reads a Palm Pilot Image Viewer image (and Image
+<p><b>pdbimgtopam</b> reads a Palm Pilot Image Viewer image (an Image
 record in a PDB file) as input, from Standard Input or
-<i>palmfile</i>, and produces a PAM image as output.
+<i>pdbimgfile</i>, and produces a PAM image as output.
 
-<p>If the Pilot image is monochrome, the PAM output has maxval 1.
-Otherwise, it has maxval 255.  Note that Pilot images are always
-monochrome.  The PAM image has tuple type GRAYSCALE.
+<p>If the Pilot image is monochrome, the PAM output has maxval 1 and tuple
+type BLACKANDWHITE.  Otherwise, the Pilot image is grayscale (4 or 16
+levels) and the PAM output has maxval 255 and tuple type GRAYSCALE.
 
 
 <h2 id="options">OPTIONS</h2>
