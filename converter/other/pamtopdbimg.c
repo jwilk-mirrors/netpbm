@@ -473,11 +473,11 @@ adjustDimensions(unsigned int   const width,
    Return the adjusted dimensions as *adjustedWidthP and *adjustedHeightP,
    respectively.
 -----------------------------------------------------------------------------*/
-    unsigned int const roundedWidth  = ROUNDUP(width,  160);
+    unsigned int const roundedWidth  = ROUNDUP(width,  16);
 
-    *adjustedWidthP = MIN(160, roundedWidth);
+    *adjustedWidthP = MAX(160, roundedWidth);
 
-    *adjustedHeightP = MIN(160, height);
+    *adjustedHeightP = MAX(160, height);
 }
 
 
