@@ -3967,6 +3967,8 @@ not yet  BJH  Release 11.17.00
               pbmtoxbm: add -name option.
               Thanks Akira F Urushibata <afu@wta.att.ne.jp>.
 
+              pbmtoxbm: add -x10, -x11 options.
+
               ppmshift, ppmspread, ppmforge, pgmnoise, pgmcrater: better
               randomization; won't produce the same image if you run it
               twice within the same second.
