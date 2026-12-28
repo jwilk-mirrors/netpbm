@@ -147,6 +147,9 @@ md3_trans(void) {
                 if (c >= 129) {
                     /* RLE sequence */
                     c = 257 - c;
+                    if (col + c > nInCols)
+                        pm_error("Row %u is wider than image width (%u)",
+                                 y1, nInCols);
                     d = getbyte();
                     for (n = 0; n < c; ++n) {
                         if (b == 1) 
@@ -157,6 +160,9 @@ md3_trans(void) {
                 } else {
                     /* not RLE sequence */
                         ++c;
+                        if (col + c > nInCols)
+                            pm_error("Row %u is wider than image width (%u)",
+                                     y1, nInCols);
                         for (n = 0; n < c; ++n) {
                             d = getbyte();
                             if (b == 1) 

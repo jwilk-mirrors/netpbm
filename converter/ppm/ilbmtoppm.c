@@ -1767,6 +1767,25 @@ PCHG_Decompress(PCHGHeader *     const PCHG,
 }
 
 
+
+static void
+validateRegInBounds(unsigned int const reg,
+                    PCHGHeader * const pchgP) {
+
+    if (reg < pchgP->MinReg) {
+        pm_error("Input contains reg value %u, "
+                 "which is less than the minimum %u "
+                 "specified in the header",
+                 reg, pchgP->MinReg);
+    } else if (reg > pchgP->MaxReg) {
+        pm_error("Input contains reg value %u, "
+                 "which is greater than the maximum %u "
+                 "specified in the header",
+                 reg, pchgP->MaxReg);
+    }
+}
+
+
 static void
 PCHG_ConvertSmall(PCHGHeader *    const pchgP,
                   ColorMap *      const cmapP,
@@ -1810,6 +1829,7 @@ PCHG_ConvertSmall(PCHGHeader *    const pchgP,
                 SmallChange = BIG_WORD(data); data += 2; remDataSize -= 2;
                 reg = ((SmallChange & 0xf000) >> 12) +
                     (i >= ChangeCount16 ? 16 : 0);
+                validateRegInBounds(reg, pchgP);
                 cmapP->mp_init[reg - pchgP->MinReg].reg = reg;
                 cmapP->mp_init[reg - pchgP->MinReg].r =
                     ((SmallChange & 0x0f00) >> 8) * FACTOR_4BIT;
@@ -1924,6 +1944,7 @@ PCHG_ConvertBig(PCHGHeader *    const PCHG,
                     pm_error("insufficient data in BigLineChanges structures");
 
                 reg = BIG_WORD(data); data += 2;
+                validateRegInBounds(reg, PCHG);
                 cmap->mp_init[reg - PCHG->MinReg].reg = reg;
                 ++data; /* skip alpha */
                 cmap->mp_init[reg - PCHG->MinReg].r = *data++;

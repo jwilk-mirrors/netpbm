@@ -4,6 +4,21 @@ Netpbm.
 CHANGE HISTORY 
 --------------
 
+26.12.28 BJH  Release 11.02.36
+
+              picttoppm: Fix memory corruption with invalid input (color table
+              too large).  Always broken (picttoppm was in primordial Netpbm
+              in 1989).  Found by Matheus Theodoro of Thoughtfullab.
+
+              ilbmtoppm: fix crash with input that contains out of range
+              values.  Found by Ahmed Mujahid abo Mujahid.  Always broken
+              (ilbmtoppm was in primordial Netpbm in 1991).
+
+              mdatopbm: fix crash with input that contains row that
+              decompresses to wider than the image.  Found by Ahmed Mujahid
+              abo Mujahid.  Always broken (mdatopbm was new in Netpbm 9.1
+              (May 2000).
+
 26.12.20 BJH  Release 11.02.35
 
               libnetpbm: fix crash or memory corruption when memory allocation
