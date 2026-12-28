@@ -2245,6 +2245,9 @@ readColorTable(FILE * const ifP) {
     ctSeed  = readLong(ifP);
     ctFlags = readWord(ifP);
     ctSize  = readWord(ifP);
+    if (ctSize > 255)
+        pm_error("Input file header says %u entries in color table, "
+                 "but 256 is the maximum possible.", ctSize + 1);
 
     ctInIndexOrder = !!(ctFlags & 0x80);
 

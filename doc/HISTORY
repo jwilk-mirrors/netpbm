@@ -4,6 +4,12 @@ Netpbm.
 CHANGE HISTORY 
 --------------
 
+26.12.28 BJH  Release 11.16.11
+
+              picttoppm: Fix memory corruption with invalid input (color table
+              too large).  Always broken (picttoppm was in primordial Netpbm
+              in 1989).  Found by Matheus Theodoro of Thoughtfullab.
+
 26.12.20 BJH  Release 11.16.10
 
               libnetpbm: fix crash or memory corruption when memory allocation
