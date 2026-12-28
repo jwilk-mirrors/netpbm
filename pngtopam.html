@@ -113,7 +113,7 @@ library routine</a>.
 
 <ul>
 <li><kbd>-background=rgb:01/ff/80</kbd>
-<li><kbd>-background=rgbi:1/255/128</kbd>
+<li><kbd>-background=rgbi:0.0/1.0/0.5</kbd>
 </ul>
 
 <p>If you don't specify <b>-background</b>, the background color is what
@@ -147,14 +147,14 @@ library to make gamma corrections to the pixels as it reads them from the PNG
 file to produce values appropriate for sending to a certain display in certain
 viewing conditions.  It's a strange function because it has nothing to do with
 PNG and because in Netpbm, the normal way to make gamma corrections
-appropriate for sending to a ceratin display in certain viewing conditions is
-with the program <b>pngtopam</b>, applied to the normal output of
+appropriate for sending to a certain display in certain viewing conditions is
+with the program <b>pnmgamma</b>, applied to the normal output of
 <b>pngtopam</b>.
 
 <p>If you specify <b>-gamma</b>, but the PNG image does not specify what gamma
 transformation it uses (there is no gAMA chunk), <b>pngtopam</b> assumes a
 simple power transformation with an image gamma of 1.0.  That is probably not
-not the actual image gamma; it is much more likely to be .45.
+the actual image gamma; it is much more likely to be .45.
 
 <p>Because the gammas of uncompensated monitors are around 2.6, which results 
 in an image-gamma of 0.45, some typical situations are: 
@@ -225,27 +225,11 @@ incorrectly, or vice versa.
 
 <p><b>-byrow</b> was new in Netpbm 10.54 (March 2011).
 
-
-<dt><b>-orientraw</b>
-
-<dd>A TIFF stream contains raster data which can be arranged in the
-stream various ways.  Most commonly, it is arranged by rows, with the
-top row first, and the pixels left to right within each row, but many
-other orientations are possible.
-
-<p>The common orientation is the same on the Netpbm formats use, so
-<b>tifftopnm</b> can do its jobs quite efficiently when the TIFF raster
-is oriented that way.
-
-<p>But if the TIFF raster is oriented any other way, it can take a
-considerable amount of processing for <b>tifftopnm</b> to convert it to
-Netpbm format.
-
 </dl>
 
 <h2 id="seealso">SEE ALSO</h2>
 
-<a href="pnmtopng.html">pamtopng</a>,
+<a href="pamtopng.html">pamtopng</a>,
 <a href="pnmtopng.html">pnmtopng</a>,
 <a href="pngtopnm.html">pngtopnm</a>,
 <b>ptot</b>,

@@ -84,7 +84,7 @@ the interpretation of special PostScript printer operations.
 <dd>Print a whole bunch of information about the PICT file and the conversion
 process that only <b>picttoppm</b> hackers really care about.
 
-<p><i>n</i> is the verbosity level, 0-2.
+<p><i>n</i> is the verbosity level, 0-3.  The default is 0.
 
 <p>Before Netpbm 10.98 (March 2022), this option is a flag option that you
 specify multiple times to specify increasing verbosity.
@@ -94,10 +94,22 @@ specify multiple times to specify increasing verbosity.
 <h2 id="limitations">LIMITATIONS</h2>
 
 The PICT file format is a general drawing format.  <b>picttoppm</b>
-does not recognize all the drawing commands, but it does fully
-implement all image commands and mostly implements line, rectangle,
+does not recognize all the drawing commands, but it does fully implement
+almost all image commands and mostly implements line, rectangle,
 polygon and text drawing.  It is useful for converting scanned images
 and some drawing conversion.
+
+<p>The limitations on images are as follows: <b>picttoppm</b> ignores the clipping
+region and the mask region of an image, so it shows all of the image.  It
+cannot convert direct color images that are not compressed (pack types 1
+and 2).
+
+<p>Polygons that are not convex may not be filled correctly, and a polygon whose
+outline spans more than 5000 rows in total makes <b>picttoppm</b> fail.
+
+<p>If there are images that have to be scaled, <b>picttoppm</b> runs the
+program <b>pamscale</b> to do it, so that has to be in your command search
+path.
 
 <p>With <b>-fullres</b>, <b>picttoppm</b> ignores text drawing commands.
 Beginning in Netpbm 10.45 (December 2008), it issues a warning message
