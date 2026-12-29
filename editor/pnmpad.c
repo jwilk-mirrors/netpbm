@@ -264,23 +264,6 @@ parseCommandLine(int argc, const char ** argv,
             */
         }
     }
-    if (cmdlineP->topSpec > 1)
-       pm_error("You can specify -top only once");
-
-    if (cmdlineP->bottomSpec > 1)
-       pm_error("You can specify -bottom only once");
-
-    if (cmdlineP->leftSpec > 1)
-       pm_error("You can specify -left only once");
-
-    if (cmdlineP->rightSpec > 1)
-       pm_error("You can specify -right only once");
-
-    if (cmdlineP->xsizeSpec > 1)
-       pm_error("You can specify -width only once");
-
-    if (cmdlineP->ysizeSpec > 1)
-       pm_error("You can specify -height only once");
 
     if (xalignSpec && (cmdlineP->leftSpec || cmdlineP->rightSpec))
         pm_error("You cannot specify both -halign and -left or -right");
@@ -306,7 +289,7 @@ parseCommandLine(int argc, const char ** argv,
 
     if (yalignSpec) {
         if (cmdlineP->yalign < 0)
-            pm_error("You have specified a negative -halign value (%f)",
+            pm_error("You have specified a negative -valign value (%f)",
                      cmdlineP->yalign);
         if (cmdlineP->yalign > 1)
             pm_error("You have specified a -valign value (%f) greater than 1",
@@ -314,10 +297,16 @@ parseCommandLine(int argc, const char ** argv,
     } else
         cmdlineP->yalign = 0.5;
 
-    if (!mwidthSpec)
+    if (mwidthSpec) {
+        if (cmdlineP->mwidth == 0)
+            pm_error("-mwidth value must be positive");
+    } else
         cmdlineP->mwidth = 1;
 
-    if (!mheightSpec)
+    if (mheightSpec) {
+        if (cmdlineP->mheight == 0)
+            pm_error("-mheight value must be positive");
+    } else
         cmdlineP->mheight = 1;
 
     /* get optional input filename */
@@ -381,7 +370,7 @@ computePadSizeBeforeMult(unsigned int   const unpaddedSize,
                          unsigned int * const endPadP) {
 /*----------------------------------------------------------------------------
    Compute the padding on each end that would be required if user did not
-   request any "multiple" padding; i.e. he didn't say request e.g. that the
+   request any "multiple" padding; i.e. he didn't request e.g. that the
    output width be a multiple of 10 pixels.
 -----------------------------------------------------------------------------*/
     if (sizeSpec) {
@@ -437,7 +426,7 @@ computePadSizesOneDim(unsigned int   const unpaddedSize,
 /*----------------------------------------------------------------------------
    Compute the number of pixels of padding needed before and after a row or
    column ("before" means on the left side of a row or the top side of a
-   column).  Return them as *padBegP and *padEndP, respectively.
+   column).  Return them as *begPadP and *endPadP, respectively.
 
    'unpaddedSize' is the size (width/height) of the row or column before
    any padding.
@@ -505,7 +494,7 @@ validateVerticalSize(struct CmdlineInfo const cmdline,
                      unsigned int       const rows) {
 /*----------------------------------------------------------------------------
    Abort the program if the padding parameters in 'cmdline', applied to
-   an image width 'cols', would result in numbers too large for us to
+   an image height 'rows', would result in numbers too large for us to
    compute with easily.
 -----------------------------------------------------------------------------*/
     unsigned int const tpad          =
@@ -515,7 +504,7 @@ validateVerticalSize(struct CmdlineInfo const cmdline,
     unsigned int const mheightMaxPad = cmdline.mheight - 1;
 
     if (cmdline.ysizeSpec && cmdline.ysize > MAX_WIDTHHEIGHT)
-        pm_error("The width value you specified is too large.");
+        pm_error("The height value you specified is too large.");
 
     if (tpad > MAX_WIDTHHEIGHT)
         pm_error("The top padding value you specified is too large.");
@@ -531,7 +520,7 @@ validateVerticalSize(struct CmdlineInfo const cmdline,
             "for this program to compute");
 
     if (cmdline.ysizeSpec &&
-        (double) cmdline.ysize && (double) mheightMaxPad > MAX_WIDTHHEIGHT)
+        (double) cmdline.ysize + (double) mheightMaxPad > MAX_WIDTHHEIGHT)
         pm_error("Given padding parameters make output height too large "
             "for this program to compute");
 }

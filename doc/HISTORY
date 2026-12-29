@@ -4,13 +4,21 @@ Netpbm.
 CHANGE HISTORY 
 --------------
 
-26.12.28 BJH  Release 11.16.11
+26.12.29 BJH  Release 11.17.00
 
-              picttoppm: Fix memory corruption with invalid input (color table
-              too large).  Always broken (picttoppm was in primordial Netpbm
-              in 1989).  Found by Matheus Theodoro of Thoughtfullab.
+              Add pamtojpegxl, jpegxltopam.
 
-26.12.20 BJH  Release 11.16.10
+              pammixmulti: reject nonpositive standard deviation with
+              -stdev.
+
+              rawtoppm: reject conflicting command line options.
+
+              pamenlarge: use more liberal limits on scale factors.
+
+              pamperspective: allow fractions for floating point option values.
+
+              many programs: reject "nan", "inf", and "infinity" for floating
+              point numbers on the command line.
 
               libnetpbm: fix crash or memory corruption when memory allocation
               fails in 'pnm_allocpamrown'.  Affects pamrecolor, pamaltsat,
@@ -24,44 +32,62 @@ CHANGE HISTORY
               Broken some time before Netpbm 9.25 (March 2002).  jpegtopnm
               was new in Netpbm 8.2 (March 2000).
 
+              picttoppm: Fix memory corruption with invalid input (color table
+              too large).  Always broken (picttoppm was in primordial Netpbm
+              in 1989).  Found by Matheus Theodoro of Thoughtfullab.
+
               ilbmtoppm: fix crash with input that contains out of range
-              values.  Found by Ahmed Mujahid abo Mujahid.  Always broken
-              (ilbmtoppm was in primordial Netpbm in 1991).
+              values.  Always broken (ilbmtoppm was in primordial Netpbm in
+              1991).  Found by Ahmed Mujahid abo Mujahid.
 
               mdatopbm: fix crash with input that contains row that
               decompresses to wider than the image.  Found by Ahmed Mujahid
               abo Mujahid.  Always broken (mdatopbm was new in Netpbm 9.1
               (May 2000).
 
-26.12.12 BJH  Release 11.16.09
-
-              Build: fix compile failure in pbmtoibm23xx.  Broken in
-              Netpbm 11.16.08 (yesterday).
-
-26.12.11 BJH  Release 11.16.08
-
-              rasttopnm: fix crash with zero dimension input image.
-              Broken in Netpbm 11.16.03 (November 2026).
-
               winicontopam: fix crash with image wider than 32767 columns.
-              Broken in Netpbm 11.16.00 (September 2026).
+              Broken in Netpbm 11.16 (September 2026).
 
-              jbigtopnm: fix crash with invalid image that has zero width
-              or height value.  Broken in Netpbm 11.16.00 (September 2026).
+              winicontopam: fix crash with invalid image that has zero width
+              or height value.  Broken in Netpbm 11.16 (September 2026).
 
               pampaintspill: fix crash with image shorter than 4 rows.  Always
               broken (pampaintspill was new in Netpbm 10.50 (March 2010).
               Found by Fouad beh taher <fouadbehtaher@gmail.com>.
 
-              pamtosrf: fix storage corruption with image too large for SRF
-              format.  Always broken (pamtosrf was new in Netpbm 10.55 (June
-              2011).  Found by Hossam Radwan and ASan.
+              ppmtoxpm: fix missing transparency.  Broken in Netpbm 11.05
+              (December 2023).
 
-              pbmtoibm23xx: fix memory corruption with insanely large image.
-              Found by [11반]배승원_0169
-              <qotmddnjs@ajou.ac.kr>.
+              pnmtorast: fix incorrect output whenever image ends with a lone
+              128 sample.  Always broken (predecessors to pnmtorast were in
+              primordial Netpbm in 1989)
 
-26.11.29 BJH  Release 11.16.07
+              pnmtorast: fix memory corruption with bit depth 1 images not a
+              multiple of 8 columns wide.  Always broken (predecessors to
+              rasttopnm and pnmtorast were in primordial Netpbm in 1989).
+
+              rasttopnm: fix memory corruption with invalid byte encoded input
+              file in which raster is the wrong size.  Always broken
+              (predecessors to rasttopnm and pnmtorast were in primordial
+              Netpbm in 1989).
+
+              rasttopnm: fix arbitrary memory access when colormapped image
+              contains a color index not in the color map.    Always broken
+              (predecessors to rasttopnm and pnmtorast were in primordial
+              Netpbm in 1989).
+
+              rasttopnm, pnmtorast: fix incorrect output and arbitrary memory
+              access with ridiculously large images.  Always broken
+              (predecessors to rasttopnm and pnmtorast were in primordial
+              Netpbm in 1989).
+
+              pnmtorle, rletopnm: fix invalid memory access when image
+              contains transparency.  Broken in Netpbm 11.05 (December 2023).
+              Thanks Pranav Krishna and AFL++ with AddressSanitizer/UBSan.
+
+              pnmtorle: fix bug: produces blank image in certain cases.
+              Broken in Netpbm 11.05 (December 2023).  Thanks Pranav Krishna
+              and AFL++ with AddressSanitizer/UBSan.
 
               pnmtorle: fix invalid memory reference in most cases.  Always
               broken (rletopnm was new in Netpbm 9.0 (April 2000).
@@ -76,11 +102,6 @@ CHANGE HISTORY
               row greater than bottom row).  Always broken (rletopnm was new
               in Netpbm 9.0 (April 2000).  Found by Pranav Krishna with AFL++
               with AddressSanitizer/UBSan.
-
-              rletopnm: fix invalid memory reference and set when image has
-              fewer than 3 channels Always broken (rletopnm was new in Netpbm
-              9.0 (April 2000).  Found by Pranav Krishna with AFL++ with
-              AddressSanitizer/UBSan.
 
               rletopnm: fix invalid memory reference and set when image has
               fewer than 3 channels Always broken (rletopnm was new in Netpbm
@@ -107,11 +128,6 @@ CHANGE HISTORY
               (April 2000).  Found by Pranav Krishna with AFL++ with
               AddressSanitizer/UBSan.
 
-              picttoppm: fix memory corruption when header specifies in
-              invalid number of bytes per row in uncompressed format.  Always
-              broken (picttoppm was in primordial Netpbm in 1989).  Found by
-              Pranav Krishna with AFL++ with AddressSanitizer/UBSan.
-
               pcxtoppm: fix memory corruption with very large image.  Always
               broken (rletopnm was new in Netpbm 9.0 (April 2000).  Found by
               Pranav Krishna with AFL++ with AddressSanitizer/UBSan.
@@ -121,125 +137,9 @@ CHANGE HISTORY
               2000)).  Found by Pranav Krishna with AFL++ with
               AddressSanitizer/UBSan.
 
-              jbigtopnm: fix bug: fails with bogus error message about
-              incremental BIE not continuing previous one when multi-BIE image
-              is of certain dimension.  Always broken (jbigtopnm was new in
-              Netpbm 9.2 (May 2000)).
-
               palmtopnm: fix memory corruption with invalid input image.
               Broken in Netpbm 10.71 (June 2015).  Found by Pranav Krishna
               with AFL++ with AddressSanitizer/UBSan.
-
-26.11.20 BJH  Release 11.16.06
-
-              ppmtoxpm: fix missing transparency.  Broken in Netpbm 11.05
-              (December 2023).
-
-              pnmtorle, rletopnm: fix invalid memory access when image
-              contains transparency.  Broken in Netpbm 11.05 (December 2023).
-
-              pnmtorle: fix bug: produces blank image in certain cases.
-              Broken in Netpbm 11.05 (December 2023).
-
-26.11.15 BJH  Release 11.16.05
-
-              Fix "color index exceeds colormap size" failure introduced
-              in Release 11.16.04
-
-26.11.13 BJH  Release 11.16.04
-
-              build: restore ability to use external JBIG library instead of
-              built-in one.  Broken in Netpbm 11.16.00 (September 2026).
-
-              rasttopnm: fix arbitrary memory access when colormapped image
-              contains a color index not in the color map.    Always broken
-              (predecessors to rasttopnm and pnmtorast were in primordial
-              Netpbm in 1989).
-
-26.11.09 BJH  Release 11.16.03
-
-              pnmtorast: fix incorrect output whenever image ends with a lone
-              128 sample.  Always broken (predecessors to pnmtorast were in
-              primordial Netpbm in 1989)
-
-              pnmtorast: fix memory corruption with bit depth 1 images not a
-              multiple of 8 columns wide.  Always broken (predecessors to
-              rasttopnm and pnmtorast were in primordial Netpbm in 1989).
-
-              rasttopnm: fix memory corruption with invalid byte encoded input
-              file in which raster is the wrong size.  Always broken
-              (predecessors to rasttopnm and pnmtorast were in primordial
-              Netpbm in 1989).
-
-              rasttopnm, pnmtorast: fix incorrect output and arbitrary memory
-              access with ridiculously large images.  Always broken
-              (predecessors to rasttopnm and pnmtorast were in primordial
-              Netpbm in 1989).
-
-26.10.25 BJH  Release 11.16.02
-
-              pktopbm: fix bug: always fails with invalid packet length
-              message.  Broken in Netpbm 11.04 (September 2023).
-
-              pktopbm: fix memory corruption with characters > 3200 columns.
-              Always broken (pktopbm was in primordial Netpbm ca 1991).
-
-              pktopbm: fix infinite loop or memory corruption with truncated
-              input file or I/O error.  Always broken (pktopbm was in
-              primordial Netpbm ca 1991).
-
-              xwdtopnm: fix arbitrary memory access with invalid XWD input.
-              Always broken (xwdtopnm ancestors were in primordial Netpbm in
-              1988).
-
-              xwdtopnm: fix crash when image says zero width.  Broken in
-              Netpbm 11.04 (September 2023).  Found by Pranav Krishna with
-              AFL++ with AddressSanitizer/UBSan.
-
-              ilbmtoppm: fix arbitrary memory access when issuing error
-              message.  Broken in Netpbm 10.83 (June 2018).
-
-              pjtoppm: fix arbitrary memory access with invalid input that uses
-              mode 1 compression but a plane has an odd number of bytes.
-              Always broken (pjtoppm was in primordial Netpbm in 1991).
-
-              pjtoppm: fix crash when input image has absent rowplanes other
-              than Plane 0.  Always broken (pjtoppm was in primordial Netpbm
-              in 1991).
-
-              pjtoppm: fix crash when input image has zero-length rowplane.
-              Always broken (pjtoppm was in primordial Netpbm in 1991).
-              
-              picttoppm: fix arbitrary memory access with invalid input that
-              contains undefined color indices.  Always broken (picttoppm was
-              in primordial Netpbm in 1989).
-
-              picttoppm: fix crash when input image says zero width.  Broken
-              after Netpbm 10.26 (January 2005) but before 10.35 (August 2006)
-
-              spctoppm: fix arbitrary memory access with invalid input that
-              contains too much raster data.  Always broken (spctoppm was
-              in primordial Netpbm in 1989).
-
-              ddbugtopbm: add various checks of invalid input; fix arbitrary
-              memory access with invalid input.  Always broken (ddbugtopbm
-              was new in Netpbm 20.18 (September 2003).
-
-              ximtoppm: fix arbitrary memory access with invalid input.
-              Always broken (ximtoppm was in primordial Netpbm, ca 1989).
-
-              ximtoppm: fix arbitrary memory access with invalid input.
-              Always broken (ximtoppm was in primordial Netpbm, ca 1989).
-
-              ximtoppm: fix arbitrary memory access with ridiculously large
-              image.  Always broken (ximtoppm was in primordial Netpbm in
-              1989).
-
-              gouldtoppm: fix divide-by-zero crash when head contains invalid
-              value for bits per pixel.  Always broken (gouldtoppm was in
-              primordial Netpbm in 198).
-
-26.10.08 BJH  Release 11.16.01
 
               jbigtopnm: fix bug: fails with bogus error message about
               incremental BIE not continuing previous one when multi-BIE image
@@ -255,15 +155,99 @@ CHANGE HISTORY
               maxval.  Always broken (pnmnorm was new in Netpbm 9.25 (March
               2002).  Its predecessors were in primordial Netpbm).
 
+              xwdtopnm: fix arbitrary memory access with invalid XWD input.
+              Always broken (xwdtopnm ancestors were in primordial Netpbm in
+              1988).  Found and diagnosed by Jing Hao Hu.
+
+              xwdtopnm: fix crash when image says zero width.  Broken in
+              Netpbm 11.04 (September 2023).  Found by Pranav Krishna with
+              AFL++ with AddressSanitizer/UBSan.
+
+              ilbmtoppm: fix arbitrary memory access when issuing error
+              message.  Broken in Netpbm 10.83 (June 2018).  Found and
+              diagnosed by Jing Hao Hu.
+
+              pjtoppm: fix arbitrary memory access with invalid input that
+              uses mode 1 compression but a plane has an odd number of bytes.
+              Always broken (pjtoppm was in primordial Netpbm in 1991).  Found
+              and diagnosed by Jing Hao Hu.
+
+              pjtoppm: fix crash when input image has absent rowplanes other
+              than Plane 0.  Always broken (pjtoppm was in primordial Netpbm
+              in 1991).
+
+              pjtoppm: fix crash when input image has zero-length rowplane.
+              Always broken (pjtoppm was in primordial Netpbm in 1991).  Found
+              and diagnosed by Jing Hao Hu.
+              
+              picttoppm: fix arbitrary memory access with invalid input that
+              contains undefined color indices.  Always broken (picttoppm was
+              in primordial Netpbm in 1989).  Found and diagnosed by Jing Hao
+              Hu.
+
+              picttoppm: fix memory corruption when header specifies in
+              invalid number of bytes per row in uncompressed format.  Always
+              broken (picttoppm was in primordial Netpbm in 1989).  Found by
+              Pranav Krishna with AFL++ with AddressSanitizer/UBSan.
+
+              picttoppm: fix crash when input image says zero width.  Broken
+              after Netpbm 10.26 (January 2005) but before 10.35 (August 2006)
+
+              spctoppm: fix arbitrary memory access with invalid input that
+              contains too much raster data.  Always broken (spctoppm was in
+              primordial Netpbm in 1989).  Found and diagnosed by Jing Hao Hu.
+
+              ddbugtopbm: add various checks of invalid input; fix arbitrary
+              memory access with invalid input.  Always broken (ddbugtopbm was
+              new in Netpbm 20.18 (September 2003).  Found and diagnosed by
+              Jing Hao Hu.
+
+              ximtotppm: improve handling of invalid header with missing
+              ASCIIZ string terminators.
+
+              ximtoppm: fix arbitrary memory access with invalid input.
+              Always broken (ximtoppm was in primordial Netpbm in 1989).
+              Found and diagnosed by Jing Hao Hu.
+
+              ximtoppm: fix arbitrary memory access with ridiculously large
+              image.  Always broken (ximtoppm was in primordial Netpbm in
+              1989).
+
+              gouldtoppm: fix divide-by-zero crash when head contains invalid
+              value for bits per pixel.  Always broken (gouldtoppm was in
+              primordial Netpbm in 1989).  Found and diagnosed by Jing Hao Hu.
+
+              pktopbm: fix bug: always fails with invalid packet length
+              message.  Broken in Netpbm 11.04 (September 2023).
+
+              pktopbm: fix memory corruption with characters > 3200 columns.
+              Always broken (pktopbm was in primordial Netpbm ca 1991).  Found
+              and diagnosed by Jing Hao Hu.
+
+              pktopbm: fix infinite loop or memory corruption with truncated
+              input file or I/O error.  Always broken (pktopbm was in
+              primordial Netpbm ca 1991).
+
+              pamtosrf: fix storage corruption with image too large for SRF
+              format.  Always broken (pamtosrf was new in Netpbm 10.55 (June
+              2011).  Found by Hossam Radwan and ASan.
+
               ppmglobe: fix bug: accepts only color names for the background
               color specification.  Thanks Scott Pakin.
+
+              pbmtoibm23xx: fix memory corruption with insanely large image.
+              Found by [11반]배승원_0169
+              <qotmddnjs@ajou.ac.kr>.
 
               build: restore ability to use external JBIG library instead of
               built-in one.  Broken in Netpbm 11.16 (September 2026).
 
+              build: fix compile errors in libjasper with -DDEBUG .  Always
+              broken with current compilers.
+
 26.09.28 BJH  Release 11.16.00
 
-              add pamnoise.
+              Add pamnoise.
 
               pnmtojbig: add long options.
 
@@ -362,7 +346,8 @@ CHANGE HISTORY
               pbmtomda: add warning if padding or truncating.
 
               mdatopbm: fix failure when height or width of MDA is 2^15 or
-              more.  Always broken (mdatopbm was new in Netpbm 9.1 (May 2000)).
+              more.  Always broken (mdatopbm was new in Netpbm 9.1 (May
+              2000)).  Found and diagnosed by Jing Hao Hu.
 
               mdatopbm: improve error message when input has zero width.
 
@@ -903,7 +888,7 @@ CHANGE HISTORY
               specified on command line cannot be represented exactly with the
               maxval being used.  Introduced in Netpbm 10.83 (June 2018).
 
-              pnmtopsnr: Fix typo in error message.  Always broken (pnmpsnr
+              pnmpsnr: Fix typo in error message.  Always broken (pnmpsnr
               was new in Netpbm 9.6 (July 2000).
 
               ppmtoilbm: Remove -floyd (aka -fs) option, which hasn't worked
@@ -1996,7 +1981,7 @@ CHANGE HISTORY
               libnetpbm font facility (so pbmtext): Fix incorrect font names
               in error messages.
 
-              pnmtopsnr: Add -machine, -max .
+              pnmpsnr: Add -machine, -max .
 
               Netpbmlib: Add /usr/local/netpbm/lib and /etc/X11 to search
               path for rgb.txt.
@@ -2104,6 +2089,9 @@ CHANGE HISTORY
               ppmtoicr: remove -rle option.  Actually, it never worked
               because of a bug.  Now it isn't expected to.  Ppmtoicr was
               new in 1991.
+
+              mactopbm: recognize MacBinary header.  Obviate -extraskip
+              option.
 
               pnmtopalm: Fix arithmetic overflow with ridiculously large
               image.  Introduced after Netpbm 10.26 (January 2005) but before
@@ -3979,6 +3967,8 @@ CHANGE HISTORY
               pbmtoxbm: add -name option.
               Thanks Akira F Urushibata <afu@wta.att.ne.jp>.
 
+              pbmtoxbm: add -x10, -x11 options.
+
               ppmshift, ppmspread, ppmforge, pgmnoise, pgmcrater: better
               randomization; won't produce the same image if you run it
               twice within the same second.
@@ -4105,6 +4095,10 @@ CHANGE HISTORY
               Remove general history from change file
 
 06.08.19 BJH  Release 10.35.00
+
+              THIS IS THE FIRST RELEASE IN SUBVERSION.
+              OLDER CODE CHANGES WERE IN A CVS REPOSITORY THAT NO LONGER
+              EXISTS (AND THERE IS NO ARCHIVE COPY OF IT).
 
               Add pgmdeshadow.
 
@@ -4555,7 +4549,7 @@ CHANGE HISTORY
 
               pnmtofits: fix 16 bit sample values > 2**15.
 
-              pnmtopsnr: minor adjustments to messages.
+              pnmpsnr: minor adjustments to messages.
 
               pnmnorm: don't crash when wvalue == bvalue.  Thanks Thomas
               Henlich <http://sourceforge.net/users/thenlich/>.
@@ -6042,7 +6036,7 @@ CHANGE HISTORY
 
               pnmtotiff: Add -miniswhite option.
 
-              pnmtopsnr: Read only a row at a time into memory.
+              pnmpsnr: Read only a row at a time into memory.
 
               Convert bmptoppm to bmptopnm.
 
@@ -6068,7 +6062,7 @@ CHANGE HISTORY
 
               pcxtoppm: Fix bug with negative image position.
 
-              pnmtopsnr: fix unsigned integer bug giving wrong results on PGMs.
+              pnmpsnr: fix unsigned integer bug giving wrong results on PGMs.
 
               libpnm: fix bug: PAM functions write 16 bit samples wrong.
 
@@ -6691,7 +6685,7 @@ CHANGE HISTORY
 
 00.07.12 BJH  Release 9.6
 
-              Add pnmtofiasco, fiascotopnm, pnmpnsr.  Thanks to Ullrich
+              Add pnmtofiasco, fiascotopnm, pnmpsnr.  Thanks to Ullrich
               Hafner.
 
               Make Pnmcrop use a temporary file instead of huge amounts

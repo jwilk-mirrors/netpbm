@@ -242,7 +242,7 @@ doLookupByPlane(struct pam const indexpam,
    'indexpam' (now positioned to its raster).
 
    Base each tuple of the output on the tuple in the same place in the input.
-   Look up each sample of the input tuple in the lookupt image given by
+   Look up each sample of the input tuple in the lookup image given by
    'lookup' and 'lookuppam' to get the corresponding sample of the output
    image.
 
@@ -280,11 +280,11 @@ doLookupByPlane(struct pam const indexpam,
             for (plane = 0; plane < indexpam.depth; ++plane) {
                 unsigned int const index = tuplerowIndex[col][plane];
 
-                if (index > lookuppam.maxval)
+                if (index > lookuppam.maxval) {
                     pm_error("Sample value %u in the lookup image exceeds "
                              "the lookup image's maxval (%u)",
                              index, (unsigned)lookuppam.maxval);
-
+                }
                 tuplerowOut[col][plane] = lookup[0][index][0];
             }
         }

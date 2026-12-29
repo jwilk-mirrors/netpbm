@@ -852,9 +852,10 @@ typedef struct {
            not effecting any compression and not using the LZW patent.
         */
     bool noclear;
-        /* Never put a clear code in the output.  Ergo don't recompute the
-           string table from current input.  When the string table fills up,
-           continue using that table for the rest of the image.
+        /* Never put a clear code in the output other than at the very
+           beginning.  Ergo don't recompute the string table from current
+           input.  When the string table fills up, continue using that table
+           for the rest of the image.
         */
     unsigned int hsize;
         /* The number of slots in the hash table.  This variable to

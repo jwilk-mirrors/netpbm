@@ -7,12 +7,13 @@
 ** implementation does not do byte-swapping; instead, it reads all
 ** multi-byte values a byte at a time.)
 **
-** After the struct is an optional colormap.  If ras_maptype is RMT_NONE,
-** no map is present; if it's RMT_EQUAL_RGB then the map consists of
-** three unsigned-char arrays ras_maplength long, one each for r g and b.
-** I don't know what RMT_RAW means.  Black and white bitmaps are stored
-** as ras_maptype == RMT_NONE and ras_depth == 1, with the bits stored
-** eight to a byte MSB first.
+** After the struct is an optional colormap.  If ras_maptype is RMT_NONE, no
+** map is present; if it's RMT_EQUAL_RGB then the map consists of three
+** unsigned-char arrays ras_maplength long, one each for r g and b.  RMT_RAW
+** means the colormap is a single unsigned-char array ras_maplength long and
+** contains grayscale values.  I don't know what is "raw" about that.  Black
+** and white bitmaps are stored as ras_maptype == RMT_NONE and ras_depth == 1,
+** with the bits stored eight to a byte MSB first.
 **
 ** Finally comes the image data.  If ras_type is RT_OLD or RT_STANDARD,
 ** the data is just plain old uncompressed bytes, padded out to a multiple
@@ -30,6 +31,13 @@
 #define PIX_ERR         -1
 
 struct rasterfile {
+/*----------------------------------------------------------------------------
+   Information from the header of a Sun rasterfile.
+
+   Structure is valid only for images with dimensions small enough that the
+   number of pixels in the image is representable as a signed integer, with 15
+   to spare.  I.e. a user of this structure can expect that to be the case.
+-----------------------------------------------------------------------------*/
     long ras_magic;
 #define RAS_MAGIC       0x59a66a95
     long ras_width;
@@ -83,7 +91,8 @@ struct pixrect {
 };
 
 struct mpr_data {
-    int md_linebytes;
+    unsigned int md_linebytes;
+    unsigned int md_imageSz;
     unsigned char* md_image;    /* note, byte not short -- avoid pr_flip() */
     struct pr_pos md_offset;
     short md_primary;
@@ -93,10 +102,12 @@ struct mpr_data {
 typedef struct {
     int type;
     int length;
-    unsigned char* map[3];
+    unsigned char * map[3];
+        /* One map each for red, green, and blue.  See enum ColormapIdx */
 } colormap_t;
 
-/* And the routine definitions. */
+enum ColormapIdx {CMX_RED = 0, CMX_GRN = 1, CMX_BLU = 2};
+    /* Indices int colormap_t.map[] */
 
 struct pixrect *
 mem_create(int const w,
@@ -123,8 +134,8 @@ pr_load_colormap(FILE *              const in,
                  colormap_t *        const colormap);
 
 struct pixrect *
-pr_load_image(FILE *              const in,
-              struct rasterfile * const hP,
-              colormap_t *        const colormap);
+pr_load_image(FILE *                    const in,
+              const struct rasterfile * const hP,
+              colormap_t *              const colormap);
 
 #endif

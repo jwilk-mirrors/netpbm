@@ -2,6 +2,18 @@
 # This script tests: pamtojpeg2k jpeg2ktopam
 # Also requires:
 
-# Should produce 1926073387 101484
+echo Test 1. Should produce 1926073387 101484
 
 pamtojpeg2k testimg.ppm | jpeg2ktopam | cksum
+
+
+echo Test 2. Should produce 281226646 481
+
+pamtojpeg2k maze.pbm | jpeg2ktopam | cksum
+
+echo Test Invalid
+
+. ./test-invalid.inc
+
+invCmd "pamtojpeg2k /dev/null"
+invCmd "jpeg2ktopam /dev/null"

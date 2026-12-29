@@ -327,6 +327,7 @@ allocateRaster(struct Raster * const rasterP,
         pm_error("INTERNAL ERROR: impossible bitsPerPixel value in "
                  "unpackbits(): %u", bitsPerPixel);
     }
+
     if (rasterP->rowSize > 0 &&
         UINT_MAX / rasterP->rowSize < rasterP->rowCount) {
         pm_error("Arithmetic overflow computing size of %u x %u pixel "
@@ -1765,11 +1766,13 @@ doBlit(struct Rect       const srcRect,
 /*----------------------------------------------------------------------------
    Transfer some pixels from 'srcplane' to 'canvasPlanes'.
 
-   'srcplane' contains the rectangle 'srcBounds' of the image.
-   'canvasPlanes' contains the rectangle 'dstRect' of the image.
+   'srcplane' is the contents of the rectangle 'srcBounds' of the image.
+   'canvasPlanes' is the contents of the rectangle 'dstBounds' of the image.
 
    Take the rectangle 'srcRect' of the source image and copy it to the
    rectangle 'dstRec' of the destination image.
+
+   'srcRect' is within 'srcBounds'.  'dstRect' is within 'dstBounds'.
 
    Each plane of 'canvasPlanes' is one word per pixel and contains actual
    colors, never a palette index.  It is an array in row-major order
@@ -1796,8 +1799,8 @@ doBlit(struct Rect       const srcRect,
         unsigned int const srcRowNumber = srcRect.top - srcBounds.top;
         unsigned int const srcRowOffset =
             (srcRect.left - srcBounds.left) * pkpixsize;
-        assert(srcRowNumber < srcplane.rowCount);
-        assert(srcRowOffset < srcplane.rowSize);
+        assert(srcRowNumber < srcplane.rowCount || srcplane.rowCount == 0);
+        assert(srcRowOffset < srcplane.rowSize  || srcplane.rowSize  == 0);
         src = srcplane.bytes + srcRowNumber * srcplane.rowSize + srcRowOffset;
     }
 
@@ -2183,39 +2186,39 @@ OpColor(FILE *          const ifP,
 
 static void
 readPixmap(FILE *          const ifP,
-           struct PixMap * const p) {
+           struct PixMap * const pixmapP) {
 
     stage = "getting pixMap header";
 
-    readRect(ifP, &p->Bounds);
-    p->version    = readWord(ifP);
-    p->packType   = readWord(ifP);
-    p->packSize   = readLong(ifP);
-    p->hRes       = readLong(ifP);
-    p->vRes       = readLong(ifP);
-    p->pixelType  = readWord(ifP);
-    p->pixelSize  = readWord(ifP);
-    p->cmpCount   = readWord(ifP);
-    p->cmpSize    = readWord(ifP);
-    p->planeBytes = readLong(ifP);
-    p->pmTable    = readLong(ifP);
-    p->pmReserved = readLong(ifP);
+    readRect(ifP, &pixmapP->Bounds);
+    pixmapP->version    = readWord(ifP);
+    pixmapP->packType   = readWord(ifP);
+    pixmapP->packSize   = readLong(ifP);
+    pixmapP->hRes       = readLong(ifP);
+    pixmapP->vRes       = readLong(ifP);
+    pixmapP->pixelType  = readWord(ifP);
+    pixmapP->pixelSize  = readWord(ifP);
+    pixmapP->cmpCount   = readWord(ifP);
+    pixmapP->cmpSize    = readWord(ifP);
+    pixmapP->planeBytes = readLong(ifP);
+    pixmapP->pmTable    = readLong(ifP);
+    pixmapP->pmReserved = readLong(ifP);
 
     if (verbose) {
-        pm_message("pixelType: %d", p->pixelType);
-        pm_message("pixelSize: %d", p->pixelSize);
-        pm_message("cmpCount:  %d", p->cmpCount);
-        pm_message("cmpSize:   %d", p->cmpSize);
+        pm_message("pixelType: %d", pixmapP->pixelType);
+        pm_message("pixelSize: %d", pixmapP->pixelSize);
+        pm_message("cmpCount:  %d", pixmapP->cmpCount);
+        pm_message("cmpSize:   %d", pixmapP->cmpSize);
         if (verbose)
-            dumpRect("Bounds:", p->Bounds);
+            dumpRect("Bounds:", pixmapP->Bounds);
     }
 
-    if (p->pixelType != 0)
+    if (pixmapP->pixelType != 0)
         pm_error("sorry, I do only chunky format.  "
-                 "This image has pixel type %hu", p->pixelType);
-    if (p->cmpCount != 1)
+                 "This image has pixel type %hu", pixmapP->pixelType);
+    if (pixmapP->cmpCount != 1)
         pm_error("sorry, cmpCount != 1");
-    if (p->pixelSize != p->cmpSize)
+    if (pixmapP->pixelSize != pixmapP->cmpSize)
         pm_error("oops, pixelSize != cmpSize");
 }
 
@@ -2226,8 +2229,9 @@ readColorTable(FILE * const ifP) {
 
     Longword ctSeed;
     Word     ctFlags;
-    Word     ctSize;
+    Word     ctSize;  /* Size of color table minus 1 */
     bool     ctInIndexOrder;
+    unsigned int colorTableSz;  /* Size of color table */
     unsigned int i;
     struct RGBColor * colorTable;
 
@@ -2243,11 +2247,17 @@ readColorTable(FILE * const ifP) {
     stage = "getting color table info";
 
     ctSeed  = readLong(ifP);
+
     ctFlags = readWord(ifP);
+
     ctSize  = readWord(ifP);
-    if (ctSize > 255)
+
+    colorTableSz = ctSize + 1;
+
+    if (colorTableSz > 256) {
         pm_error("Input file header says %u entries in color table, "
-                 "but 256 is the maximum possible.", ctSize + 1);
+                 "but 256 is the maximum possible.", colorTableSz);
+    }
 
     ctInIndexOrder = !!(ctFlags & 0x80);
 
@@ -2276,7 +2286,7 @@ readColorTable(FILE * const ifP) {
         colorTable[i].blu = 0;
     }
 
-    for (i = 0; i <= ctSize; ++i) {
+    for (i = 0; i < colorTableSz; ++i) {
         Word const indexVal = readWord(ifP);
             /* The index value given in the color table in the file.  It
                is either an actual color index or meaningless, depending
@@ -2407,7 +2417,7 @@ unpackBuf(unsigned char *  const packed,
           unsigned char ** const expandedP,
           unsigned int *   const expandedLenP) {
 /*----------------------------------------------------------------------------
-   Expand the bit string 'packed', which is 'packedLen' bytes long
+   Expand the bit string 'packed', which is 'packedLen' bytes long,
    into an array of bytes, with one byte per pixel.  Each 'bitsPerPixel'
    of 'packed' is a pixel.
 
@@ -2456,15 +2466,48 @@ unpackBuf(unsigned char *  const packed,
 }
 
 
+static void
+validateUncompressedRowByteCt(unsigned int const rowByteCt,
+                              unsigned int const bitsPerPixel,
+                              unsigned int const width) {
+/*----------------------------------------------------------------------------
+   Validate that the number of file bytes for a raster row 'rowByteCt' is
+   consistent with a row of width 'width' pixels, assuming 'bitsPerPixel' bits
+   per pixel and no compression.
+
+   We consider it consistent if it includes padding to a multiple of 16
+   pixels, because we've seen clues that the format allows that.  So e.g.  if
+   'width' is 8 and bitsPerPixel is 4, we consider 'rowByteCt' of 4 to 8 to be
+   valid.  4 is 8 pixels times 4 bits per pixel divided by 8 bits per byte,
+   while 8 is the same but for 16 pixels (next multiple of 16 pixels).
+-----------------------------------------------------------------------------*/
+    unsigned int const bitsPerByte = 8;
+    unsigned int const paddedWidth = ROUNDUP(width, 16);
+
+    if (rowByteCt < ROUNDDIVUP(width * bitsPerPixel, bitsPerByte) ||
+        rowByteCt > ROUNDDIVUP(paddedWidth * bitsPerPixel, bitsPerByte)) {
+
+        pm_error("Input file specifies %u bytes per row, uncompressed, "
+                 "but that is not consistent with %u pixels per row "
+                 "and %u bits per pixel", rowByteCt, width, bitsPerPixel);
+    }
+}
+
+
 
 static void
 unpackUncompressedBits(FILE *          const ifP,
                        struct Raster   const raster,
-                       unsigned int    const rowBytes,
+                       unsigned int    const rowByteCt,
                        unsigned int    const bitsPerPixel) {
 /*----------------------------------------------------------------------------
    Read the raster from the file into 'raster'.  The data in the file is not
    compressed (but may still be packed multiple pixels per byte).
+
+   Each row is represented by 'rowByteCt' bytes in the file, and those bytes
+   contain pixels packed at 'bitsPerPixel' bits per pixel.
+
+   'rowByteCt' must not be greater than 256.
 
    In PICT terminology, it appears that compression is called
    "packing" and I don't know what packing is called.  But we don't
@@ -2477,7 +2520,7 @@ unpackUncompressedBits(FILE *          const ifP,
     if (verbose)
         pm_message("Bits are not packed");
 
-    MALLOCARRAY(linebuf, rowBytes + 100);
+    MALLOCARRAY(linebuf, rowByteCt + 100);
     if (linebuf == NULL)
         pm_error("can't allocate memory for line buffer");
 
@@ -2487,17 +2530,17 @@ unpackUncompressedBits(FILE *          const ifP,
         unsigned char * rasterRow;
         unsigned int i;
 
-        rasterRow = raster.bytes + rowOfRect * raster.rowSize;
+        rasterRow = &raster.bytes[rowOfRect * raster.rowSize];
 
-        readBytes(ifP, rowBytes, linebuf);
+        assert(rowByteCt <= 256);
+        assert(bitsPerPixel > 0);
 
-        unpackBuf(linebuf, rowBytes, bitsPerPixel,
+        readBytes(ifP, rowByteCt, linebuf);
+
+        unpackBuf(linebuf, rowByteCt, bitsPerPixel,
                   &bytePixels, &expandedByteCount);
 
-        if (expandedByteCount > raster.rowSize)
-            pm_error("Invalid PICT input: unpacked row is %u bytes, "
-                     "but the raster row is only %u bytes",
-                     expandedByteCount, raster.rowSize);
+        assert(expandedByteCount <= raster.rowSize);
 
         for (i = 0; i < expandedByteCount; ++i)
             rasterRow[i] = bytePixels[i];
@@ -2793,10 +2836,10 @@ interpretCompressedLine(unsigned char * const linebuf,
 
 
 static void
-unpackCompressedBits(FILE *          const ifP,
-                     struct Raster   const raster,
-                     unsigned int    const rowBytes,
-                     unsigned int    const bitsPerPixel) {
+unpackCompressedBits(FILE *        const ifP,
+                     struct Raster const raster,
+                     unsigned int  const rowByteCt,
+                     unsigned int  const bitsPerPixel) {
 /*----------------------------------------------------------------------------
    Set the raster bytes of 'raster' with bytes read from *ifP.
 
@@ -2808,19 +2851,19 @@ unpackCompressedBits(FILE *          const ifP,
    use that confusing terminology in this program, except when talking
    to the user.
 -----------------------------------------------------------------------------*/
-    unsigned int const llsize = rowBytes > 200 ? 2 : 1;
+    unsigned int const llsize = rowByteCt > 200 ? 2 : 1;
         /* Width in bytes of the field at the beginning of a line that tells
            how long (in bytes) the line is.  See notes above about this
            computation.
         */
-    unsigned int row;
+    unsigned int    row;
     unsigned char * linebuf;
-    unsigned int linebufSize;
+    unsigned int    linebufSize;
 
     if (verbose)
         pm_message("Bits are packed");
 
-    linebufSize = rowBytes;
+    linebufSize = rowByteCt;
     MALLOCARRAY(linebuf, linebufSize);
     if (linebuf == NULL)
         pm_error("can't allocate memory for line buffer");
@@ -2854,36 +2897,29 @@ unpackCompressedBits(FILE *          const ifP,
 
 
 static void
-unpackbits(FILE *           const ifP,
-           struct Rect *    const boundsP,
-           Word             const rowBytesArg,
-           unsigned int     const bitsPerPixel,
-           struct Raster *  const rasterP) {
+unpackbits(FILE *          const ifP,
+           struct Rect *   const boundsP,
+           Word            const rowByteCtArg,
+           unsigned int    const bitsPerPixel,
+           struct Raster * const rasterP) {
 
     unsigned int const rectHeight = boundsP->bottom - boundsP->top;
     unsigned int const rectWidth  = boundsP->right  - boundsP->left;
 
     struct Raster raster;
-    unsigned int rowBytes;
+    unsigned int rowByteCt;
 
     stage = "unpacking packbits";
 
-    if (verbose)
-        pm_message("rowBytes = %u, bitsPerPixel = %u",
-                   rowBytesArg, bitsPerPixel);
-
     allocateRaster(&raster, rectWidth, rectHeight, bitsPerPixel);
 
-    rowBytes = rowBytesArg ? rowBytesArg : raster.rowSize;
+    rowByteCt = rowByteCtArg ? rowByteCtArg : raster.rowSize;
 
-    if (verbose)
-        pm_message("raster.rowSize: %u bytes; file row = %u bytes",
-                   raster.rowSize, rowBytes);
-
-    if (rowBytes < 8)
-        unpackUncompressedBits(ifP, raster, rowBytes, bitsPerPixel);
-    else
-        unpackCompressedBits(ifP, raster, rowBytes, bitsPerPixel);
+    if (rowByteCt < 8) {
+        validateUncompressedRowByteCt(rowByteCt, bitsPerPixel, rectWidth);
+        unpackUncompressedBits(ifP, raster, rowByteCt, bitsPerPixel);
+    } else
+        unpackCompressedBits(ifP, raster, rowByteCt, bitsPerPixel);
 
     *rasterP = raster;
 }
@@ -2891,26 +2927,29 @@ unpackbits(FILE *           const ifP,
 
 
 static void
-interpretRowBytesWord(Word           const rowBytesWord,
-                      bool *         const pixMapP,
-                      unsigned int * const rowBytesP) {
+interpretRowByteCtWord(Word           const rowByteCtWord,
+                       bool *         const pixMapP,
+                       unsigned int * const rowByteCtP) {
 
-    *pixMapP   = !!(rowBytesWord & 0x8000);
-    *rowBytesP = rowBytesWord & 0x7fff;
+    *pixMapP   = !!(rowByteCtWord & 0x8000);
+    *rowByteCtP = rowByteCtWord & 0x7fff;
 
-    if (verbose)
+    if (verbose) {
         pm_message("PCT says %s, %u bytes per row",
-                   *pixMapP ? "pixmap" : "bitmap", *rowBytesP);
+                   *pixMapP ? "pixmap" : "bitmap", *rowByteCtP);
+    }
 }
 
 
 
-/* this just skips over a version 2 pattern.  Probably will return
- * a pattern in the fabled complete version.
- */
 static void
 readPattern(FILE * const ifP) {
+/*----------------------------------------------------------------------------
+   If it's a version 2 pattern skip over it.
 
+   Design note: We will probably return a pattern for version 2 in the
+   fabled complete version.
+-----------------------------------------------------------------------------*/
     Word PatType;
 
     stage = "Reading a pattern";
@@ -2923,19 +2962,19 @@ readPattern(FILE * const ifP) {
         skip(ifP, 5); /* RGB for pattern */
         break;
     case 1: {
-        Word rowBytesWord;
+        Word rowByteCtWord;
         bool pixMap;
-        unsigned int rowBytes;
+        unsigned int rowByteCt;
         struct PixMap p;
         struct Raster raster;
         struct RGBColor * ct;
 
         skip(ifP, 8); /* old pattern data */
-        rowBytesWord = readWord(ifP);
-        interpretRowBytesWord(rowBytesWord, &pixMap, &rowBytes);
+        rowByteCtWord = readWord(ifP);
+        interpretRowByteCtWord(rowByteCtWord, &pixMap, &rowByteCt);
         readPixmap(ifP, &p);
         ct = readColorTable(ifP);
-        unpackbits(ifP, &p.Bounds, rowBytes, p.pixelSize, &raster);
+        unpackbits(ifP, &p.Bounds, rowByteCt, p.pixelSize, &raster);
         freeRaster(raster);
         free(ct);
     } break;
@@ -4090,16 +4129,14 @@ DHDVText(FILE *          const ifP,
 
 
 
-/*
- * This could use readPixmap, but I'm too lazy to hack readPixmap.
- */
-
 static void
 directBits(FILE *          const ifP,
            struct Canvas * const canvasP,
            BlitList *      const blitListP,
            unsigned int    const pictVersion,
            bool            const skipRegion) {
+
+    /* This could use readPixmap, but I'm too lazy to hack readPixmap. */
 
     struct PixMap   p;
     struct Rect     srcRect;
@@ -4183,7 +4220,7 @@ doPixmap(FILE *          const ifP,
          struct Canvas * const canvasP,
          BlitList *      const blitListP,
          int             const version,
-         Word            const rowBytes,
+         Word            const rowByteCt,
          int             const is_region) {
 /*----------------------------------------------------------------------------
    Do a paletted image.
@@ -4224,7 +4261,7 @@ doPixmap(FILE *          const ifP,
 
     stage = "unpacking rectangle";
 
-    unpackbits(ifP, &p.Bounds, rowBytes, p.pixelSize, &raster);
+    unpackbits(ifP, &p.Bounds, rowByteCt, p.pixelSize, &raster);
 
     blit(srcRect, p.Bounds, raster, canvasP, blitListP, 8,
          dstRect, picFrame, rowlen, colorTable, mode);
@@ -4240,8 +4277,8 @@ doBitmap(FILE *          const ifP,
          struct Canvas * const canvasP,
          BlitList *      const blitListP,
          int             const version,
-         int             const rowBytes,
-         int             const is_region) {
+         int             const rowByteCt,
+         int             const isRegion) {
 /*----------------------------------------------------------------------------
    Do a bitmap.  That's one bit per pixel, 0 is white, 1 is black.
 
@@ -4265,12 +4302,12 @@ doBitmap(FILE *          const ifP,
     if (verbose)
         pm_message("transfer mode = %s", constName(transfer_name, mode));
 
-    if (is_region)
+    if (isRegion)
         skipPolyOrRegion(ifP, canvasP, blitListP, version);
 
     stage = "unpacking rectangle";
 
-    unpackbits(ifP, &Bounds, rowBytes, 1, &raster);
+    unpackbits(ifP, &Bounds, rowByteCt, 1, &raster);
 
     blit(srcRect, Bounds, raster, canvasP, blitListP, 8,
          dstRect, picFrame, rowlen, color_table, mode);
@@ -4288,19 +4325,19 @@ BitsRect(FILE *          const ifP,
          BlitList *      const blitListP,
          int             const version) {
 
-    Word rowBytesWord;
+    Word rowByteCtWord;
     bool pixMap;
-    unsigned int rowBytes;
+    unsigned int rowByteCt;
 
-    stage = "Reading rowBytes word for bitsrect";
-    rowBytesWord = readWord(ifP);
+    stage = "Reading row byte count+pix/bitmap word for bitsrect";
+    rowByteCtWord = readWord(ifP);
 
-    interpretRowBytesWord(rowBytesWord, &pixMap, &rowBytes);
+    interpretRowByteCtWord(rowByteCtWord, &pixMap, &rowByteCt);
 
     if (pixMap)
-        doPixmap(ifP, canvasP, blitListP, version, rowBytes, 0);
+        doPixmap(ifP, canvasP, blitListP, version, rowByteCt, 0);
     else
-        doBitmap(ifP, canvasP, blitListP, version, rowBytes, 0);
+        doBitmap(ifP, canvasP, blitListP, version, rowByteCt, 0);
 }
 
 
@@ -4313,19 +4350,19 @@ BitsRegion(FILE *          const ifP,
            BlitList *      const blitListP,
            int             const version) {
 
-    Word rowBytesWord;
+    Word rowByteCtWord;
     bool pixMap;
-    unsigned int rowBytes;
+    unsigned int rowByteCt;
 
-    stage = "Reading rowBytes for bitsregion";
-    rowBytesWord = readWord(ifP);
+    stage = "Reading row byte count for bitsregion";
+    rowByteCtWord = readWord(ifP);
 
-    interpretRowBytesWord(rowBytesWord, &pixMap, &rowBytes);
+    interpretRowByteCtWord(rowByteCtWord, &pixMap, &rowByteCt);
 
     if (pixMap)
-        doPixmap(ifP, canvasP, blitListP, version, rowBytes, 1);
+        doPixmap(ifP, canvasP, blitListP, version, rowByteCt, 1);
     else
-        doBitmap(ifP, canvasP, blitListP, version, rowBytes, 1);
+        doBitmap(ifP, canvasP, blitListP, version, rowByteCt, 1);
 }
 
 

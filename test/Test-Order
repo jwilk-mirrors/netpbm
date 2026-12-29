@@ -69,12 +69,13 @@ pnmcolormap2.test
 
 pamtopam.test
 pamtopnm.test
+pnmtopnm.test
+pnmtopnm-plain.test
 pbmtopgm.test
 pgmtopgm.test
 ppmtoppm.test
 pgmtoppm.test
 ppmtopgm.test
-pnmtopnm-plain.test
 
 # Editor tests
 
@@ -154,6 +155,7 @@ pnmcrop3.test
 pnmcrop-blank.test
 
 ppmmix.test
+pammixmulti.test
 pammixmulti-identity.test
 
 pamaddnoise-parameters.test
@@ -257,6 +259,7 @@ hdiff-roundtrip.test
 ilbm-roundtrip.test
 jbig-roundtrip.test
 jpeg2k-roundtrip.test
+jpegxl-roundtrip.test
 leaf-roundtrip.test
 macp-roundtrip.test
 mda-roundtrip.test

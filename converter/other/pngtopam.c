@@ -750,12 +750,12 @@ isTransparentColor(pngcolor        const color,
                    struct pngx *   const pngxP,
                    GammaCorrection const gamma) {
 /*----------------------------------------------------------------------------
-   Return TRUE iff pixels of color 'color' are supposed to be transparent
+   Return trie iff pixels of color 'color' are supposed to be transparent
    everywhere they occur.  Assume it's an RGB image.
 
-   'gamma' indicats what gamma correction has been applied to 'color' (we need
-   to know that because *pngxP identifies the color that is supposed to be
-   transparent in _not_ gamma-corrected form!).
+   'gamma' indicates what gamma correction has been applied to 'color' (we
+   need to know that because *pngxP identifies the color that is supposed to
+   be transparent in _not_ gamma-corrected form!).
 -----------------------------------------------------------------------------*/
     bool retval;
 

@@ -125,6 +125,9 @@
 #include <stdlib.h>
 #include <stdarg.h>
 
+#include "netpbm/mallocvar.h"
+#include "netpbm/nstring.h"
+
 #include "jasper/jas_math.h"
 #include "jasper/jas_malloc.h"
 
@@ -162,9 +165,9 @@ countOfTokens(const char * const s,
 
 
 int
-jpc_atoaf(const char * const s,
-                  int *        const numvaluesP,
-                  double **    const valuesP) {
+jpc_atoaf(const char *  const s,
+          int *         const numvaluesP,
+          double **     const valuesP) {
 /*----------------------------------------------------------------------------
    Parse a string like "3.2,9,-5".  Return as *numvaluesP the number of
    values in the string and as *valuesP a malloced array of the values.
@@ -172,43 +175,66 @@ jpc_atoaf(const char * const s,
    But if the string is empty (*numvaluesP is zero), return *valuesP NULL.
 
    Delimiters can be comma as in the example or space, tab, or newline.
+
+   If 's' does not validly represent a list of real numbers, make return value
+   -1 with *numvaluesP and *valuesP meaningless.  Otherwise, make return value
+   0.
 -----------------------------------------------------------------------------*/
-        char const delim[] = ", \t\n";
+    char const delim[] = ", \t\n";
+    unsigned int const valueCt = countOfTokens(s, delim);
 
-        unsigned int const valueCt = countOfTokens(s, delim);
+    bool failed;
 
-        if (valueCt > 0) {
-                unsigned int i;
-                double * vs;
-                const char * cp;
-                char buf[4096];
+    if (valueCt > 0) {
+        unsigned int i;
+        double * vs;
+        const char * cp;
+        char buf[4096];
 
-                if (!(vs = jas_malloc(valueCt * sizeof(double)))) {
-                        return -1;
-                }
-
-                strncpy(buf, s, sizeof(buf));
-                buf[sizeof(buf) - 1] = '\0';
-                i = 0;
-                if ((cp = strtok(buf, delim))) {
-                        vs[i] = atof(cp);
-                        ++i;
-                        while ((cp = strtok(0, delim))) {
-                                if (cp[0] != '\0') {
-                                        vs[i] = atof(cp);
-                                        ++i;
-                                }
+        MALLOCARRAY(vs, valueCt);
+        if (!vs)
+            failed = true;
+        else {
+            strncpy(buf, s, sizeof(buf));
+            buf[sizeof(buf) - 1] = '\0';
+            i = 0;
+            if ((cp = strtok(buf, delim))) {
+                const char * error;
+                pm_string_to_double(cp, &vs[i], &error);
+                if (error) {
+                    failed = true;
+                    pm_strfree(error);
+                } else {
+                    ++i;
+                    while ((cp = strtok(0, delim)) && !failed) {
+                        if (cp[0] != '\0') {
+                            const char * error;
+                            pm_string_to_double(cp, &vs[i], &error);
+                            if (error) {
+                                failed = true;
+                                pm_strfree(error);
+                            } else
+                                ++i;
                         }
+                    }
                 }
+            }
+            if (!failed) {
                 assert(i == valueCt);
                 *numvaluesP = valueCt;
                 *valuesP    = vs;
-        } else {
-                *valuesP    = NULL;
-                *numvaluesP = 0;
+            } else
+                free(vs);
         }
-        return 0;
+    } else {
+        failed      = false;
+        *valuesP    = NULL;
+        *numvaluesP = 0;
+    }
+    return failed ? -1 : 0;
 }
+
+
 
 jas_seq_t *jpc_seq_upsample(jas_seq_t *x, int m)
 {

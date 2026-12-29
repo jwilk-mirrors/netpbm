@@ -250,7 +250,14 @@ makeTmpfileWithTemplate(const char *  const filenameTemplate,
 void
 pm_make_tmpfile_fd(int *         const fdP,
                    const char ** const filenameP) {
+/*----------------------------------------------------------------------------
+   Create and open a temporary file.
 
+   Have that file linked from a directory and return the file name based on
+   that link as *filenameP, an ASCIIZ string in newly malloced storage.
+
+   Return as *fdP the file descriptor for the open instance.
+-----------------------------------------------------------------------------*/
     const char * filenameTemplate;
     const char * tmpdir;
     const char * dirseparator;
@@ -286,7 +293,10 @@ pm_make_tmpfile_fd(int *         const fdP,
 void
 pm_make_tmpfile(FILE **       const filePP,
                 const char ** const filenameP) {
-
+/*----------------------------------------------------------------------------
+   Same as 'pm_make_tempfile_fd', except that we also open a file stream
+   for the file and return that instead of a file descriptor.
+-----------------------------------------------------------------------------*/
     int fd;
 
     pm_make_tmpfile_fd(&fd, filenameP);

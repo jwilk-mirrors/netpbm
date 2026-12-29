@@ -1,7 +1,6 @@
 #include <stdbool.h>
 #include <math.h>
 #include <stdio.h>
-#include <string.h>
 #include <stdlib.h>
 
 #include "netpbm/pam.h"
@@ -143,13 +142,14 @@ parseColor(const char * const text,
             /* There is a multiplier (possibly invalid, though). */
             const char * const mulstart = lastsc + 1;
 
-            char * endP;
+            const char * error;
             char colorbuf[50];
 
-            errno = 0;
-            mul = strtod(mulstart, &endP);
-            if (errno != 0 || endP == mulstart)
-                pm_error("Invalid sample multiplier: '%s'", mulstart);
+            pm_string_to_double(mulstart, &mul, &error);
+            if (error) {
+                pm_error("Sample multiplier '%s' is not a valid number.  %s",
+                         mulstart, error);
+            }
 
             strncpy(colorbuf, text, lastsc - text);
             colorbuf[lastsc - text] = '\0';

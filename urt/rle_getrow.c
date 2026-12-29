@@ -146,29 +146,85 @@ readComments(FILE *         const ifP,
 
 
 
+static void
+readColormap(int        const ncmap,
+             int        const cmaplen,
+             FILE *     const ifP,
+             rle_map ** const cmapP,
+             int *      const errorP) {
+
+    int const maplen = ncmap * (1 << cmaplen);
+
+    rle_map *       cmap;
+    unsigned char * maptemp;
+
+    MALLOCARRAY(cmap, maplen);
+    if (!cmap) {
+        pm_message("Unable to allocate memory for color map for %u "
+                   "channels of %u colors each", ncmap, 1 << cmaplen);
+        *errorP = RLE_NO_SPACE;
+    } else {
+        MALLOCARRAY(maptemp, 2 * maplen);
+        if (!maplen) {
+            pm_message("Unable to allocate buffer for assembly of "
+                       "color map of size %u", maplen);
+            *errorP = RLE_NO_SPACE;
+        } else {
+            unsigned int i;
+
+            *errorP = 0;
+
+            fread(maptemp, 2, maplen, ifP);
+
+            for (i = 0; i < maplen; ++i)
+                cmap[i] = vax_gshort(&maptemp[i * 2]);
+
+            free(maptemp);
+            *cmapP = cmap;
+        }
+    }
+}
+
+
+
+static void
+initializeState(struct getState * const stateP,
+                rle_hdr *         const hdrP,
+                FILE *            const ifP) {
+
+    /* Initialize state for rle_getrow */
+
+    stateP->scan_y    = hdrP->ymin;
+    stateP->vert_skip = 0;
+    stateP->is_eof    = 0;
+    stateP->is_seek   = ftell(ifP) > 0;
+
+    debug_f = 0;
+}
+
+
+
 int
 rle_get_setup(rle_hdr * const hdrP) {
 /*-----------------------------------------------------------------------------
-  Read the initialization information from an RLE file.
-  Inputs:
-    hdrP:    Contains pointer to the input file.
-  Outputs:
-    hdrP:    Initialized with information from the input file.
-  Returns
-     0  on success,
+  Read the initialization information from an RLE file.  Return it as
+  certain fields in *hdrP.
+
+  But some fields of *hdrP are also input.
+
+  Return value:
+      0 on success,
      -1 if the file is not an RLE file,
      -2 if malloc of the color map failed,
      -3 if an immediate EOF is hit (empty input file)
      -4 if an EOF is encountered reading the setup information.
-  Assumptions:
-    input file is positioned to the "magic" number in an RLE file (usually
-    first byte of the file).
-  Algorithm:
-    Read in the setup info and fill in *hdrP.
+
+   The input file must be positioned to the beginning of the RLE image.
 ---------------------------------------------------------------------------- */
+    FILE * const ifP = hdrP->rle_file;
+
     struct XtndRsetup setup;
     short magic;
-    FILE * ifP = hdrP->rle_file;
     int i;
 
     /* Clear old stuff out of the header. */
@@ -188,8 +244,14 @@ rle_get_setup(rle_hdr * const hdrP) {
 
     /* Extract information from setup */
     hdrP->ncolors = setup.h_ncolors;
-    for (i = 0; i < hdrP->ncolors; ++i)
-        RLE_SET_BIT(*hdrP, i);
+
+    /* Set the channel bitmap for the color (i.e. not alpha) channels */
+    for (i = 0; i < RLE_ALPHA; ++i) {
+        if (i < setup.h_ncolors)
+            RLE_SET_BIT(*hdrP, i);
+        else
+            RLE_CLR_BIT(*hdrP, i);
+    }
 
     if (!(setup.h_flags & H_NO_BACKGROUND) && setup.h_ncolors > 0) {
         rle_pixel * bg_color;
@@ -217,49 +279,52 @@ rle_get_setup(rle_hdr * const hdrP) {
         hdrP->background = 2;
     else
         hdrP->background = 1;
+
     if (setup.h_flags & H_ALPHA) {
         hdrP->alpha = 1;
-        RLE_SET_BIT( *hdrP, RLE_ALPHA );
-    } else
+        RLE_SET_BIT(*hdrP, RLE_ALPHA);
+    } else {
         hdrP->alpha = 0;
+        RLE_CLR_BIT(*hdrP, RLE_ALPHA);
+    }
 
     hdrP->xmin = vax_gshort(setup.hc_xpos);
     hdrP->ymin = vax_gshort(setup.hc_ypos);
     hdrP->xmax = hdrP->xmin + vax_gshort(setup.hc_xlen) - 1;
     hdrP->ymax = hdrP->ymin + vax_gshort(setup.hc_ylen) - 1;
 
-    if (hdrP->xmin < 0 || hdrP->ymin < 0 ||
-        hdrP->xmax < hdrP->xmin || hdrP->ymax < hdrP->ymin)
-        pm_error("Invalid image position/size in RLE header: "
-                 "x %d..%d, y %d..%d, reading '%s'",
-                 hdrP->xmin, hdrP->xmax, hdrP->ymin, hdrP->ymax,
-                 hdrP->file_name);
+    if (hdrP->xmin < 0)
+        pm_error("RLE header has negative minimum X value %d", hdrP->xmin);
+    if (hdrP->ymin < 0)
+        pm_error("RLE header has negative minimum Y value %d", hdrP->ymin);
+    if (hdrP->xmax < hdrP->xmin) {
+        pm_error("RLE header says left bound of frame (%d) is "
+                 "to the right of the right bound (%d)",
+                 hdrP->xmin, hdrP->xmax);
+    }
+    if (hdrP->ymax < hdrP->ymin) {
+        pm_error("RLE header says top bound of frame (%d) is "
+                 "below the bottom bound (%d)",
+                 hdrP->ymin, hdrP->ymax);
+    }
 
     hdrP->ncmap = setup.h_ncmap;
-    hdrP->cmaplen = setup.h_cmaplen;
-    if (hdrP->cmaplen > 16)
-        pm_error("Invalid color map length 2^%d in RLE header, "
-                 "reading '%s'", hdrP->cmaplen, hdrP->file_name);
+
+    if (setup.h_cmaplen < 0)
+        pm_error("color map length field in RLE header is negative");
+    else if (setup.h_cmaplen > 16)
+        pm_error("Invalid color map length 2^%d in RLE header.  "
+                 "Maximum allowed is 2^16", setup.h_cmaplen);
+    else
+        hdrP->cmaplen = setup.h_cmaplen;
 
     if (hdrP->ncmap > 0) {
-        int const maplen = hdrP->ncmap * (1 << hdrP->cmaplen);
+        int error;
 
-        unsigned int i;
-        unsigned char *maptemp;
+        readColormap(hdrP->ncmap, hdrP->cmaplen, ifP, &hdrP->cmap, &error);
 
-        MALLOCARRAY(hdrP->cmap, maplen);
-        MALLOCARRAY(maptemp, 2 * maplen);
-        if (hdrP->cmap == NULL || maptemp == NULL) {
-            pm_error("Malloc failed for color map of size %d*%d "
-                     "in rle_get_setup, reading '%s'",
-                     hdrP->ncmap, (1 << hdrP->cmaplen),
-                     hdrP->file_name );
-            return RLE_NO_SPACE;
-        }
-        fread(maptemp, 2, maplen, ifP);
-        for (i = 0; i < maplen; ++i)
-            hdrP->cmap[i] = vax_gshort(&maptemp[i * 2]);
-        free(maptemp);
+        if (error != 0)
+            return error;
     }
 
     if (setup.h_flags & H_COMMENT)
@@ -267,19 +332,76 @@ rle_get_setup(rle_hdr * const hdrP) {
     else
         hdrP->comments = NULL;
 
-    /* Initialize state for rle_getrow */
-    hdrP->priv.get.scan_y = hdrP->ymin;
-    hdrP->priv.get.vert_skip = 0;
-    hdrP->priv.get.is_eof = 0;
-    hdrP->priv.get.is_seek = ftell(ifP) > 0;
-    debug_f = 0;
-    debug_f = 1;  /* BRYAN */
+    initializeState(&hdrP->priv.get, hdrP, ifP);
 
     if (!feof(ifP))
         return RLE_SUCCESS; /* success! */
     else {
         hdrP->priv.get.is_eof = 1;
         return RLE_EOF;
+    }
+}
+
+
+
+static void
+doSkipLines(rle_hdr *    const hdrP,
+            const char * const inst,
+            FILE *       const ifP) {
+
+    if (LONGP(inst)) {
+        VAXSHORT(hdrP->priv.get.vert_skip, ifP);
+    } else
+        hdrP->priv.get.vert_skip = DATUM(inst);
+
+    if (debug_f)
+        pm_message("Skip %d Lines (to %d)",
+                   hdrP->priv.get.vert_skip,
+                   hdrP->priv.get.scan_y +
+                   hdrP->priv.get.vert_skip);
+}
+
+
+
+static void
+doSetColor(rle_hdr *    const hdrP,
+           const char * const inst,
+           int *        const channelP,
+           int *        const scanXP) {
+
+    int channel;
+
+    channel = DATUM(inst);  /* select color channel */
+    if (channel == 255)
+        channel = -1;
+
+    *scanXP = hdrP->xmin;
+
+    if (debug_f)
+        pm_message("Set color to %d (reset x to %d)", channel, *scanXP);
+
+    *channelP = channel;
+}
+
+
+
+static void
+doSkipPixels(rle_hdr *    const hdrP,
+             const char * const inst,
+             FILE *       const ifP,
+             int *        const scanXP) {
+
+    short longData;
+
+    if (LONGP(inst)) {
+        VAXSHORT(longData, ifP);
+        *scanXP += longData;
+        if (debug_f)
+            pm_message("Skip %d pixels (to %d)", longData, *scanXP);
+    } else {
+        *scanXP += DATUM(inst);
+        if (debug_f)
+            pm_message("Skip %d pixels (to %d)", DATUM(inst), *scanXP);
     }
 }
 
@@ -315,6 +437,182 @@ validateRlePixel(rle_hdr   const hdr,
 
 
 
+static void
+doByteData(rle_hdr *    const hdrP,
+           const char * const inst,
+           FILE *       const ifP,
+           int          const channel,
+           int *        const scanXP,
+           rle_pixel ** const scanline) {
+/*----------------------------------------------------------------------------
+   Read the rest of a Byte Data instruction from the RLE image and execute it.
+
+   Put the samples in scanline buffer 'scanline', for channel 'channel'.
+
+   Put the samples at the proper column locations in *scanline.  *scanXP at
+   entry is the column number corresponding to the first pixel, and we update
+   it to the column just after the last pixel.
+
+   File *ifP is positioned after the two-byte instruction header.
+
+   Note that the pixels in this command may be out of frame (e.g. if *scanXP
+   is less than hdrP->xmin or there are more pixels in the command than the
+   width of he scanline).  We discard such pixels.
+-----------------------------------------------------------------------------*/
+    int          scanX;
+    int          arg;
+    int          nc;
+        /* Instruction argument: Number of bytes of data */
+
+    scanX = *scanXP;  /* initial value */
+
+    if (LONGP(inst)) {
+        VAXSHORT(arg, ifP);
+    } else
+        arg = DATUM(inst);
+
+    nc = arg + 1;
+
+    if (RLE_BIT(*hdrP, channel)) {
+        unsigned int const endX = scanX + nc;
+
+        if (debug_f)
+            pm_message("Read pixel data %d bytes (to %d):", nc, scanX + nc);
+
+        /* Read off pixels that are out of frame to the left */
+        for (; scanX < hdrP->xmin; ++scanX)
+            getc(ifP);
+
+        if (scanX <= hdrP->xmax) {
+            /* Read and store pixels that are in frame */
+            unsigned int const inFrameCt = MIN(nc, hdrP->xmax - scanX + 1);
+
+            unsigned int i;
+
+            fread(&scanline[channel][scanX], 1, inFrameCt, ifP);
+
+            for (i = 0; i < inFrameCt; ++i)
+                validateRlePixel(*hdrP, scanline[channel][scanX + i]);
+
+            if (debug_f) {
+                unsigned int i;
+                for (i = 0; i < inFrameCt; ++i)
+                    fprintf(stderr, "%02x", scanline[channel][scanX + i]);
+                putc('\n', stderr);
+            }
+            scanX += inFrameCt;
+        }
+        /* Read off pixels that are out of frame to the right */
+        for (; scanX < endX; ++scanX)
+            getc(ifP);
+
+        /* 26.11.21: I don't know what the following is; it seems to imply
+           the instruction always contains 16-bit words, so if the number of
+           bytes specified is odd, there is a byte of padding at the end.
+
+           However, the code as I found it tested the number of bytes stored
+           in the scanline for oddness rather than the full number in the
+           instruction, which could contain out-of-frame pixels.  I suspect
+           that was a bug, as the code reused the variable 'nc' and the
+           author may have been confused.
+        */
+        if (nc & 0x1)
+            getc(ifP);   /* throw away odd byte */
+
+   } else {
+        if (debug_f)
+            pm_message("Discard pixel data %d bytes (to %d):", nc, scanX + nc);
+
+        if (hdrP->priv.get.is_seek)
+            fseek(ifP, ((nc + 1) / 2) * 2, 1);
+        else {
+            unsigned int i;
+            for (i = ((nc + 1) / 2) * 2; i > 0; --i)
+                getc(ifP);  /* discard it */
+        }
+        scanX += nc;
+    }
+    *scanXP = scanX;
+}
+
+
+
+static void
+doRunDataOp(rle_hdr *    const hdrP,
+            const char * const inst,
+            FILE *       const ifP,
+            int          const channel,
+            int *        const scanXP,
+            rle_pixel ** const scanline) {
+/*----------------------------------------------------------------------------
+   Read the rest of a Run Data instruction from the RLE image and execute it.
+
+   Put the samples in scanline buffer 'scanline', for channel 'channel'.
+
+   Put the samples at the proper column locations in *scanline.  *scanXP at
+   entry is the column number corresponding to the first pixel, and we update
+   it to the column just after the last pixel.
+
+   File *ifP is positioned after the two-byte instruction header.
+
+   Note that the pixels identified by this command may be out of frame
+   (e.g. if *scanXP is less than hdrP->xmin or there are more repetitions
+   specified than the width of he scanline).  We discard such pixels.
+-----------------------------------------------------------------------------*/
+    int const beginScanX = *scanXP;
+
+    short     word;
+        /* Instruction argument: The byte to replicate */
+    int       arg;
+    int       nc;
+        /* Instruction argument: Number of repetitions */
+
+    if (LONGP(inst)) {
+        VAXSHORT(arg, ifP);
+    } else
+        arg = DATUM(inst);
+    nc = arg + 1;
+
+    VAXSHORT(word, ifP);
+
+    if (debug_f)
+        pm_message("Run length %d (to %d), data %02x",
+                   nc, beginScanX + nc, word);
+
+    if (RLE_BIT(*hdrP, channel)) {
+        unsigned int const ncInFrame =
+            MIN(hdrP->xmax + 1, beginScanX + nc) -
+            MAX(hdrP->xmin, beginScanX);
+
+        validateRlePixel(*hdrP, word);
+
+        /* We use a loop instead of memset if doing fewer than 10 repetitions
+           because it is faster, at least on a Vax 11/785.
+        */
+        if (ncInFrame >= 10) {
+            memset(&scanline[channel][beginScanX], word, ncInFrame);
+        } else {
+            unsigned int i;
+            for (i = 0; i < ncInFrame; ++i)
+                scanline[channel][beginScanX + i] = word;
+        }
+    }
+    *scanXP = beginScanX + nc;
+}
+
+
+
+static void
+doEOF(rle_hdr * const hdrP) {
+
+    hdrP->priv.get.is_eof = 1;
+
+    if (debug_f)
+        pm_message("End of Image");
+}
+
+
+
 int
 rle_getrow(rle_hdr *    const hdrP,
            rle_pixel ** const scanline) {
@@ -345,18 +643,12 @@ rle_getrow(rle_hdr *    const hdrP,
 ---------------------------------------------------------------------------- */
     FILE * const ifP = hdrP->rle_file;
 
-    rle_pixel * scanc;
-
-    int scan_x; /* current X position */
-    int max_x;  /* End of the scanline */
+    int scanX; /* current X position */
     int channel;         /* current color channel */
-    int ns;         /* Number to skip */
     int nc;
-    short word, long_data;
     char inst[2];
 
-    scan_x = hdrP->xmin; /* initial value */
-    max_x = hdrP->xmax;  /* initial value */
+    scanX = hdrP->xmin; /* initial value */
     channel = 0; /* initial value */
     /* Clear to background if specified */
     if (hdrP->background != 1) {
@@ -392,176 +684,60 @@ rle_getrow(rle_hdr *    const hdrP,
         }
     }
 
-    /* If EOF has been encountered, return also */
-    if (hdrP->priv.get.is_eof)
-        return ++hdrP->priv.get.scan_y;
+    if (!hdrP->priv.get.is_eof) {
 
-    /* Otherwise, read and interpret instructions until a skipLines
-       instruction is encountered.
-    */
-    if (RLE_BIT(*hdrP, channel))
-        scanc = scanline[channel] + scan_x;
-    else
-        scanc = NULL;
-    for (;;) {
-        inst[0] = getc(ifP);
-        inst[1] = getc(ifP);
-        if (feof(ifP)) {
-            hdrP->priv.get.is_eof = 1;
-            break;      /* <--- one of the exits */
+        /* Read and interpret instructions until a skipLines instruction is
+           encountered.
+        */
+        for (;;) {
+            inst[0] = getc(ifP);
+            inst[1] = getc(ifP);
+            if (feof(ifP)) {
+                hdrP->priv.get.is_eof = 1;
+                break;      /* <--- one of the exits */
+            }
+
+            switch(OPCODE(inst)) {
+            case RSkipLinesOp:
+                doSkipLines(hdrP, inst, ifP);
+                break;
+
+            case RSetColorOp:
+                doSetColor(hdrP, inst, &channel, &scanX);
+                break;
+
+            case RSkipPixelsOp:
+                doSkipPixels(hdrP, inst, ifP, &scanX);
+                break;
+
+            case RByteDataOp:
+                doByteData(hdrP, inst, ifP, channel, &scanX, scanline);
+                break;
+
+            case RRunDataOp:
+                doRunDataOp(hdrP, inst, ifP, channel, &scanX, scanline);
+                break;
+
+            case REOFOp:
+                doEOF(hdrP);
+                break;
+
+            default:
+                pm_error("rle_getrow: Unrecognized opcode: %d, reading %s",
+                         inst[0], hdrP->file_name);
+            }
+            if (OPCODE(inst) == RSkipLinesOp || OPCODE(inst) == REOFOp)
+                break;          /* <--- the other loop exit */
         }
 
-        switch(OPCODE(inst)) {
-        case RSkipLinesOp:
-            if (LONGP(inst)) {
-                VAXSHORT(hdrP->priv.get.vert_skip, ifP);
-            } else
-                hdrP->priv.get.vert_skip = DATUM(inst);
-            if (debug_f)
-                pm_message("Skip %d Lines (to %d)",
-                           hdrP->priv.get.vert_skip,
-                           hdrP->priv.get.scan_y +
-                           hdrP->priv.get.vert_skip);
-
-            break;          /* need to break for() here, too */
-
-        case RSetColorOp:
-            channel = DATUM(inst);  /* select color channel */
-            if (channel == 255)
-                channel = -1;
-            scan_x = hdrP->xmin;
-            if (RLE_BIT(*hdrP, channel))
-                scanc = scanline[channel]+scan_x;
-            if (debug_f)
-                pm_message("Set color to %d (reset x to %d)",
-                           channel, scan_x );
-            break;
-
-        case RSkipPixelsOp:
-            if (LONGP(inst)) {
-                VAXSHORT(long_data, ifP);
-                scan_x += long_data;
-                scanc += long_data;
-                if (debug_f)
-                    pm_message("Skip %d pixels (to %d)", long_data, scan_x);
-            } else {
-                scan_x += DATUM(inst);
-                scanc += DATUM(inst);
-                if (debug_f)
-                    pm_message("Skip %d pixels (to %d)", DATUM(inst), scan_x);
-            }
-            break;
-
-        case RByteDataOp:
-            if (LONGP(inst)) {
-                VAXSHORT(nc, ifP);
-            } else
-                nc = DATUM(inst);
-            ++nc;
-            if (debug_f) {
-                if (RLE_BIT(*hdrP, channel))
-                    pm_message("Pixel data %d (to %d):", nc, scan_x + nc);
-                else
-                    pm_message("Pixel data %d (to %d)", nc, scan_x + nc);
-            }
-            if (RLE_BIT(*hdrP, channel)) {
-                if (scan_x < hdrP->xmin || scan_x > max_x)
-                    pm_error("rle_getrow: pixel data at x=%d is outside "
-                             "the scanline (%d..%d), reading '%s'",
-                             scan_x, hdrP->xmin, max_x, hdrP->file_name);
-                /* Don't fill past end of scanline! */
-                if (scan_x + nc > max_x) {
-                    ns = scan_x + nc - max_x - 1;
-                    nc -= ns;
-                } else
-                    ns = 0;
-                fread((char *)scanc, 1, nc, ifP);
-
-                {
-                    unsigned int i;
-                    for (i = 0; i < nc; ++i)
-                        validateRlePixel(*hdrP, *(scanc+i));
-                }
-
-                while (ns-- > 0)
-                    getc(ifP);
-                if (nc & 0x1)
-                    getc(ifP);   /* throw away odd byte */
-            } else {
-                if (hdrP->priv.get.is_seek)
-                    fseek(ifP, ((nc + 1) / 2) * 2, 1);
-                else {
-                    int ii;
-                    for (ii = ((nc + 1) / 2) * 2; ii > 0; --ii)
-                        getc(ifP);  /* discard it */
-                }
-            }
-            scanc += nc;
-            scan_x += nc;
-            if (debug_f && RLE_BIT(*hdrP, channel)) {
-                rle_pixel * cp;
-                for (cp = scanc - nc; nc > 0; --nc)
-                    fprintf(stderr, "%02x", *cp++);
-                putc('\n', stderr);
-            }
-            break;
-
-        case RRunDataOp:
-            if (LONGP(inst)) {
-                VAXSHORT(nc, ifP);
-            } else
-                nc = DATUM(inst);
-            ++nc;
-            scan_x += nc;
-
-            VAXSHORT(word, ifP);
-            if (debug_f)
-                pm_message("Run length %d (to %d), data %02x",
-                           nc, scan_x, word);
-            if (RLE_BIT(*hdrP, channel)) {
-                if (scan_x - nc < hdrP->xmin || scan_x - nc > max_x)
-                    pm_error("rle_getrow: run data at x=%d is outside "
-                             "the scanline (%d..%d), reading '%s'",
-                             scan_x - nc, hdrP->xmin, max_x,
-                             hdrP->file_name);
-                if (scan_x > max_x) {
-                    ns = scan_x - max_x - 1;
-                    nc -= ns;
-                } else
-                    ns = 0;
-                validateRlePixel(*hdrP, word);
-                if (nc >= 10) {    /* break point for 785, anyway */
-                    memset((char *)scanc, word, nc);
-                    scanc += nc;
-                } else {
-                    for (nc--; nc >= 0; --nc, ++scanc)
-                        *scanc = word;
-                }
-            }
-            break;
-
-        case REOFOp:
-            hdrP->priv.get.is_eof = 1;
-            if (debug_f)
-                pm_message("End of Image");
-            break;
-
-        default:
-            pm_error("rle_getrow: Unrecognized opcode: %d, reading %s",
-                     inst[0], hdrP->file_name);
+        /* If at end, skip the rest of a malformed image. */
+        if (hdrP->priv.get.scan_y >= hdrP->ymax) {
+            int const y = hdrP->priv.get.scan_y;
+            while (rle_getskip(hdrP) != 32768 )
+                ;
+            return y;
         }
-        if (OPCODE(inst) == RSkipLinesOp || OPCODE(inst) == REOFOp)
-            break;          /* <--- the other loop exit */
     }
-
-    /* If at end, skip the rest of a malformed image. */
-    if (hdrP->priv.get.scan_y >= hdrP->ymax) {
-        int const y = hdrP->priv.get.scan_y;
-        while (rle_getskip(hdrP) != 32768 )
-            ;
-        return y;
-    }
-
     return hdrP->priv.get.scan_y;
 }
 

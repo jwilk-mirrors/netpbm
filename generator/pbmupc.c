@@ -465,7 +465,7 @@ main(int argc, const char ** argv) {
         argn++;
         }
 
-    if ( argn + 3 < argc )
+    if ( argn + 3 != argc )
         pm_usage( usage );
     typecode = argv[argn];
     manufcode = argv[argn + 1];

@@ -93,6 +93,14 @@ VPATH=.:$(SRCDIR)
 
 include $(BUILDDIR)/config.mk
 
+ifeq ($(DEFAULT_TARGET)x,x)
+  # This happens when config.mk doesn't exist yet, so the include of it above
+  # treats it like an empty file.  You have to run 'configure' to generate
+  # config.mk before running make.
+$(error config.mk does not exist.  Run 'configure' or otherwise \
+create config.mk before running make)
+endif
+
 PROG_SUBDIRS = converter analyzer editor generator other
 PRODUCT_SUBDIRS = lib $(PROG_SUBDIRS)
 SUPPORT_SUBDIRS = urt icon buildtools test
@@ -155,6 +163,11 @@ OMIT_VERSION_H_RULE = 1
 OMIT_INTTYPES_RULE = 1
 include $(SRCDIR)/common.mk
 
+# The following rule works only sometimes, because this make file has already
+# included the existing config.mk (assuming an empty file if config.mk does
+# not exist), so the build/rebuild of config.mk will not affect this make
+# file.  The robust way to build config.mk is to run 'configure' before
+# running any 'make'.
 $(BUILDDIR)/config.mk: $(SRCDIR)/config.mk.in
 	$(SRCDIR)/configure $(SRCDIR)/config.mk.in
 
@@ -560,7 +573,7 @@ resultdir-backup: FORCE
 testdir:
 	$(MAKE) -C test
 
-check-tree: testdir resultdir-backup
+check-tree: testdir checkable-list resultdir-backup
 	cd $(RESULTDIR); \
 	  $(CHECK_VARS) \
 	  CHECK_TYPE=tree \
@@ -581,7 +594,7 @@ check-package : RGBDEF ?= $(PKGDIR)/misc/rgb.txt
 check-package : PALMMAPDIR ?= $(PKGDIR)/misc/
 check: check-package
 
-check-package: testdir resultdir-backup
+check-package: testdir  checkable-list resultdir-backup
 	cd $(RESULTDIR); \
 	  $(CHECK_VARS) \
 	  CHECK_TYPE=package \
@@ -592,7 +605,7 @@ check-package: testdir resultdir-backup
 
 # Check after install
 check-install: PALMMAPDIR ?= ""
-check-install: testdir resultdir-backup
+check-install: testdir checkable-list resultdir-backup
 	cd $(RESULTDIR); \
 	  $(CHECK_VARS) \
 	  CHECK_TYPE=install \

@@ -14,8 +14,8 @@
 #define _BSD_SOURCE 1      /* Make sure strdup() is in string.h */
 #define _XOPEN_SOURCE 500  /* Make sure strdup() is in string.h */
 
-#include <string.h>
 #include <limits.h>
+#include <string.h>
 
 #include "pm_c_util.h"
 #include "mallocvar.h"
@@ -88,7 +88,7 @@ parseCommandLine(int argc, const char ** argv,
    X.V11R4 version of xim_io.c.
 */
 
-static int
+static void
 readXimHeader(FILE *     const ifP,
               XimImage * const headerP) {
 
@@ -102,26 +102,32 @@ readXimHeader(FILE *     const ifP,
             *cp++ = 0;
     }
     /* Read header and verify image file formats */
-    if (fread((char *)&aHead, sizeof(ImageHeader), 1, ifP) != 1) {
-        pm_message("ReadXimHeader: unable to read file header" );
-        return 0;
-    }
-    /* Force broken ASCIIZ strings to at least be valid ASCIIZ */
-    aHead.author [sizeof(aHead.author)  - 1] = '\0';
-    aHead.date   [sizeof(aHead.date)    - 1] = '\0';
-    aHead.program[sizeof(aHead.program) - 1] = '\0';
+    if (fread((char *)&aHead, sizeof(ImageHeader), 1, ifP) != 1)
+        pm_error("failed to read file header");
 
-    if (atoi(aHead.header_size) != sizeof(ImageHeader)) {
-        pm_message("ReadXimHeader: header size mismatch" );
-        return(0);
-    }
-    if (atoi(aHead.file_version) != IMAGE_VERSION) {
-        pm_message("ReadXimHeader: incorrect Image_file version" );
-        return(0);
-    }
+    /* Force broken ASCIIZ strings to at least be valid ASCIIZ */
+    aHead.author          [sizeof(aHead.author          ) - 1] = '\0';
+    aHead.date            [sizeof(aHead.date            ) - 1] = '\0';
+    aHead.program         [sizeof(aHead.program         ) - 1] = '\0';
+    aHead.header_size     [sizeof(aHead.header_size     ) - 1] = '\0';
+    aHead.file_version    [sizeof(aHead.file_version    ) - 1] = '\0';
+    aHead.image_width     [sizeof(aHead.image_width     ) - 1] = '\0';
+    aHead.image_height    [sizeof(aHead.image_height    ) - 1] = '\0';
+    aHead.num_channels    [sizeof(aHead.num_channels    ) - 1] = '\0';
+    aHead.bytes_per_line  [sizeof(aHead.bytes_per_line  ) - 1] = '\0';
+    aHead.num_pictures    [sizeof(aHead.num_pictures    ) - 1] = '\0';
+    aHead.bits_per_channel[sizeof(aHead.bits_per_channel) - 1] = '\0';
+    aHead.alpha_channel   [sizeof(aHead.alpha_channel   ) - 1] = '\0';
+    aHead.num_colors      [sizeof(aHead.num_colors      ) - 1] = '\0';
+
+    if (atoi(aHead.header_size) != sizeof(ImageHeader))
+        pm_error("Invalid header size in header: '%s'", aHead.header_size);
+
+    if (atoi(aHead.file_version) != IMAGE_VERSION)
+        pm_error("Incorrect Image_file version in header");
+
     headerP->width          = atoi(aHead.image_width);
     headerP->height         = atoi(aHead.image_height);
-    headerP->ncolors        = atoi(aHead.num_colors);
     headerP->nchannels      = atoi(aHead.num_channels);
     headerP->bytes_per_line = atoi(aHead.bytes_per_line);
 #if 0
@@ -156,20 +162,26 @@ readXimHeader(FILE *     const ifP,
     if (headerP->nchannels == 3 && headerP->bits_channel == 8)
         headerP->ncolors = 0;
     else if (headerP->nchannels == 1 && headerP->bits_channel == 8) {
-        unsigned int i;
+        unsigned int const numColorsFld = atoi(aHead.num_colors);
 
-        if (headerP->ncolors > 256)
-            pm_error("colormap declares %u entries, but the header stores "
-                     "at most 256", headerP->ncolors);
-        MALLOCARRAY_NOFAIL(headerP->colors, headerP->ncolors);
+        if (numColorsFld > ARRAY_SIZE(aHead.c_map)) {
+            pm_error("Invalid Xim - header says %u colors in "
+                     "colormap, but 256 is the maximum possible",
+                     numColorsFld);
+        } else {
+            unsigned int i;
 
-        for (i=0; i < headerP->ncolors; ++i) {
-            headerP->colors[i].red = aHead.c_map[i][0];
-            headerP->colors[i].grn = aHead.c_map[i][1];
-            headerP->colors[i].blu = aHead.c_map[i][2];
+            headerP->ncolors = numColorsFld;
+
+            MALLOCARRAY_NOFAIL(headerP->colors, numColorsFld);
+
+            for (i=0; i < numColorsFld; ++i) {
+                headerP->colors[i].red = aHead.c_map[i][0];
+                headerP->colors[i].grn = aHead.c_map[i][1];
+                headerP->colors[i].blu = aHead.c_map[i][2];
+            }
         }
     }
-    return 1;
 }
 
 
@@ -332,10 +344,9 @@ readXim(FILE *     const ifP,
 
     int retval;
 
-    if (!readXimHeader(ifP, ximP)) {
-        pm_message("can't read xim header");
-        retval = 0;
-    } else if (!readXimImage(ifP, ximP)) {
+    readXimHeader(ifP, ximP);
+
+    if (!readXimImage(ifP, ximP)) {
         pm_message("can't read xim data");
         retval = 0;
     } else

@@ -32,149 +32,104 @@
 
 #include <stdio.h>
 
+#include <pm.h>
+
 #include "rle_put.h"
 #include "rle.h"
 
 
-#define FASTRUNS                /* Faster run finding */
-
 #define FALSE   0
 #define TRUE    1
 
-/* Save some typing. */
-#define PBRUN the_hdr->priv.put.brun
 
-/*****************************************************************
- * TAG( findruns )
- *
- * Find runs not a given color in the row.
- * Inputs:
- *      row:            Row of pixel values
- *      rowlen:         Number of pixels in the row.
- *      color:          Color to compare against.
- *      nrun:           Number of runs already found (in different colors).
- *      brun:           Runs found in other color channels already.
- * Outputs:
- *      brun:           Modified to reflect merging of runs in this color.
- *      Returns number of runs in brun.
- * Assumptions:
- *
- * Algorithm:
- *      Search for occurrences of pixels not of the given color outside
- *      the runs already found.  When some are found, add a new run or
- *      extend an existing one.  Adjacent runs with fewer than two
- *      pixels intervening are merged.
- */
 static int
 findruns(rle_pixel * const row,
          int         const rowlen,
          int         const color,
          int         const nrunAlready,
          short    (* const brun)[2]) {
+/*----------------------------------------------------------------------------
+  Find runs not a given color in the row.
 
-    int i = 0, lower, upper;
-    int s, j;
+  Inputs:
+       row:            Row of pixel values
+       rowlen:         Number of pixels in the row.
+       color:          Color to compare against.
+       nrun:           Number of runs already found (in different colors).
+       brun:           Runs found in other color channels already.
+  Outputs:
+       brun:           Modified to reflect merging of runs in this color.
+       Returns number of runs in brun.
+-----------------------------------------------------------------------------*/
+
+    /* Algorithm:
+
+       Search for occurrences of pixels not of the given color outside the
+       runs already found.  When some are found, add a new run or extend an
+       existing one.  Adjacent runs with fewer than two pixels intervening are
+       merged.
+    */
+    int i;
     int nrun;
 
-#ifdef DEBUG
-    fprintf( stderr, "findruns( " );
-    for ( s = 0; s < rowlen; s++ )
-        fprintf( stderr, "%2x.%s", row[s], (s % 20 == 19) ? "\n\t" : "" );
-    if ( s % 20 != 0 )
-        fprintf( stderr, "\n\t" );
-    fprintf( stderr, "%d, %d, %d, \n\t", rowlen, color, nrun );
-    for ( j = 0; j < nrun; j++ )
-        fprintf( stderr, "(%3d,%3d) %s", brun[j][0], brun[j][1],
-                 (j % 6 == 5) ? "\n\t" : "" );
-    fprintf( stderr, ")\n" );
-#endif
-
-    nrun = nrunAlready;
-
-    while ( i <= nrun )
-    {
+    for (i = 0, nrun = nrunAlready; i <= nrun; ) {
+        int lower, upper;
+        int s;
         /* Assert: 0 <= i <= rowlen
-         * brun[i] is the run following the "blank" space being
-         * searched.  If i == rowlen, search after brun[i-1].
-         */
+           brun[i] is the run following the "blank" space being
+           searched.  If i == rowlen, search after brun[i-1].
+        */
 
         /* get lower and upper bounds of search */
 
-        if ( i == 0 )
+        if (i == 0)
             lower = 0;
         else
             lower = brun[i-1][1] + 1;
 
-        if ( i == nrun )
+        if (i == nrun)
             upper = rowlen - 1;
         else
             upper = brun[i][0] - 1;
 
-#ifdef DEBUG
-        fprintf( stderr, "Searching before run %d from %d to %d\n",
-                 i, lower, upper );
-#endif
         /* Search for beginning of run != color */
 
-        for ( s = lower; s <= upper; s++ )
-            if ( row[s] != color )
-                break;
+        for (s = lower; s <= upper && row[s] == color; ++s);
 
-
-        if ( s <= upper )       /* found a new run? */
-        {
-            if ( s > lower + 1 || i == 0 ) /* disjoint from preceding run? */
-            {
-#ifdef DEBUG
-                fprintf( stderr, "Found new run starting at %d\n", s );
-#endif
+        if (s <= upper) {
+            /* found a new run */
+            if (s > lower + 1 || i == 0) {
+                int j;
+                /* disjoint from preceding run */
                 /* Shift following runs up */
-                for ( j = nrun; j > i; j-- )
-                {
+                for (j = nrun; j > i; --j) {
                     brun[j][0] = brun[j-1][0];
                     brun[j][1] = brun[j-1][1];
                 }
                 brun[i][0] = s;
-                nrun++;
-            }
-            else
-            {
-                i--;            /* just add to preceding run */
-#ifdef DEBUG
-                fprintf( stderr, "Adding to previous run\n" );
-#endif
-            }
+                ++nrun;
+            } else
+                --i;            /* just add to preceding run */
 
-            for ( ; s <= upper; s++ )
-                if ( row[s] == color )
-                    break;
+            for ( ; s <= upper && row[s] != color; ++s);
 
             brun[i][1] = s - 1;
 
-#ifdef DEBUG
-            fprintf( stderr, "Ends at %d", s - 1 );
-#endif
-            if ( s >= upper && i < nrun - 1 ) /* merge with following run */
-            {
+            if (s >= upper && i < nrun - 1) {
+                int j;
+                 /* merge with following run */
                 brun[i][1] = brun[i+1][1];
                 /* move following runs back down */
-                for ( j = i + 2; j < nrun; j++ )
-                {
+                for (j = i + 2; j < nrun; ++j) {
                     brun[j-1][0] = brun[j][0];
                     brun[j-1][1] = brun[j][1];
                 }
-                nrun--;
-#ifdef DEBUG
-                fprintf( stderr, ", add to next run" );
-#endif
+                --nrun;
             }
-#ifdef DEBUG
-            putc( '\n', stderr );
-#endif
         }
 
         /* Search in next space */
-        i++;
+        ++i;
     }
 
     return nrun;
@@ -182,454 +137,385 @@ findruns(rle_pixel * const row,
 
 
 
-/*****************************************************************
- * TAG( rle_putrow )
- * Write a scanline to the output file.
- *
- * Inputs:
- *      rows:           Pointer to vector of pointers to
- *                      rle_pixel arrays containing the pixel information.
- *                      If NULL, rowlen scanlines are skipped.
- *      rowlen:         The number of pixels in the scanline, or the
- *                      number of scanlines to skip (see above).
- * Outputs:
- *      Run length encoded information is written to the_hdr.rle_file.
- * Assumptions:
- *      I'm sure there are lots of assumptions in here.
- * Algorithm:
- *      There are two parts:
- *              1. Find all "sufficiently long" runs of background
- *                 color.  These will not be saved at all.
- *              2. For each run of non-background, for each color
- *                 channel, find runs of identical pixel values
- *                 between "data" segments (of differing pixel
- *                 values).
- *      For part 1, "sufficiently long" is 2 pixels, if the following
- *      data is less than 256 pixels long, otherwise it is 4 pixels.
- *      This is enforced by a post-process merge.
- *
- *      Part 1 can be done in two different ways, depending on whether
- *      FASTRUNS is defined or not.  With FASTRUNS defined, it finds
- *      runs of the background pixel value in each channel
- *      independently, and then merges the results.  With FASTRUNS not
- *      defined, it scans all channels in parallel.
- *
- *      Part 2 uses a state machine.  For each run of non-background
- *      data, it searches for sufficiently long sequences of a single
- *      value (in each channel independently).  Sufficiently long is 4
- *      pixels if the following data is < 256 pixels, 6 pixels
- *      otherwise.  This is because the startup cost for the run is 2
- *      bytes, and the startup cost for a data segment is 2 bytes if
- *      it is < 256 pixels long, 4 bytes otherwise.  Thus a run
- *      shorter than 4 or 6 pixels (respectively) would actually make
- *      the output longer.  An additional pixel is required if the
- *      preceding data is an odd number of pixels long (because a
- *      filler byte will be output at the end of it.)
- */
+static void
+putRowOneColor(rle_hdr *   const hdrP,
+               short (*    const pbrun)[2],
+               rle_pixel * const row,
+               int         const rowlen,
+               int         const nrun,
+               short *     const rstartP,
+               short *     const runvalP) {
+/*----------------------------------------------------------------------------
+   Write a scanline of one primary color to the output file.
 
-void
-rle_putrow(rows, rowlen, the_hdr)
-rle_pixel *rows[];
-int rowlen;
-rle_hdr * the_hdr;
-{
-    int i, j;
-    int nrun;
-    rle_pixel *row;
-    int mask;
-    char bits[256];
-    short   state,              /* State of run-finding state machine. */
-            dstart,             /* Starting point for current data segment. */
-            dend,               /* Ending point of current data segment. */
-            rstart = 0,         /* Starting point of current run. */
-            runval = 0;         /* Data value for current run. */
+   row[] is the scanline plane to write; it is 'rowlen' bytes long.
 
-    if (rows == NULL)
-    {
-        the_hdr->priv.put.nblank += rowlen;
-        return;
-    }
-    /*
-     * If not done already, allocate space to remember runs of
-     * non-background color.  A run of bg color must be at least 2
-     * bytes long to count, so there can be at most rowlen/3 of them.
-     */
-    if ( PBRUN == NULL )
-    {
-        PBRUN = (short (*)[2])malloc(
-            (unsigned)((rowlen/3 + 1) * 2 * sizeof(short)) );
-        if ( PBRUN == NULL )
-        {
-            fprintf( stderr, "%s: Malloc failed in rle_putrow, writing %s\n",
-                     the_hdr->cmd, the_hdr->file_name );
-            exit(1);
-        }
-    }
-    /* Unpack bitmask in the_hdr struct */
-    for ( i=0; i < the_hdr->ncolors; i++ )
-        bits[i] = RLE_BIT( *the_hdr, i );
-    bits[255] = RLE_BIT( *the_hdr, -1 );
+   'pbrun' is a list of possible runs in the scanline, based on runs in other
+   color planes of the scanline.  There are 'nrun' runs in pbrun[].  For the
+   jth run, pbrun[j][0] is the index in row[] of the first byte of the
+   possible run, and pubrun[j][1] is the index of the last byte.
+-----------------------------------------------------------------------------*/
+    short rstart;
+    short runval;
+    int j;
 
-    /*
-     * If saving only non-background pixels, find runs of them.  Note
-     * that the alpha channel is considered to be background iff it is
-     * zero.
-     */
-#ifdef  FASTRUNS
-    if ( the_hdr->background )
-    {
-        /*
-         * Find runs in each color individually, merging them as we go.
-         */
-        nrun = 0;               /* start out with no runs */
-        /* Alpha channel first */
-        if ( the_hdr->alpha )
-            nrun = findruns( rows[-1], rowlen, 0, nrun, PBRUN );
-        /* Now the color channels */
-        for ( i = 0; i < the_hdr->ncolors; i++ )
-            if ( bits[i] )
-                nrun = findruns( rows[i], rowlen, the_hdr->bg_color[i],
-                                 nrun, PBRUN );
-    }
-    else
-    {
-        PBRUN[0][0] = 0;
-        PBRUN[0][1] = rowlen-1;
-        nrun = 1;
-    }
-#else                           /* FASTRUNS */
-    if (the_hdr->background)    /* find non-background runs */
-    {
-        j = 0;
-        for (i=0; i<rowlen; i++)
-            if (!same_color( i, rows, the_hdr->bg_color,
-                             the_hdr->ncolors, bits ) ||
-                (the_hdr->alpha && rows[-1][i] != 0))
-            {
-                if (j > 0 && i - PBRUN[j-1][1] <= 2)
-                    j--;
-                else
-                    PBRUN[j][0] = i; /* start of run */
-                for ( i++;
-                      i < rowlen &&
-                        ( !same_color( i, rows, the_hdr->bg_color,
-                                         the_hdr->ncolors, bits ) ||
-                          (the_hdr->alpha && rows[-1][i] != 0) );
-                      i++)
-                    ;                   /* find the end of this run */
-                PBRUN[j][1] = i-1;    /* last in run */
-                j++;
-            }
-        nrun = j;
-    }
-    else
-    {
-        PBRUN[0][0] = 0;
-        PBRUN[0][1] = rowlen-1;
-        nrun = 1;
-    }
-#endif                          /* FASTRUNS */
-    /* One final pass merges runs with fewer than 4 intervening pixels
-     * if the second run is longer than 255 pixels.  This is because
-     * the startup cost for such a run is 4 bytes.
-     */
-    if ( nrun > 1 )
-    {
-        for ( i = nrun - 1; i > 0; i-- )
-        {
-            if ( PBRUN[i][1] - PBRUN[i][0] > 255 &&
-                 PBRUN[i-1][1] + 4 > PBRUN[i][0] )
-            {
-                PBRUN[i-1][1] = PBRUN[i][1];
-                for ( j = i; j < nrun - 1; j++ )
-                {
-                    PBRUN[j][0] = PBRUN[j+1][0];
-                    PBRUN[j][1] = PBRUN[j+1][1];
+    rstart = *rstartP;
+    runval = *runvalP;
+
+    if (hdrP->priv.put.brun[0][0] > 0)
+        SkipPixels(pbrun[0][0], FALSE, FALSE);
+
+    for (j = 0; j < nrun; ++j) {
+        short const dstart0 = pbrun[j][0];
+            /* Index of first byte in current data segment. */
+        short const dend = pbrun[j][1];
+            /* Index of last byte in current data segment. */
+
+        short state;     /* State of run-finding state machine. */
+        short dstart;
+        int i;
+
+        for (dstart = dstart0, i = dstart, state = DATA;
+             i <= dend;
+             ++i) {
+
+            switch(state) {
+            case DATA:
+                if (i > dstart && runval == row[i]) {
+                    /* 2 in a row may be a run. */
+                    /* If odd data length, start with RUN1 */
+                    if (((i - dstart) % 2) == 0)
+                        state = RUN1;
+                    else
+                        state = RUN2;
+                } else {
+                    runval = row[i];    /* maybe a run starts here? */
+                    rstart = i;
                 }
-                nrun--;
+                break;
+
+            case RUN4:
+                if (row[i] == runval) {
+                    /* If the following data might be longer
+                       than 255 pixels then look for 8 in a
+                       row, otherwise, 6 in a row is
+                       sufficient.  Fake this by skipping to
+                       state RUN5.
+                    */
+                    if (dend - i > 255)
+                        state  = RUN5;  /* Need some more. */
+                    else
+                        state = RUN7;   /* Next one makes a run. */
+                } else {
+                    state = DATA;       /* Nope, back to data */
+                    runval = row[i];    /* but maybe a new run here? */
+                    rstart = i;
+                }
+                break;
+
+            case RUN1:
+            case RUN2:
+            case RUN3:
+            case RUN5:
+            case RUN6:
+                if (row[i] == runval) {
+                    ++state;
+                } else {
+                    state = DATA;       /* Nope, back to data */
+                    runval = row[i];    /* but maybe a new run here? */
+                    rstart = i;
+                }
+                break;
+
+            case RUN7:
+                if (row[i] == runval) {
+                    /* enough in a row for a run */
+                    state = INRUN;
+                    putdata(row + dstart, rstart - dstart);
+                    /* advance to last identical character */
+                    for (; i + 1 <= dend && row[i + 1] == runval; ++i);
+                } else {
+                    state = DATA;               /* not a run, */
+                    runval = row[i];    /* but maybe this starts one */
+                    rstart = i;
+                }
+                break;
+
+            case INRUN:
+                if (row[i] != runval) {
+                    /* run out */
+                    state = DATA;
+                    putrun(runval, i - rstart, FALSE);
+                    runval = row[i];    /* who knows, might be more */
+                    rstart = i;
+                    dstart = i; /* starting a new 'data' run */
+                }
+                break;
             }
+        }
+        if (state == INRUN)
+            putrun(runval, i - rstart, TRUE);   /* last bit */
+        else
+            putdata(row + dstart, i - dstart);
+
+        if (j < nrun - 1)
+            SkipPixels(pbrun[j+1][0] - dend - 1, FALSE, state == INRUN);
+        else {
+            if (rowlen - dend > 0)
+                SkipPixels(rowlen - dend - 1, TRUE, state == INRUN);
         }
     }
-
-    if (nrun > 0)
-    {
-        if (the_hdr->priv.put.nblank > 0)
-        {
-            SkipBlankLines(the_hdr->priv.put.nblank);
-            the_hdr->priv.put.nblank = 0;
-        }
-        for ( mask = (the_hdr->alpha ? -1 : 0);
-              mask < (int)the_hdr->ncolors;
-              mask++)                   /* do all colors */
-        {
-            if ( ! bits[mask & 0xff] )
-            {
-                continue;
-            }
-            row = rows[mask];
-            SetColor(mask);
-            if (PBRUN[0][0] > 0)
-            {
-                SkipPixels(PBRUN[0][0], FALSE, FALSE);
-            }
-            for (j=0; j<nrun; j++)
-            {
-                state = DATA;
-                dstart = PBRUN[j][0];
-                dend = PBRUN[j][1];
-                for (i=dstart; i<=dend; i++)
-                {
-                    switch(state)
-                    {
-                    case DATA:
-                        if (i > dstart && runval == row[i])
-                        {
-                            /* 2 in a row may be a run. */
-                            /* If odd data length, start with RUN1 */
-                            if ( ((i - dstart) % 2) == 0)
-                                state = RUN1;
-                            else
-                                state = RUN2;
-                        }
-                        else
-                        {
-                            runval = row[i];    /* maybe a run starts here? */
-                            rstart = i;
-                        }
-                        break;
-
-                    case RUN4:
-                        if (runval == row[i])
-                        {
-                            /* If the following data might be longer
-                             * than 255 pixels then look for 8 in a
-                             * row, otherwise, 6 in a row is
-                             * sufficient.  Fake this by skipping to
-                             * state RUN5.
-                             */
-                            if ( dend - i > 255 )
-                                state  = RUN5;  /* Need some more. */
-                            else
-                                state = RUN7;   /* Next one makes a run. */
-
-                        }
-                        else
-                        {
-                            state = DATA;       /* Nope, back to data */
-                            runval = row[i];    /* but maybe a new run here? */
-                            rstart = i;
-                        }
-                        break;
-
-                    case RUN1:
-                    case RUN2:
-                    case RUN3:
-                    case RUN5:
-                    case RUN6:
-                        if (runval == row[i])
-                        {
-                            /* Move to the next state. */
-                            state++;
-                        }
-                        else
-                        {
-                            state = DATA;       /* Nope, back to data */
-                            runval = row[i];    /* but maybe a new run here? */
-                            rstart = i;
-                        }
-                        break;
-
-
-                    case RUN7:
-                        if (runval == row[i])   /* enough in a row for a run */
-                        {
-                            state = INRUN;
-                            putdata(row + dstart, rstart - dstart);
-#ifdef FASTRUNS
-                            /* advance to last identical character */
-                            for (; i + 1 <= dend && row[i + 1] == runval; ++i);
-                                 /* not quite so good, but not bad */
-#endif /* FASTRUNS */
-                        }
-                        else
-                        {
-                            state = DATA;               /* not a run, */
-                            runval = row[i];    /* but may this starts one */
-                            rstart = i;
-                        }
-                        break;
-
-                    case INRUN:
-                        if (runval != row[i])   /* if run out */
-                        {
-                            state = DATA;
-                            putrun(runval, i - rstart, FALSE);
-                            runval = row[i];    /* who knows, might be more */
-                            rstart = i;
-                            dstart = i; /* starting a new 'data' run */
-                        }
-                        break;
-                    }
-                }
-                if (state == INRUN)
-                    putrun(runval, i - rstart, TRUE);   /* last bit */
-                else
-                    putdata(row + dstart, i - dstart);
-
-                if (j < nrun-1)
-                    SkipPixels(
-                            PBRUN[j+1][0] - dend - 1,
-                            FALSE, state == INRUN);
-                else
-                {
-                    if (rowlen - dend > 0)
-                        SkipPixels(
-                            rowlen - dend - 1,
-                            TRUE, state == INRUN);
-                }
-            }
-
-            if ( mask != the_hdr->ncolors - 1 )
-                NewScanLine(FALSE);
-        }
-    }
-
-    /* Increment to next scanline */
-    the_hdr->priv.put.nblank++;
-
-    /* flush every scanline */
-    fflush( the_hdr->rle_file );
+    *rstartP = rstart;
+    *runvalP = runval;
 }
 
 
 
-/*****************************************************************
- * TAG( rle_put_init )
- *
- * Initialize the header structure for writing scanlines.
- * Inputs:
- *      [None]
- * Outputs:
- *      the_hdr:        Private portions initialized for output.
- * Assumptions:
- *      [None]
- * Algorithm:
- *      [None]
- */
 void
-rle_put_init( the_hdr )
-rle_hdr *the_hdr;
-{
-    the_hdr->dispatch = RUN_DISPATCH;
+rle_putrow(rle_pixel ** const rows,
+           int          const rowlen,
+           rle_hdr *    const hdrP) {
+/*----------------------------------------------------------------------------
+  Write a scanline to the output file.
 
-    if ( the_hdr->is_init != RLE_INIT_MAGIC )
-    {
-        the_hdr->cmd = "Urt";
-        the_hdr->file_name = "some file";
+  Inputs:
+       rows:           Array of pointers to rle_pixel arrays containing the
+                       pixel information.  If NULL, we skip rowlen scanlines.
+
+                       N.B. this is actually a pointer to the element in the
+                       array that contains the first color channel, and
+                       if there is an alpha channel, that is the element
+                       BEFORE that.  It is designed to be accessed with a
+                       negative array index to access the alpha channel!
+                       We need to fix this some day.
+
+       rowlen:         The number of pixels in the scanline, or the
+                       number of scanlines to skip (see above).
+  Outputs:
+       Run length encoded information is written to hdrP->rle_file.
+-----------------------------------------------------------------------------*/
+
+    /* Algorithm:
+
+       There are two parts:
+
+               1. Find all "sufficiently long" runs of background
+                  color.  These will not be saved at all.
+
+               2. For each run of non-background, for each color
+                  channel, find runs of identical pixel values
+                  between "data" segments (of differing pixel
+                  values).
+
+       For part 1, "sufficiently long" is 2 pixels, if the following
+       data is less than 256 pixels long, otherwise it is 4 pixels.
+       This is enforced by a post-process merge.
+
+       Part 1 finds runs of the background pixel value in each channel
+       independently, and then merges the results.
+
+       Part 2 uses a state machine.  For each run of non-background
+       data, it searches for sufficiently long sequences of a single
+       value (in each channel independently).  Sufficiently long is 4
+       pixels if the following data is < 256 pixels, 6 pixels
+       otherwise.  This is because the startup cost for the run is 2
+       bytes, and the startup cost for a data segment is 2 bytes if
+       it is < 256 pixels long, 4 bytes otherwise.  Thus a run
+       shorter than 4 or 6 pixels (respectively) would actually make
+       the output longer.  An additional pixel is required if the
+       preceding data is an odd number of pixels long (because a
+       filler byte will be output at the end of it.)
+    */
+
+    char bits[256];
+    int nrun;
+
+    if (!rows) {
+        hdrP->priv.put.nblank += rowlen;
+        return;
     }
-    the_hdr->priv.put.nblank = 0;       /* Reinit static vars */
+    /* If not done already, allocate space to remember runs of
+       non-background color.  A run of bg color must be at least 2
+       bytes long to count, so there can be at most rowlen/3 of them.
+    */
+    if (!hdrP->priv.put.brun) {
+        hdrP->priv.put.brun = (short (*)[2])malloc(
+            (unsigned)((rowlen/3 + 1) * 2 * sizeof(short)) );
+        if (!hdrP->priv.put.brun) {
+            pm_error("%s: Malloc failed in rle_putrow, writing '%s'",
+                     hdrP->cmd, hdrP->file_name);
+        }
+    }
+    {
+        int i;
+        /* Unpack bitmask in hdrP struct */
+        for (i = 0; i < hdrP->ncolors; ++i)
+            bits[i] = RLE_BIT(*hdrP, i);
+    }
+    bits[255] = RLE_BIT(*hdrP, 255);
+
+    /* If saving only non-background pixels, find runs of them.  Note
+       that the alpha channel is considered to be background iff it is
+       zero.
+    */
+    if (hdrP->background) {
+        int i;
+        /* Find runs in each color individually, merging them as we go. */
+        nrun = 0;               /* start out with no runs */
+        /* Alpha channel first */
+        if (hdrP->alpha)
+            nrun = findruns(rows[-1], rowlen, 0, nrun, hdrP->priv.put.brun);
+        /* Now the color channels */
+        for (i = 0; i < hdrP->ncolors; ++i) {
+            if (bits[i])
+                nrun = findruns(rows[i], rowlen, hdrP->bg_color[i],
+                                nrun, hdrP->priv.put.brun);
+        }
+    } else {
+        hdrP->priv.put.brun[0][0] = 0;
+        hdrP->priv.put.brun[0][1] = rowlen - 1;
+        nrun = 1;
+    }
+    /* One final pass merges runs with fewer than 4 intervening pixels
+       if the second run is longer than 255 pixels.  This is because
+       the startup cost for such a run is 4 bytes.
+    */
+    if (nrun > 1) {
+        unsigned int i;
+        for (i = nrun - 1; i > 0; --i) {
+            short (* pbrun)[2] = hdrP->priv.put.brun;
+
+            if (pbrun[i][1] - pbrun[i][0] > 255 &&
+                pbrun[i-1][1] + 4 > pbrun[i][0]) {
+
+                int j;
+
+                pbrun[i-1][1] = pbrun[i][1];
+
+                for (j = i; j < nrun - 1; ++j) {
+                    pbrun[j][0] = pbrun[j+1][0];
+                    pbrun[j][1] = pbrun[j+1][1];
+                }
+                --nrun;
+            }
+        }
+    }
+
+    if (nrun > 0) {
+        short rstart;         /* Starting point of current run. */
+        short runval;         /* Data value for current run. */
+        int mask;
+
+        if (hdrP->priv.put.nblank > 0) {
+            SkipBlankLines(hdrP->priv.put.nblank);
+            hdrP->priv.put.nblank = 0;
+        }
+        /* Do all channels */
+        for (mask = (hdrP->alpha ? -1 : 0), rstart = 0, runval = 0;
+             mask < (int)hdrP->ncolors;
+             ++mask) {
+
+            if (bits[mask & 0xff]) {
+                SetColor(mask);
+
+                /* N.B. 'mask' is -1 for alpha channel, and rows[mask] still
+                   works (see definition of 'rows') and, so does
+                   bits[mask & 0xff], as bits[255] is for the alpha channel.
+                */
+
+                putRowOneColor(hdrP, hdrP->priv.put.brun,
+                               rows[mask], rowlen, nrun,
+                               &rstart, &runval);
+
+                if (mask != hdrP->ncolors - 1)
+                    NewScanLine(FALSE);
+            }
+        }
+    }
+    /* Increment to next scanline */
+    ++hdrP->priv.put.nblank;
+
+    /* flush every scanline */
+    fflush(hdrP->rle_file);
+}
+
+
+
+void
+rle_put_init(rle_hdr * const hdrP) {
+/*----------------------------------------------------------------------------
+  Initialize the header structure for writing scanlines.
+
+  Inputs:
+       [None]
+  Outputs:
+       *hdrP:        Private portions initialized for output.
+-----------------------------------------------------------------------------*/
+    hdrP->dispatch = RUN_DISPATCH;
+
+    if (hdrP->is_init != RLE_INIT_MAGIC) {
+        hdrP->cmd = "Urt";
+        hdrP->file_name = "some file";
+    }
+    hdrP->priv.put.nblank = 0;       /* Reinit static vars */
     /* Would like to be able to free previously allocated storage,
      * but can't count on a non-NULL value being a valid pointer.
      */
-    PBRUN = NULL;
-    the_hdr->priv.put.fileptr = 0;
+    hdrP->priv.put.brun = NULL;
+    hdrP->priv.put.fileptr = 0;
 
     /* Only save alpha if alpha AND alpha channel bit are set. */
-    if ( the_hdr->alpha )
-        the_hdr->alpha = (RLE_BIT( *the_hdr, -1 ) != 0);
+    if (hdrP->alpha)
+        hdrP->alpha = (RLE_BIT( *hdrP, -1 ) != 0);
     else
-        RLE_CLR_BIT( *the_hdr, -1 );
+        RLE_CLR_BIT(*hdrP, -1);
 }
 
 
 
-/*****************************************************************
- * TAG( rle_put_setup )
- *
- * Initialize for writing RLE, and write header to output file.
- * Inputs:
- *      the_hdr:        Describes output image.
- * Outputs:
- *      the_hdr:        Initialized.
- * Assumptions:
- *      Lots of them.
- * Algorithm:
- *      [None]
- */
 void
-rle_put_setup( the_hdr )
-rle_hdr * the_hdr;
-{
-    rle_put_init( the_hdr );
-    the_hdr->img_num++;         /* Count output images. */
+rle_put_setup(rle_hdr * const hdrP) {
+/*----------------------------------------------------------------------------
+  Initialize for writing RLE, and write header to output file.
+
+  Inputs:
+       *hdrP:        Describes output image.
+  Outputs:
+       *hdrP:        Initialized.
+-----------------------------------------------------------------------------*/
+
+    rle_put_init(hdrP);
+    ++hdrP->img_num;         /* Count output images. */
     Setup();
 }
 
 
 
 void
-DefaultBlockHook(rle_hdr * the_hdr)
-{
-                                        /* Do nothing */
+rle_defaultBlockHook(rle_hdr * const hdrP) {
 }
 
 
 
-/*****************************************************************
- * TAG( rle_puteof )
- * Write an EOF code into the output file.
- */
 void
-rle_puteof( the_hdr )
-rle_hdr * the_hdr;
-{
-    /* Don't puteof twice. */
-    if ( the_hdr->dispatch == NO_DISPATCH )
-        return;
-    PutEof();
-    fflush( the_hdr->rle_file );
-    /* Free storage allocated by rle_put_init. */
-    if ( PBRUN != NULL )
-    {
-        free( PBRUN );
-        PBRUN = NULL;
+rle_puteof(rle_hdr * const hdrP) {
+/*----------------------------------------------------------------------------
+  Write an EOF code into the output file.
+-----------------------------------------------------------------------------*/
+    if (hdrP->dispatch == NO_DISPATCH) {
+        /* puteof already done */
+    } else {
+        PutEof();
+        fflush( hdrP->rle_file);
+        /* Free storage allocated by rle_put_init. */
+        if (hdrP->priv.put.brun) {
+            free(hdrP->priv.put.brun);
+            hdrP->priv.put.brun = NULL;
+        }
+        /* Signal that puteof has been called. */
+        hdrP->dispatch = NO_DISPATCH;
     }
-    /* Signal that puteof has been called. */
-    the_hdr->dispatch = NO_DISPATCH;
 }
 
 
 
-#ifndef FASTRUNS
-/*****************************************************************
- * TAG( same_color )
- *
- * Determine if the color at the given index position in the scan rows
- * is the same as the background color.
- * Inputs:
- *      index:      Index to the pixel position in each row.
- *      rows:       array of pointers to the scanlines
- *      bg_color:   the background color
- *      ncolors:    number of color elements/pixel
- * Outputs:
- *      TRUE if the color at row[*][i] is the same as bg_color[*].
- * Assumptions:
- *      [None]
- * Algorithm:
- *      [None]
- */
-static int
-same_color( index, rows, bg_color, ncolors, bits )
-rle_pixel *rows[];
-int bg_color[];
-char *bits;
-{
-    int i;
-
-    for ( i = 0; i < ncolors; i++, bits++ )
-        if ( *bits &&
-             rows[i][index] != bg_color[i] )
-            return 0;
-    return 1;                           /* all the same */
-}
-#endif /* !FASTRUNS */

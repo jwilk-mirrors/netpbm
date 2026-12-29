@@ -111,10 +111,11 @@ static void
 failForInvalidChar(char         const c,
                    const char * const type) {
 
-    if (c >= 0x32 || c < 0x7F)
+    if (c >= 0x20 && c < 0x7F)
         pm_error("Invalid character '%c' in '%s' input string",   c, type);
     else
-        pm_error("Invalid character 0x%02x in '%s' input string", c, type);
+        pm_error("Invalid character 0x%02x in '%s' input string",
+                 (unsigned char)c, type);
 }
 
 
@@ -729,11 +730,38 @@ postscriptProgram(struct CmdlineInfo const cmdline) {
 
 
 
+static const char *
+gsOutputFileParm(const char * const fileName) {
+/*----------------------------------------------------------------------------
+   The value for Ghostscript's OutputFile parameter that makes it write to the
+   file named 'fileName'.
+
+   That is the file name, except that Ghostscript takes a percent sign as the
+   start of a page number format specification unless it is doubled.
+-----------------------------------------------------------------------------*/
+    char * retval;
+    unsigned int i, j;
+
+    MALLOCARRAY_NOFAIL(retval, strlen(fileName) * 2 + 1);
+
+    for (i = 0, j = 0; fileName[i]; ++i) {
+        if (fileName[i] == '%')
+            retval[j++] = '%';
+        retval[j++] = fileName[i];
+    }
+    retval[j] = '\0';
+
+    return retval;
+}
+
+
+
 static const char **
 gsArgList(const char *       const outputFilename,
           struct CmdlineInfo const cmdline) {
 
     unsigned int const maxArgCt = 50;
+    const char * const outputFileParm = gsOutputFileParm(outputFilename);
 
     const char ** retval;
     unsigned int argCt;  /* Number of arguments in 'retval' so far */
@@ -748,7 +776,7 @@ gsArgList(const char *       const outputFilename,
     pm_asprintf(&retval[argCt++], "ghostscript");
     pm_asprintf(&retval[argCt++], "-r%d", cmdline.res);
     pm_asprintf(&retval[argCt++], "-sDEVICE=pbmraw");
-    pm_asprintf(&retval[argCt++], "-sOutputFile=%s", outputFilename);
+    pm_asprintf(&retval[argCt++], "-sOutputFile=%s", outputFileParm);
     pm_asprintf(&retval[argCt++], "-q");
     pm_asprintf(&retval[argCt++], "-dBATCH");
     pm_asprintf(&retval[argCt++], "-dSAFER");
@@ -758,6 +786,8 @@ gsArgList(const char *       const outputFilename,
     retval[argCt++] = NULL;
 
     assert(argCt < maxArgCt);
+
+    pm_strfree(outputFileParm);
 
     return retval;
 }
@@ -883,8 +913,10 @@ acceptGSoutput(int             const pipetosuckFd,
             ascentDescentReported = TRUE;
         else if (rBBox == 4)
             BBoxReported = TRUE;
-        else
+        else {
+            lineBuff[strcspn(lineBuff, "\n")] = '\0';
             pm_message("[gs] %s", lineBuff);
+        }
     }
 
     if (fontnameReported) {
@@ -904,7 +936,8 @@ acceptGSoutput(int             const pipetosuckFd,
 static void
 executeProgram(const char *       const psProgram,
                const char *       const outputFname,
-               struct CmdlineInfo const cmdline) {
+               struct CmdlineInfo const cmdline,
+               const char **      const errorP) {
 
     const char *  const executableNm = "gs";
     const char ** const argList = gsArgList(outputFname, cmdline);
@@ -931,32 +964,34 @@ executeProgram(const char *       const psProgram,
     if (termStatus != 0) {
         const char * const msg = pm_termStatusDesc(termStatus);
 
-        pm_error("Failed to run Ghostscript process.  %s", msg);
+        pm_asprintf(errorP, "Failed to run Ghostscript process%s.  %s",
+                    cmdline.verbose ? "" :
+                    " (use -verbose to see its messages)",
+                    msg);
 
         pm_strfree(msg);
-    }
+    } else
+        *errorP = NULL;
+
     freeArgList(argList);
 }
 
 
 
 static void
-writePbm(const char * const fileName,
-         FILE *       const ofP) {
+writePbm(FILE * const ifP,
+         FILE * const ofP) {
 /*----------------------------------------------------------------------------
-  Write the PBM image that is in the file named 'fileName" to file *ofP.
-  I.e. pbmtopbm.
+  Write the PBM image that is in file *ifP to file *ofP.  I.e. pbmtopbm.
 
   It's not a byte-for-byte copy because PBM allows the same image to be
   represented many ways (all of which we can accept as our input), but we use
   libnetpbm to write our output in its specific way.
 ----------------------------------------------------------------------------*/
-    FILE * ifP;
     int format;
     int cols, rows, row ;
     unsigned char * bitrow;
 
-    ifP = pm_openr(fileName);
     pbm_readpbminit(ifP, &cols, &rows, &format);
 
     if (cols == 0 || rows == 0 || cols > INT_MAX - 10 || rows > INT_MAX - 10)
@@ -972,7 +1007,6 @@ writePbm(const char * const fileName,
         pbm_writepbmrow_packed(ofP, bitrow, cols, 0);
     }
     pbm_freerow_packed(bitrow);
-    pm_close(ifP);
 }
 
 
@@ -985,21 +1019,29 @@ generatePbm(struct CmdlineInfo const cmdline,
 
     const char * tempPbmFname;
     FILE * pbmFileP;
+    const char * error;
 
     pm_make_tmpfile(&pbmFileP, &tempPbmFname);
     assert(pbmFileP != NULL && tempPbmFname != NULL);
-    fclose(pbmFileP);
 
-    executeProgram(psProgram, tempPbmFname, cmdline);
+    executeProgram(psProgram, tempPbmFname, cmdline, &error);
+
+    unlink(tempPbmFname);
+        /* Do it now so that the file doesn't outlive us if we later fail */
+
+    if (error)
+        pm_error("%s", error);
 
     /* Although Ghostscript created a legal PBM file, it uses a different
        implementation of the format from libnetpbm's canonical output format,
        so instead of copying the content of 'tempPbmFname' to *ofP byte for
        byte, we copy it as a PBM image.
     */
-    writePbm(tempPbmFname, ofP);
+    writePbm(pbmFileP, ofP);
 
+    pm_close(pbmFileP);
     unlink(tempPbmFname);
+        /* For systems on which one can't unlink an open file */
     pm_strfree(tempPbmFname);
     pm_strfree(psProgram);
 }
@@ -1038,6 +1080,5 @@ main(int argc, const char *argv[]) {
 
     return 0;
 }
-
 
 

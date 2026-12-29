@@ -5,7 +5,7 @@
 #include "mallocvar.h"
 #include "shhopt.h"
 #include "pgm.h"
-
+#include "nstring.h"
 
 
 struct CmdlineInfo {
@@ -24,25 +24,21 @@ static double
 grayLevelFromArg(const char * const arg) {
 
     double retval;
+    const char * error;
 
-    if (strlen(arg) < 1)
-        pm_error("Gray level argument is a null string");
-    else {
-        char * endPtr;
-
-        retval = strtod(arg, &endPtr);
-
-        if (*endPtr != '\0')
-            pm_error("Gray level argument '%s' is not a floating point number",
-                     arg);
-
-        if (retval < 0.0)
-            pm_error("You can't have a negative gray level (%f)", retval);
-        if (retval > 1.0)
-            pm_error("Gray level must be in the range [0.0, 1.0].  "
-                     "You specified %f", retval);
-
+    pm_string_to_double(arg, &retval, &error);
+    if (error) {
+        pm_errormsg("'%s' is invalid as a gray level.  %s", arg, error);
+        pm_strfree(error);
+        pm_longjmp(); /* Exit the program (by default) */
     }
+
+    if (retval < 0.0)
+        pm_error("You can't have a negative gray level (%f)", retval);
+    if (retval > 1.0)
+        pm_error("Gray level must be in the range [0.0, 1.0].  "
+                 "You specified %f", retval);
+
     return retval;
 }
 

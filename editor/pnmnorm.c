@@ -203,31 +203,33 @@ parseCommandLine(int argc, const char ** argv,
 
 
 static void
-buildHistogram(FILE *   const ifp,
-               int      const cols,
-               int      const rows,
-               xelval   const maxval,
-               int      const format,
-               unsigned int   hist[],
+buildHistogram(FILE *            const ifP,
+               int               const cols,
+               int               const rows,
+               xelval            const maxval,
+               int               const format,
+               unsigned int *    const hist,  /* array */
                enum brightMethod const brightMethod) {
 /*----------------------------------------------------------------------------
    Build the histogram of brightness values for the image that is in file
-   'ifp', which is positioned just after the header (at the raster).
+   'ifP', which is positioned just after the header (at the raster).
 
-   The histogram is the array hist[] such that hist[x] is the number
-   of xels in the image that have brightness x.  That brightness is
-   either the color value (intensity of most intense component) of the
-   xel or it is the luminosity of the xel, depending on
-   'brightMethod'.  In either case, it is based on the same maxval as
-   the image, which is 'maxval'.  The image is 'cols' columns wide by
-   'rows' rows high.
+   The histogram is the array hist[] such that hist[x] is the number of xels
+   in the image that have brightness x.  That brightness is either the color
+   value (intensity of most intense component) of the xel or it is the
+   luminosity of the xel, depending on 'brightMethod'.  In either case, it is
+   based on the same maxval as the image, which is 'maxval'.
+
+   The image is 'cols' columns wide by 'rows' rows high.
 
    Leave the file positioned arbitrarily.
+
+   'hist' must have at least 'maxval' + 1 entries allocated.
 
    The total number of pixels in the image must be small enough to be
    representable as an unsigned integer (type of hist[x]).
 -----------------------------------------------------------------------------*/
-    int row;
+    unsigned int row;
     xel * xelrow;
 
     xelrow = pnm_allocrow(cols);
@@ -238,11 +240,15 @@ buildHistogram(FILE *   const ifp,
             hist[i] = 0;
     }
     for (row = 0; row < rows; ++row) {
-        int col;
-        pnm_readpnmrow(ifp, xelrow, cols, maxval, format);
+        unsigned int col;
+
+        pnm_readpnmrow(ifP, xelrow, cols, maxval, format);
+
         for (col = 0; col < cols; ++col) {
-            xelval brightness;
             xel const p = xelrow[col];
+
+            xelval brightness;
+
             if (PNM_FORMAT_TYPE(format) == PPM_TYPE) {
                 switch(brightMethod) {
                 case BRIGHT_LUMINOSITY:
@@ -257,6 +263,7 @@ buildHistogram(FILE *   const ifp,
                 }
             } else
                 brightness = PNM_GET1(p);
+
             ++hist[brightness];
         }
     }
@@ -594,12 +601,16 @@ resolvePercentParams(FILE *             const ifP,
                      xelval *           const bvalueP,
                      xelval *           const wvalueP) {
 /*----------------------------------------------------------------------------
-   Figure out the endpoint of the stretch (the value that is to be stretched
+   Figure out the endpoints of the stretch (the value that is to be stretched
    to black and the one that is to be stretched to white) as requested
    by the -{b,w}{value,percent,single} options.
 
    These values may be invalid because of overlapping, and they may exceed
    the maximum allowed stretch; Caller must deal with that.
+
+   This involves looking at the image.  The image is in the file 'ifP', which
+   is positioned just past the header (at the raster).  Leave it positioned
+   arbitrarily.
 -----------------------------------------------------------------------------*/
     unsigned int * hist;  /* malloc'ed */
 
@@ -700,11 +711,18 @@ computeLinearTransfer(xelval   const bvalue,
    Map the middle brightnesses (the ones that don't get clipped to full dark
    or full bright, i.e. from 'bvalue' to 'wvalue') linearly onto 0..maxval.
    Set this mapping in newBrightness[].
+
+   'wvalue' must be larger than 'bvalue' and newBrightness[] must have at
+   least 'wvalue' + 1 entries allocated.
 -----------------------------------------------------------------------------*/
     unsigned int const range = wvalue - bvalue;
 
     xelval i;
     unsigned int val;
+
+    assert(bvalue <= wvalue);
+    assert(range > 0);
+
     /* The following for structure is a hand optimization of this one:
        for (i = bvalue; i <= wvalue; ++i)
            newBrightness[i] = (i-bvalue)*maxval/range);
@@ -793,6 +811,9 @@ computeQuadraticTransfer(xelval   const bvalue,
    xelval middleNorm * maxval).
 
    Set this mapping in newBrightness[].
+
+   'bvalue', 'midvalue', and 'wvalue' must be in the proper order and
+   newBrightness[] must have at least 'wvalue' + 1 entries allocated.
 -----------------------------------------------------------------------------*/
     xelval const middle = pnm_unnormalize(middleNorm, maxval);
 
@@ -895,9 +916,11 @@ computeTransferFunction(bool      const quadratic,
         pm_error("Unable to allocate memory for transfer function.");
 
     /* Clip the lowest brightnesses to zero */
-    if (bvalue > 0)
+    if (bvalue > 0) {
+        xelval i;
         for (i = 0; i < bvalue; ++i)
             newBrightness[i] = 0;
+    }
 
     /* Map the middle brightnesses onto 0..maxval */
 

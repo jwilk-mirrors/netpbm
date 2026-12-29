@@ -1,0 +1,30 @@
+Test 1.
+value  count  b%     w%   
+-----  -----  ------  ------
+   44  10000    100%    100%
+value  count  b%     w%   
+-----  -----  ------  ------
+   44  10000    100%    100%
+Test 2.
+value  count  b%     w%   
+-----  -----  ------  ------
+   10   5000     50%    100%
+   79   5000    100%     50%
+Test 3a.  Should print ok three times
+ok
+ok
+ok
+Test 3b.  Should print ok twice
+ok
+ok
+Test 4.  Should print match
+match
+Test Invalid
+Expected failure 1 (no output)
+Expected failure 2 (no output)
+Expected failure 3 (no output)
+Expected failure 4 (no output)
+Expected failure 5 (no output)
+Expected failure 6 (no output)
+Expected failure 7 (no output)
+Expected failure 8 (no output)

@@ -188,9 +188,10 @@ parseCommandLine(int                 argc,
     char ** indexbits;
     char * resolutionunit;
 
-    unsigned int appendSpec, outputSpec, predictorSpec, rowsperstripSpec,
-                 xresolutionSpec, yresolutionSpec, indexbitsSpec,
-      resolutionunitSpec, tagSpec;
+    unsigned int
+        appendSpec, outputSpec, predictorSpec, rowsperstripSpec,
+        xresolutionSpec, yresolutionSpec, indexbitsSpec,
+        resolutionunitSpec, tagSpec;
 
     unsigned int option_def_index;
 
@@ -1045,23 +1046,36 @@ createTiffColorMap(struct pam *       const pamP,
                    tupletable         const chv,
                    unsigned int       const colorCt,
                    unsigned short *** const tiffColorMapP) {
+/*----------------------------------------------------------------------------
+   Create the color map to put in the TIFF image as tiffColorMap[][],
+   where the first array index is the color plane number, the same as
+   in libnetpbm (PAM_RED_PLANE, PAM_GRN_PLANE, or PAM_BLU_PLANE) and
+   the second array index is the color index.
 
+   The color map has entries for every possible color index that can be
+   represented in 'bitspersample' bits.  The first 'colorCt' entries contain
+   the colors from 'chv', while the rest are black.
+-----------------------------------------------------------------------------*/
     unsigned int const colorMapSize = 1 << bitspersample;
     unsigned short ** tiffColorMap;
     unsigned int plane;
     unsigned int i;
 
-    MALLOCARRAY_NOFAIL(tiffColorMap, pamP->depth);
+    MALLOCARRAY_NOFAIL(tiffColorMap, 3);
     for (plane = 0; plane < pamP->depth; ++plane)
         MALLOCARRAY_NOFAIL(tiffColorMap[plane], colorMapSize);
 
     for (i = 0; i < colorMapSize; ++i) {
         unsigned int plane;
-        for (plane = 0; plane < pamP->depth; ++plane) {
-            if (i < colorCt)
-                tiffColorMap[plane][i] =
-                    chv[i]->tuple[plane] * 65535L / pamP->maxval;
-            else
+        for (plane = 0; plane < 3; ++plane) {
+            if (i < colorCt) {
+                unsigned int const pamSample =
+                    plane < pamP->depth ?
+                    chv[i]->tuple[plane] :
+                    chv[i]->tuple[PAM_RED_PLANE];
+
+                tiffColorMap[plane][i] = pamSample * 65535L / pamP->maxval;
+            } else
                 tiffColorMap[plane][i] = 0;
         }
     }

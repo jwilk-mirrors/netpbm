@@ -128,6 +128,7 @@
 
 #include "jasper/jas_stream.h"
 #include "jasper/jas_math.h"
+#include "jasper/jas_debug.h"
 
 #include "jpc_bs.h"
 #include "jpc_mqdec.h"
@@ -167,7 +168,7 @@ static long t1dec_cnt = 0;
 { \
     (v) = jpc_bitstream_getbit(bitstream); \
     if (jas_getdbglevel() >= 100) { \
-        fprintf(stderr, "index = %ld; passtype = %s; symtype = %s; sym = %d\n", t1dec_cnt, passtypename, symtypename, v); \
+        fprintf(stderr, "index = %ld; passtype = %s; symtype = %s; sym = %ld\n", t1dec_cnt, passtypename, symtypename, v); \
         ++t1dec_cnt; \
     } \
 }

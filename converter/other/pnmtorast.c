@@ -10,9 +10,11 @@
 ** implied warranty.
 */
 
-#include "pnm.h"
-#include "rast.h"
+#include "pm_c_util.h"
 #include "mallocvar.h"
+#include "pnm.h"
+
+#include "rast.h"
 
 #define MAXCOLORS 256
 
@@ -85,65 +87,63 @@ makeGrayPrColormap(void) {
 
 
 static void
-doRowDepth1(const xel *     const xelrow,
-            unsigned char * const rastRow,
-            unsigned int    const cols,
-            int             const format,
-            xelval          const maxval,
-            colorhash_table const cht,
-            unsigned int *  const lenP) {
+doRowDepthBits1(const xel *     const xelrow,
+                unsigned char * const rastRow,
+                unsigned int    const cols,
+                int             const format,
+                xelval          const maxval,
+                colorhash_table const cht,
+                unsigned int *  const lenP) {
 
     unsigned int col;
-    int bitcount;
-    unsigned int cursor;
 
-    for (col = 0, cursor = 0, bitcount = 7; col < cols; ++col) {
-        if (bitcount ==7)
-            rastRow[cursor] = 0;
+    for (col = 0; col < cols; ++col) {
+        unsigned int const byteNum = col / 8;
+        unsigned int const bitNum  = col % 8;
+            /* Bit within byte.  0 is leftmost col and most significant bit */
+        bool isBlack;
+
+        if (bitNum == 0)
+            rastRow[byteNum] = 0;  /* initial value */
+
         switch (PNM_FORMAT_TYPE(format)) {
         case PPM_TYPE: {
             xel adjustedXel;
-            int color;
+            int colorIdx;
             if (maxval != 255)
-                PPM_DEPTH(adjustedXel, xelrow[col], maxval, 255 );
-            color = ppm_lookupcolor(cht, &adjustedXel);
-            if (color == -1)
+                PPM_DEPTH(adjustedXel, xelrow[col], maxval, 255);
+            colorIdx = ppm_lookupcolor(cht, &adjustedXel);
+            if (colorIdx == -1)
                 pm_error("color not found?!?  "
                          "col=%u  r=%u g=%u b=%u",
                          col,
                          PPM_GETR(adjustedXel),
                          PPM_GETG(adjustedXel),
                          PPM_GETB(adjustedXel));
-            if (color)
-                rastRow[cursor] |= 1 << bitcount;
+            isBlack = (colorIdx != 0);
         } break;
 
         default: {
-            int const color = PNM_GET1(xelrow[col]);
-            if (!color)
-                rastRow[cursor] |= 1 << bitcount;
+            isBlack = (PNM_GET1(xelrow[col]) == 0);
             break;
         }
         }
-        --bitcount;
-        if (bitcount < 0) {
-            ++cursor;
-            bitcount = 7;
-        }
+        if (isBlack)
+            rastRow[byteNum] |= 1 << (7-bitNum);
     }
-    *lenP = (bitcount == 7) ? cursor : cursor + 1;
+    *lenP = ROUNDDIVUP(cols, 8);
 }
 
 
 
 static void
-doRowDepth8(const xel *     const xelrow,
-            unsigned char * const rastRow,
-            unsigned int    const cols,
-            int             const format,
-            xelval          const maxval,
-            colorhash_table const cht,
-            unsigned int *  const lenP) {
+doRowDepthBits8(const xel *     const xelrow,
+                unsigned char * const rastRow,
+                unsigned int    const cols,
+                int             const format,
+                xelval          const maxval,
+                colorhash_table const cht,
+                unsigned int *  const lenP) {
 
     unsigned int col;
     unsigned int cursor;
@@ -188,14 +188,14 @@ doRowDepth8(const xel *     const xelrow,
 
 
 static void
-doRowDepth24(const xel *     const xelrow,
-             unsigned char * const rastRow,
-             unsigned int    const cols,
-             int             const format,
-             xelval          const maxval,
-             unsigned int *  const lenP) {
+doRowDepthBits24(const xel *     const xelrow,
+                 unsigned char * const rastRow,
+                 unsigned int    const cols,
+                 int             const format,
+                 xelval          const maxval,
+                 unsigned int *  const lenP) {
 
-    /* Since depth is 24, we do NOT have a valid cht. */
+    /* Since depthBits is 24, we do NOT have a valid cht. */
 
     unsigned int col;
     unsigned int cursor;
@@ -220,7 +220,7 @@ doRowDepth24(const xel *     const xelrow,
 static void
 computeRaster(unsigned char * const rastRaster,
               unsigned int    const lineSize,
-              unsigned int    const depth,
+              unsigned int    const depthBits,
               unsigned int    const cols,
               unsigned int    const rows,
               int             const format,
@@ -236,18 +236,18 @@ computeRaster(unsigned char * const rastRaster,
 
         unsigned int len; /* Number of bytes of rast data added to rastRow[] */
 
-        switch (depth) {
+        switch (depthBits) {
         case 1:
-            doRowDepth1(xelrow, rastRow, cols, format, maxval, cht, &len);
+            doRowDepthBits1(xelrow, rastRow, cols, format, maxval, cht, &len);
             break;
         case 8:
-            doRowDepth8(xelrow, rastRow, cols, format, maxval, cht, &len);
+            doRowDepthBits8(xelrow, rastRow, cols, format, maxval, cht, &len);
             break;
         case 24:
-            doRowDepth24(xelrow, rastRow, cols, format, maxval, &len);
+            doRowDepthBits24(xelrow, rastRow, cols, format, maxval, &len);
             break;
         default:
-            pm_error("INTERNAL ERROR: impossible depth %u", depth);
+            pm_error("INTERNAL ERROR: impossible depth %u", depthBits);
         }
         {
             /* Pad out the line (which has a rounded size) with zeroes so
@@ -276,7 +276,7 @@ main(int argc, const char ** argv) {
     int prType;
     int rows, cols;
     int format;
-    unsigned int depth;
+    unsigned int depthBits;
     int colorCt;
     xelval maxval;
     struct pixrect * prP;
@@ -320,11 +320,10 @@ main(int argc, const char ** argv) {
         chv = ppm_computecolorhist(xels, cols, rows, MAXCOLORS, &colorCt);
         if (!chv) {
             pm_message(
-                "Too many colors - proceeding to write a 24-bit non-mapped");
-            pm_message(
-                "rasterfile.  If you want 8 bits, try doing a 'pnmquant %d'.",
+                "Too many colors - proceeding to write a 24-bit non-mapped "
+                "rasterfile.  If you want 8 bits, try doing a 'pnmquant %u'.",
                 MAXCOLORS);
-            depth = 24;
+            depthBits = 24;
             prType = RT_STANDARD;
             prColormapP = NULL;
         } else {
@@ -343,11 +342,11 @@ main(int argc, const char ** argv) {
 
             if (colorCt == 2) {
                 /* Monochrome */
-                depth = 1;
+                depthBits = 1;
                 prColormapP = NULL;
             } else {
                 /* Turn the ppm colormap into the appropriate Sun colormap. */
-                depth = 8;
+                depthBits = 8;
                 prColormapP = makePrColormap(chv, colorCt);
             }
             cht = ppm_colorhisttocolorhash(chv, colorCt);
@@ -357,31 +356,29 @@ main(int argc, const char ** argv) {
         break;
 
     case PGM_TYPE:
-        depth = 8;
+        depthBits = 8;
         prColormapP = makeGrayPrColormap();
         break;
 
     default:
-        depth = 1;
+        depthBits = 1;
         prColormapP = NULL;
         break;
     }
 
-    if (maxval > 255 && depth != 1)
+    if (maxval > 255 && depthBits != 1)
         pm_message(
             "maxval is not 255 - automatically rescaling colors");
 
     /* Allocate space for the Sun-format image. */
-    prP = mem_create(cols, rows, depth);
+    prP = mem_create(cols, rows, depthBits);
     if (!prP)
         pm_error("unable to create new pixrect");
 
     computeRaster(prP->pr_data->md_image,
                   prP->pr_data->md_linebytes,
-                  depth,
+                  depthBits,
                   cols, rows, format, maxval, xels, cht);
-
-    pnm_freearray(xels, rows);
 
     {
         int rc;
@@ -390,6 +387,21 @@ main(int argc, const char ** argv) {
         if (rc == PIX_ERR )
             pm_error("error writing rasterfile");
     }
+    mem_free(prP);
+
+    if (prColormapP) {
+        if (prColormapP->map[0])
+            free(prColormapP->map[0]);
+        if (prColormapP->map[1])
+            free(prColormapP->map[1]);
+        if (prColormapP->map[2])
+            free(prColormapP->map[2]);
+
+        free(prColormapP);
+    }
+
+    pnm_freearray(xels, rows);
+
     return 0;
 }
 

@@ -11,266 +11,367 @@
 ** implied warranty.
 */
 
+#include <stdbool.h>
 #include <limits.h>
+#include <assert.h>
 
-#include "pnm.h"
-#include "rast.h"
 #include "mallocvar.h"
+#include "buffer.h"
+#include "pnm.h"
+
+#include "rast.h"
 
 /*
 ** Semi-work-alike versions of some Sun pixrect routines.  Just enough
 ** for rasterfile reading and writing to work.
 */
 
-struct pixrect*
-mem_create(int const w,
-	   int const h,
-	   int const depth) {
+struct pixrect *
+mem_create(int const width,
+           int const height,
+           int const depth) {
+/*----------------------------------------------------------------------------
+   Caller must ensure dimensions are such that the size of the raster array
+   in the image can be represented by a signed integer.
+-----------------------------------------------------------------------------*/
+    struct pixrect *  retval;
+    struct pixrect *  pixRectP;
+    struct mpr_data * mprDataP;
 
-    struct pixrect* p;
-    struct mpr_data* m;
+    MALLOCVAR(pixRectP);
 
-    MALLOCVAR(p);
-    if ( p == NULL )
-        return NULL;
-    p->pr_ops = NULL;
-    p->pr_size.x = w;
-    p->pr_size.y = h;
-    p->pr_depth = depth;
-    MALLOCVAR(m);
-    if ( m == NULL )
-    {
-        free( p );
-        return NULL;
+    if (pixRectP) {
+        pixRectP->pr_ops    = NULL;
+        pixRectP->pr_size.x = width;
+        pixRectP->pr_size.y = height;
+        pixRectP->pr_depth  = depth;
+
+        MALLOCVAR(mprDataP);
+
+        if (mprDataP) {
+            unsigned int const lineByteCt = (width * depth + 15) / 16 * 2;
+            unsigned int const mdImageSz  = lineByteCt * height;
+
+            /* According to the documentation, linebytes is supposed to be
+               rounded up to a longword (except on 386 boxes).  However, this
+               turns out not to be the case.  In reality, all of Sun's code
+               rounds up to a short, not a long.
+            */
+            assert(width <= ((INT_MAX-15)/depth/height));
+                /* Per calling requirements */
+
+            pixRectP->pr_data = mprDataP;
+
+            mprDataP->md_linebytes = lineByteCt;
+            mprDataP->md_imageSz   = mdImageSz;
+            mprDataP->md_offset.x  = 0;
+            mprDataP->md_offset.y  = 0;
+            mprDataP->md_flags     = 0;
+
+            MALLOCARRAY(mprDataP->md_image, mdImageSz);
+
+            if (mprDataP->md_image)
+                retval = pixRectP;
+            else
+                retval = NULL;
+
+            if (retval == NULL)
+                free(mprDataP);
+        }
+        if (retval == NULL)
+            free(pixRectP);
     }
-    p->pr_data = m;
-
-    /* According to the documentation, linebytes is supposed to be rounded
-    ** up to a longword (except on 386 boxes).  However, this turns out
-    ** not to be the case.  In reality, all of Sun's code rounds up to
-    ** a short, not a long.
-    */
-    m->md_linebytes = ( w * depth + 15 ) / 16 * 2;
-    m->md_offset.x = 0;
-    m->md_offset.y = 0;
-    m->md_flags = 0;
-    MALLOCARRAY(m->md_image, m->md_linebytes * h );
-    if ( m->md_image == NULL )
-    {
-        free( m );
-        free( p );
-        return NULL;
-    }
-
-    return p;
+    return retval;
 }
 
 
 
 void
-mem_free(struct pixrect* const p) {
-    free( p->pr_data->md_image );
-    free( p->pr_data );
-    free( p );
+mem_free(struct pixrect * const pixRectP) {
+
+    free(pixRectP->pr_data->md_image);
+    free(pixRectP->pr_data);
+    free(pixRectP);
+}
+
+
+
+/* Sun rasterfile RLE raster format:
+
+   Each code represents a simple byte or a complex code.  A simple byte
+   is a single byte that is not 0x80.  A complex code is multiple bytes
+   starting with 0x80.
+
+   A complex code represents either a single 0x80 byte or a run of 2-256
+   of any byte.
+
+   A single 0x80 byte is encoded as 0x8000.
+
+   A run of 2-256 any byte is encoded as 0x80NNCC where NN is the count minus
+   1 (2 means three instances of the byte, etc.) and CC is the byte value.
+
+   As the code for a run is 3 bytes, it makes sense to encode two identical
+   bytes as two simple bytes (assuming they are not 0x80) instead of as a run.
+*/
+
+
+static void
+encodeRun(unsigned char   const c,
+          unsigned int    const count,
+          pm_Buffer *     const beimageP) {
+/*----------------------------------------------------------------------------
+   Encode into *beimageP a run of 'count' instances of byte 'c'.
+
+   Return as *encodedSizeP the size in bytes of the code produced.
+
+   There must be at least 'count' and at least 3 bytes of storage available
+   at 'beimage'.
+
+   We don't necessarily create a "run" as defined by the format; in this
+   context, we just mean a sequence (as short as 1) of identical source bytes.
+
+   Note that this encoding stands alone -- we maintain no state.  So calling
+   thrice for one 0x32 byte is quite different from calling once for three
+   0x32 bytes.
+-----------------------------------------------------------------------------*/
+    /* Note that 0x80 marks a complex code, so source value of 0x80 must be
+       treated specially.
+    */
+
+    if (count == 1 && c == 0x80) {
+        /* Special coding 0x8000 means a single 128 byte */
+        pm_buf_addByte(beimageP, 0x80);
+        pm_buf_addByte(beimageP, 0x00);
+    } else if (count > 2 || c == 0x80) {
+        /* Encode it as a run */
+        pm_buf_addByte(beimageP, 0x80);
+        assert(count <= 256); assert(count >= 1);
+        pm_buf_addByte(beimageP, count - 1);
+        pm_buf_addByte(beimageP, c);
+    } else {
+        unsigned int j;
+        for (j = 0; j < count; ++j)
+            pm_buf_addByte(beimageP, c);
+    }
+}
+
+
+
+static void
+setupDumpRtByteEncoded(struct mpr_data *   const mprDataP,
+                       struct rasterfile * const rasterFileP,
+                       pm_Buffer **        const beimagePP) {
+
+    unsigned int const beimageAllocSz =
+        mprDataP->md_imageSz * 3 / 2 + 1;  /* worst case */
+
+    pm_Buffer * beimageP;
+
+    assert(mprDataP->md_imageSz <= UINT_MAX / 3);
+        /* Because of definition of struct rasterfile */
+
+    beimageP = pm_buf_new(beimageAllocSz);
+    if (beimageP) {
+        unsigned int  count;
+        unsigned char c;
+        unsigned char pc;
+        unsigned int  inCursor;
+
+        for (inCursor = 0, count = 0;
+             inCursor < mprDataP->md_imageSz;
+             ++inCursor) {
+
+            c = mprDataP->md_image[inCursor];
+
+            if (count > 0) {
+                if (pc != c) {
+                    encodeRun(pc, count, beimageP);
+
+                    count = 0;
+                }
+            }
+            pc = c;
+            ++count;
+            if (count == 256) {
+                /* Maximum size of a run is 256, so output a run now and start
+                   building again.
+                */
+                encodeRun(c, count, beimageP);
+
+                count = 0;
+            }
+        }
+        if (count > 0)
+            encodeRun(pc, count, beimageP);
+    }
+    *beimagePP = beimageP;
+}
+
+
+
+static void
+setUpColormapDump(colormap_t *        const colormapP,
+                  struct rasterfile * const rasterFileP) {
+
+    if (!colormapP) {
+        rasterFileP->ras_maptype   = RMT_NONE;
+        rasterFileP->ras_maplength = 0;
+    } else {
+        rasterFileP->ras_maptype = colormapP->type;
+        switch (colormapP->type) {
+        case RMT_EQUAL_RGB:
+            rasterFileP->ras_maplength = colormapP->length * 3;
+            break;
+
+        case RMT_RAW:
+            rasterFileP->ras_maplength = colormapP->length;
+            break;
+
+        default:
+            pm_error("unknown colormap type");
+        }
+    }
+}
+
+
+
+static int
+writeDump(struct rasterfile     const rasterFile,
+          const colormap_t *    const colormapP,
+          int                   const type,
+          const pm_Buffer *     const beimageP,
+          const unsigned char * const mdImage,
+          FILE *                const ofP) {
+
+    pm_writebiglong(ofP, rasterFile.ras_magic    );
+    pm_writebiglong(ofP, rasterFile.ras_width    );
+    pm_writebiglong(ofP, rasterFile.ras_height   );
+    pm_writebiglong(ofP, rasterFile.ras_depth    );
+    pm_writebiglong(ofP, rasterFile.ras_length   );
+    pm_writebiglong(ofP, rasterFile.ras_type     );
+    pm_writebiglong(ofP, rasterFile.ras_maptype  );
+    pm_writebiglong(ofP, rasterFile.ras_maplength);
+
+    if (colormapP) {
+        switch (colormapP->type) {
+        case RMT_EQUAL_RGB: {
+            size_t bytesWrittenCt;
+
+            bytesWrittenCt =
+                fwrite(colormapP->map[CMX_RED], 1, colormapP->length,
+                       ofP);
+            if (bytesWrittenCt != colormapP->length)
+                return PIX_ERR;
+            bytesWrittenCt =
+                fwrite(colormapP->map[CMX_GRN], 1, colormapP->length,
+                       ofP);
+            if (bytesWrittenCt != colormapP->length)
+                return PIX_ERR;
+            bytesWrittenCt =
+                fwrite(colormapP->map[CMX_BLU], 1, colormapP->length,
+                       ofP);
+            if (bytesWrittenCt != colormapP->length)
+                return PIX_ERR;
+        } break;
+
+        case RMT_RAW: {
+            size_t bytesWrittenCt;
+
+            bytesWrittenCt =
+                fwrite(colormapP->map[CMX_RED], 1, colormapP->length, ofP);
+            if (bytesWrittenCt != colormapP->length)
+                return PIX_ERR;
+        } break;
+        }
+    }
+
+    switch (type) {
+    case RT_STANDARD:
+    case RT_FORMAT_RGB: {
+        size_t bytesWrittenCt;
+
+        bytesWrittenCt = fwrite(mdImage, 1, rasterFile.ras_length, ofP);
+        if (bytesWrittenCt != rasterFile.ras_length)
+            return PIX_ERR;
+    } break;
+
+    case RT_BYTE_ENCODED: {
+        size_t bytesWrittenCt;
+
+        bytesWrittenCt = fwrite(pm_buf_buffer(beimageP), 1,
+                                pm_buf_length(beimageP), ofP);
+        if (bytesWrittenCt != pm_buf_length(beimageP))
+            return PIX_ERR;
+    } break;
+    }
+    return 0;
 }
 
 
 
 int
-pr_dump(struct pixrect* const p,
-        FILE*           const out,
-        colormap_t*     const colormap,
-        int             const type,
-	int             const copy_flag) {
+pr_dump(struct pixrect * const pixRectP,
+        FILE *           const ofP,
+        colormap_t *     const colormapP,
+        int              const type,
+        int              const copyFlag) {
 
-    struct rasterfile h;
-    int size, besize, count;
-    unsigned char* beimage;
-    unsigned char* bp;
-    unsigned char c, pc;
-    int i, j;
+    struct rasterfile rasterFile;
+    pm_Buffer * beimageP;
+    int rc;
 
-    h.ras_magic = RAS_MAGIC;
-    h.ras_width = p->pr_size.x;
-    h.ras_height = p->pr_size.y;
-    h.ras_depth = p->pr_depth;
+    rasterFile.ras_magic  = RAS_MAGIC;
+    rasterFile.ras_width  = pixRectP->pr_size.x;
+    rasterFile.ras_height = pixRectP->pr_size.y;
+    rasterFile.ras_depth  = pixRectP->pr_depth;
 
-    h.ras_type = type;
-    switch ( type )
-    {
+    rasterFile.ras_type = type;
+
+    switch (type) {
     case RT_OLD:
-        pm_error( "This program does not know the Old rasterfile type" );
+        pm_error("This program does not know the Old rasterfile type");
+        break;
 
     case RT_FORMAT_TIFF:
-        pm_error( "This program does not know the TIFF rasterfile type" );
+        pm_error("This program does not know the TIFF rasterfile type");
+        break;
 
     case RT_FORMAT_IFF:
-        pm_error( "This program does not know the IFF rasterfile type" );
+        pm_error("This program does not know the IFF rasterfile type");
+        break;
 
     case RT_EXPERIMENTAL:
-        pm_error( "This program does not know the Experimental "
-                  "rasterfile type" );
+        pm_error("This program does not know the Experimental "
+                 "rasterfile type");
+        break;
 
     case RT_STANDARD:
     case RT_FORMAT_RGB:
-        /* Ignore hP->ras_length. */
-        h.ras_length = p->pr_size.y * p->pr_data->md_linebytes;
+        /* Ignore rasterFile.ras_length. */
+        rasterFile.ras_length = pixRectP->pr_data->md_imageSz;
         break;
 
     case RT_BYTE_ENCODED:
-        size = p->pr_size.y * p->pr_data->md_linebytes;
-        bp = p->pr_data->md_image;
-        MALLOCARRAY(beimage, size * 3 / 2);  /* worst case */
-        if ( beimage == NULL )
-            return PIX_ERR;
-        besize = 0;
-        count = 0;
-        for ( i = 0; i < size; ++i )
-        {
-            c = *bp++;
-            if ( count > 0 )
-            {
-                if ( pc != c )
-                {
-                    if ( count == 1 && pc == 128 )
-                    {
-                        beimage[besize++] = 128;
-                        beimage[besize++] = 0;
-                        count = 0;
-                    }
-                    else if ( count > 2 || pc == 128 )
-                    {
-                        beimage[besize++] = 128;
-                        beimage[besize++] = count - 1;
-                        beimage[besize++] = pc;
-                        count = 0;
-                    }
-                    else
-                    {
-                        for ( j = 0; j < count; ++j )
-                            beimage[besize++] = pc;
-                        count = 0;
-                    }
-                }
-            }
-            pc = c;
-            ++count;
-            if ( count == 256 )
-            {
-                beimage[besize++] = 128;
-                beimage[besize++] = count - 1;
-                beimage[besize++] = c;
-                count = 0;
-            }
-        }
-        if ( count > 0 )
-        {
-            if ( count == 1 && c == 128 )
-            {
-                beimage[besize++] = 128;
-                beimage[besize++] = 0;
-            }
-            else if ( count > 2 || c == 128 )
-            {
-                beimage[besize++] = 128;
-                beimage[besize++] = count - 1;
-                beimage[besize++] = c;
-            }
-            else
-            {
-                for ( j = 0; j < count; ++j )
-                    beimage[besize++] = c;
-            }
-        }
-        h.ras_length = besize;
+        setupDumpRtByteEncoded(pixRectP->pr_data, &rasterFile, &beimageP);
+        if (!beimageP)
+            pm_error("Failed to allocate memory for beimage");
+        rasterFile.ras_length = pm_buf_length(beimageP);
         break;
 
     default:
-        pm_error( "unknown rasterfile type" );
+        pm_error("unknown rasterfile type");
     }
 
-    if ( colormap == NULL )
-    {
-        h.ras_maptype = RMT_NONE;
-        h.ras_maplength = 0;
-    }
-    else
-    {
-        h.ras_maptype = colormap->type;
-        switch ( colormap->type )
-        {
-        case RMT_EQUAL_RGB:
-            h.ras_maplength = colormap->length * 3;
-            break;
+    setUpColormapDump(colormapP, &rasterFile);
 
-        case RMT_RAW:
-            h.ras_maplength = colormap->length;
-            break;
+    rc = writeDump(rasterFile, colormapP, type, beimageP,
+                   pixRectP->pr_data->md_image, ofP);
 
-        default:
-            pm_error( "unknown colormap type" );
-        }
-    }
+    if (rc == PIX_ERR)
+        pm_error("Failed to write dump to file");
 
-    if ( pm_writebiglong( out, h.ras_magic ) == -1 )
-        return PIX_ERR;
-    if ( pm_writebiglong( out, h.ras_width ) == -1 )
-        return PIX_ERR;
-    if ( pm_writebiglong( out, h.ras_height ) == -1 )
-        return PIX_ERR;
-    if ( pm_writebiglong( out, h.ras_depth ) == -1 )
-        return PIX_ERR;
-    if ( pm_writebiglong( out, h.ras_length ) == -1 )
-        return PIX_ERR;
-    if ( pm_writebiglong( out, h.ras_type ) == -1 )
-        return PIX_ERR;
-    if ( pm_writebiglong( out, h.ras_maptype ) == -1 )
-        return PIX_ERR;
-    if ( pm_writebiglong( out, h.ras_maplength ) == -1 )
-        return PIX_ERR;
-
-    if ( colormap != NULL )
-    {
-        switch ( colormap->type )
-        {
-        case RMT_EQUAL_RGB:
-            if ( fwrite( colormap->map[0], 1, colormap->length, out ) !=
-                 colormap->length )
-                return PIX_ERR;
-            if ( fwrite( colormap->map[1], 1, colormap->length, out ) !=
-                 colormap->length )
-                return PIX_ERR;
-            if ( fwrite( colormap->map[2], 1, colormap->length, out ) !=
-                 colormap->length )
-                return PIX_ERR;
-            break;
-
-        case RMT_RAW:
-            if ( fwrite( colormap->map[0], 1, colormap->length, out ) !=
-                 colormap->length )
-                return PIX_ERR;
-            break;
-        }
-    }
-
-    switch ( type )
-    {
-    case RT_STANDARD:
-    case RT_FORMAT_RGB:
-        if ( fwrite( p->pr_data->md_image, 1, h.ras_length, out ) !=
-             h.ras_length )
-            return PIX_ERR;
-        break;
-
-    case RT_BYTE_ENCODED:
-        if ( fwrite( beimage, 1, besize, out ) != besize )
-        {
-            free( beimage );
-            return PIX_ERR;
-        }
-        free( beimage );
-        break;
-    }
+    if (type == RT_BYTE_ENCODED)
+        pm_buf_destroy(beimageP);
 
     return 0;
 }
@@ -279,7 +380,7 @@ pr_dump(struct pixrect* const p,
 
 int
 pr_load_header(FILE *              const ifP,
-	       struct rasterfile * const headerP) {
+               struct rasterfile * const rasterFileP) {
 
     {
         long int magic;
@@ -295,7 +396,7 @@ pr_load_header(FILE *              const ifP,
         if (width <= 0)
             pm_error("Nonpositive width in RAST header");
         else
-            headerP->ras_width = width;
+            rasterFileP->ras_width = width;
     }
     {
         long int height;
@@ -304,7 +405,7 @@ pr_load_header(FILE *              const ifP,
         if (height <= 0)
             pm_error("Nonpositive height in RAST header");
         else
-            headerP->ras_height = height;
+            rasterFileP->ras_height = height;
     }
     {
         long int depth;
@@ -313,16 +414,21 @@ pr_load_header(FILE *              const ifP,
         if (depth <= 0)
             pm_error("Nonpositive depth in RAST header");
         else
-            headerP->ras_depth = depth;
+            rasterFileP->ras_depth = depth;
     }
-    if (headerP->ras_width >
-        ((INT_MAX-15)/headerP->ras_depth/headerP->ras_height)) {
+    /* Definition of struct rasterfile says dimensions have to allow the
+       number of bytes in the entire raster in the image to be representable
+       as a signed integer.
+    */
+    if (rasterFileP->ras_width >
+        ((INT_MAX-256)/rasterFileP->ras_depth/rasterFileP->ras_height)) {
         pm_error("Image is too large (%lu wide x %lu high x %lu deep) "
                  "for computations",
-                 headerP->ras_width,
-                 headerP->ras_height,
-                 headerP->ras_depth);
+                 rasterFileP->ras_width,
+                 rasterFileP->ras_height,
+                 rasterFileP->ras_depth);
     }
+
     {
         long int length;
         pm_readbiglong(ifP, &length);
@@ -330,11 +436,11 @@ pr_load_header(FILE *              const ifP,
         if (length < 0)
             pm_error("Negative length in RAST header");
         else
-            headerP->ras_length = length;
+            rasterFileP->ras_length = length;
     }
-    pm_readbiglong(ifP, &headerP->ras_type);
+    pm_readbiglong(ifP, &rasterFileP->ras_type);
 
-    pm_readbiglong(ifP, &headerP->ras_maptype);
+    pm_readbiglong(ifP, &rasterFileP->ras_maptype);
     {
         long int mapLength;
         pm_readbiglong(ifP, &mapLength);
@@ -342,7 +448,7 @@ pr_load_header(FILE *              const ifP,
         if (mapLength < 0)
             pm_error("Negative map length in RAST header");
         else
-            headerP->ras_maplength = mapLength;
+            rasterFileP->ras_maplength = mapLength;
     }
     return 0;
 }
@@ -350,185 +456,280 @@ pr_load_header(FILE *              const ifP,
 
 
 int
-pr_load_colormap(FILE*              const in,
-                 struct rasterfile* const hP,
-                 colormap_t*        const colormap) {
+pr_load_colormap(FILE *              const ifP,
+                 struct rasterfile * const rasterFileP,
+                 colormap_t *        const colormapP) {
+/*----------------------------------------------------------------------------
+   Read the color map from *ifP.  Return it as *colormapP, unless
+   'colormapP' is null, in which case discard it.
 
-    if ( colormap == NULL || hP->ras_maptype == RMT_NONE )
-    {
-        int i;
+   If *rasterFileP indicates this is a non-color-mapped image, discard the
+   color map and return a null color map.  (I don't know why
+   there would be a color map in the image if it is a non-color-mapped
+   image, but that's how this code has always been).
 
-        for ( i = 0; i < hP->ras_maplength; ++i )
-            if ( getc( in ) == EOF )
-                return PIX_ERR;
-    }
-    else
-    {
-        colormap->type = hP->ras_maptype;
-        switch ( hP->ras_maptype )
-        {
-        case RMT_EQUAL_RGB:
-            colormap->length = hP->ras_maplength / 3;
-            MALLOCARRAY( colormap->map[0], colormap->length );
-            if ( colormap->map[0] == NULL )
-                return PIX_ERR;
-            MALLOCARRAY( colormap->map[1], colormap->length );
-            if ( colormap->map[1] == NULL )
-            {
-                free( colormap->map[0] );
-                return PIX_ERR;
+   *rasterFileP is the properties of the image on *ifP per its header, in
+   particular the type and size of the color map.
+
+   Return value is 0 if we succeed, PIX_ERR if not.
+-----------------------------------------------------------------------------*/
+    int retval;
+
+    if (!colormapP || rasterFileP->ras_maptype == RMT_NONE) {
+        unsigned int i;
+
+        if (colormapP) {
+            colormapP->map[CMX_RED] = NULL;
+            colormapP->map[CMX_GRN] = NULL;
+            colormapP->map[CMX_BLU] = NULL;
+        }
+        for (i = 0, retval = 0;
+             i < rasterFileP->ras_maplength && retval == 0;
+             ++i) {
+
+            int c;
+            c = getc(ifP);
+            if (c == EOF)
+                retval = PIX_ERR;
+        }
+    } else {
+        colormapP->type = rasterFileP->ras_maptype;
+        switch (rasterFileP->ras_maptype) {
+        case RMT_EQUAL_RGB: {
+            unsigned int const mapLength = rasterFileP->ras_maplength / 3;
+            MALLOCARRAY(colormapP->map[CMX_RED], mapLength);
+            if (!colormapP->map[CMX_RED])
+                retval = PIX_ERR;
+            else {
+                MALLOCARRAY(colormapP->map[CMX_GRN], mapLength);
+                if (!colormapP->map[CMX_GRN])
+                    retval = PIX_ERR;
+                else {
+                    MALLOCARRAY(colormapP->map[CMX_BLU], mapLength);
+                    if (!colormapP->map[CMX_BLU])
+                        retval = PIX_ERR;
+                    else {
+                        unsigned int i;
+                        bool failed;
+                        for (i = CMX_RED, failed = false;
+                             i <= CMX_BLU && !failed;
+                             ++i) {
+                            size_t bytesReadCt;
+
+                            bytesReadCt = fread(colormapP->map[i], 1,
+                                                mapLength, ifP);
+                            failed = (bytesReadCt != mapLength);
+                        }
+                        if (failed)
+                            retval = PIX_ERR;
+                        else {
+                            colormapP->length = mapLength;
+                            retval = 0;
+                        }
+                        if (retval == PIX_ERR)
+                            free(colormapP->map[CMX_BLU]);
+                    }
+                    if (retval == PIX_ERR)
+                        free(colormapP->map[CMX_GRN]);
+                }
+                if (retval == PIX_ERR)
+                    free(colormapP->map[CMX_RED]);
             }
-            MALLOCARRAY( colormap->map[2], colormap->length );
-            if ( colormap->map[2] == NULL )
-            {
-                free( colormap->map[0] );
-                free( colormap->map[1] );
-                return PIX_ERR;
-            }
-            if ( fread( colormap->map[0], 1, colormap->length, in ) !=
-                 colormap->length ||
-                 fread( colormap->map[1], 1, colormap->length, in ) !=
-                 colormap->length ||
-                 fread( colormap->map[2], 1, colormap->length, in ) !=
-                 colormap->length )
-            {
-                free( colormap->map[0] );
-                free( colormap->map[1] );
-                free( colormap->map[2] );
-                return PIX_ERR;
-            }
-            break;
+        } break;
 
         case RMT_RAW: {
-            size_t bytesRead;
+            MALLOCARRAY(colormapP->map[CMX_RED], rasterFileP->ras_maplength);
+            if (!colormapP->map[CMX_RED])
+                retval = PIX_ERR;
+            else {
+                size_t bytesRead;
 
-            colormap->length = hP->ras_maplength;
-            MALLOCARRAY( colormap->map[0], colormap->length );
-            if ( colormap->map[0] == NULL )
-                return PIX_ERR;
-            colormap->map[2] = colormap->map[1] = colormap->map[0];
-            bytesRead = fread( colormap->map[0], 1, hP->ras_maplength, in );
-            if ( bytesRead != hP->ras_maplength )
-            {
-                free( colormap->map[0] );
-                return PIX_ERR;
+                bytesRead = fread(colormapP->map[CMX_RED], 1,
+                                  rasterFileP->ras_maplength, ifP);
+                if (bytesRead != rasterFileP->ras_maplength)
+                    retval = PIX_ERR;
+                else {
+                    colormapP->map[CMX_GRN] = colormapP->map[CMX_RED];
+                    colormapP->map[CMX_BLU] = colormapP->map[CMX_RED];
+
+                    colormapP->length = rasterFileP->ras_maplength;
+
+                    retval = 0;
+                }
+                if (retval == PIX_ERR)
+                    free(colormapP->map[0]);
             }
-        }
-            break;
+            } break;
 
         default:
-            pm_error( "unknown colormap type" );
+            pm_error("unknown colormap type");
         }
     }
-    return 0;
+    return retval;
 }
 
 
 
-struct pixrect*
-pr_load_image(FILE*              const in,
-              struct rasterfile* const hP,
-              colormap_t*        const colormap) {
+static void
+loadRgb(FILE *                  const ifP,
+        const struct mpr_data * const mprDataP,
+        bool *                  const failedP) {
 
-    struct pixrect* p;
-    unsigned char* beimage;
-    unsigned char* bep;
-    unsigned char* bp;
-    unsigned char c;
-    int i;
-    int j, count;
+    size_t bytesReadCt;
 
-    p = mem_create( hP->ras_width, hP->ras_height, hP->ras_depth );
-    if ( p == NULL )
-        return NULL;
+    bytesReadCt = fread(mprDataP->md_image, 1,
+                        mprDataP->md_imageSz, ifP);
 
-    switch ( hP->ras_type )
-    {
-    case RT_OLD:
-        pm_error( "This program does not know the Old rasterfile type" );
+    *failedP = (bytesReadCt != mprDataP->md_imageSz);
+}
 
-    case RT_FORMAT_TIFF:
-        pm_error( "This program does not know the TIFF rasterfile type" );
 
-    case RT_FORMAT_IFF:
-        pm_error( "This program does not know the IFF rasterfile type" );
 
-    case RT_EXPERIMENTAL:
-        pm_error( "This program does not know the Experimental "
-                  "rasterfile type" );
+static void
+loadByteEncoded(FILE *                    const ifP,
+                unsigned int              const beImageSz,
+                const struct mpr_data *   const mprDataP,
+                bool *                    const failedP) {
+/*----------------------------------------------------------------------------
+   Load the raster from file *ifP, assuming it is in byte encoded format.
 
-    case RT_STANDARD:
-    case RT_FORMAT_RGB:
-        /* Ignore hP->ras_length. */
-        i = p->pr_size.y * p->pr_data->md_linebytes;
-        if ( fread( p->pr_data->md_image, 1, i, in ) != i )
-        {
-            mem_free( p );
-            return NULL;
-        }
-        break;
+   The raster is 'beImageSz' bytes long in the file.
 
-    case RT_BYTE_ENCODED:
-        MALLOCARRAY( beimage, hP->ras_length );
-        if ( beimage == NULL )
-        {
-            mem_free( p );
-            return NULL;
-        }
-        if ( fread( beimage, 1, hP->ras_length, in ) != hP->ras_length )
-        {
-            mem_free( p );
-            free( beimage );
-            return NULL;
-        }
-        bep = beimage;
-        bp = p->pr_data->md_image;
-        for ( i = 0; i < hP->ras_length; )
-        {
-            c = *bep++;
-            if ( c == 128 )
-            {
-                if (bep >= beimage + hP->ras_length)
-                    return NULL;
-                count = ( *bep++ ) + 1;
-                if ( count == 1 )
-                {
-                    if (bp >= p->pr_data->md_image +
-                        p->pr_size.y * p->pr_data->md_linebytes)
-                        return NULL;
-                    *bp++ = 128;
-                    i += 2;
-                }
-                else
-                {
-                    if (bep >= beimage + hP->ras_length)
-                        return NULL;
-                    c = *bep++;
-                    if (bp + count > p->pr_data->md_image +
-                        p->pr_size.y * p->pr_data->md_linebytes)
-                        return NULL;
-                    for ( j = 0; j < count; ++j )
-                        *bp++ = c;
-                    i += 3;
+   Return the decoded raster in *mprDataP.
+
+   Return *failedP == true iff we fail to load and decode the raster.
+   These are the ways we can fail:
+
+     - We encounter I/O error
+     - File ends before 'beImageSz' bytes
+     - Because of invalid coding at the end of the raster. the raster ends in
+       the middle of a code
+     - *mprDataP does not have enough space allocated for the decoded raster
+-----------------------------------------------------------------------------*/
+    unsigned char * beimage;
+
+    MALLOCARRAY(beimage, beImageSz);
+    if (!beimage)
+        *failedP = true;
+    else {
+        size_t bytesReadCt;
+
+        bytesReadCt = fread(beimage, 1, beImageSz, ifP);
+        if (bytesReadCt != beImageSz)
+            *failedP = true;
+        else {
+            unsigned char * const mdImage   = mprDataP->md_image;
+            unsigned int    const mdImageSz = mprDataP->md_imageSz;
+
+            unsigned int inCursor, outCursor;
+
+            for (inCursor = 0, inCursor = 0, outCursor = 0, *failedP = false;
+                 inCursor < beImageSz && !*failedP; ) {
+
+                unsigned char const c = beimage[inCursor++];
+
+                if (c == 0x80) {
+                    /* It is a complex code */
+                    if (inCursor >= beImageSz)
+                        *failedP = true;
+                    else {
+                        unsigned int const countFld = beimage[inCursor++];
+                        if (countFld == 0) {
+                            /* It is the complex code for single 0x80 */
+                            if (outCursor >= mdImageSz)
+                                *failedP = true;
+                            else
+                                mdImage[outCursor++] = 0x80;
+                        } else {
+                            /* It is a complex code for a run */
+                            if (inCursor >= beImageSz)
+                                *failedP = true;
+                            else {
+                                unsigned int  const count = countFld + 1;
+                                unsigned char const c = beimage[inCursor++];
+
+                                if (outCursor + count > mdImageSz)
+                                    *failedP = true;
+                                else {
+                                    unsigned int j;
+                                    for (j = 0; j < count; ++j)
+                                        mdImage[outCursor++] = c;
+                                }
+                            }
+                        }
+                    }
+                } else {
+                    /* It is a simple single-byte code */
+                    if (outCursor >= mdImageSz)
+                        *failedP = true;
+                    else
+                        mdImage[outCursor++] = c;
                 }
             }
-            else
-            {
-                if (bp >= p->pr_data->md_image +
-                    p->pr_size.y * p->pr_data->md_linebytes)
-                    return NULL;
-                *bp++ = c;
-                ++i;
-            }
         }
-        free( beimage );
-        break;
-
-    default:
-        pm_error( "unknown rasterfile type" );
+        free(beimage);
     }
+}
 
-    return p;
+
+
+struct pixrect *
+pr_load_image(FILE *                    const ifP,
+              const struct rasterfile * const rasterFileP,
+              colormap_t *              const colormapP) {
+
+    struct pixrect * retval;
+    struct pixrect * pixRectP;
+    bool failed;
+
+    assert(rasterFileP->ras_width <=
+           ((INT_MAX-15)/rasterFileP->ras_depth/rasterFileP->ras_height));
+        /* Definition of struct rasterfile */
+
+    pixRectP =
+        mem_create(rasterFileP->ras_width,
+                   rasterFileP->ras_height,
+                   rasterFileP->ras_depth);
+    if (!pixRectP)
+        retval = NULL;
+    else {
+        switch (rasterFileP->ras_type) {
+        case RT_OLD:
+            pm_error("This program does not know the Old rasterfile type");
+
+        case RT_FORMAT_TIFF:
+            pm_error("This program does not know the TIFF rasterfile type");
+
+        case RT_FORMAT_IFF:
+            pm_error("This program does not know the IFF rasterfile type");
+
+        case RT_EXPERIMENTAL:
+            pm_error("This program does not know the Experimental "
+                     "rasterfile type");
+
+        case RT_STANDARD:
+        case RT_FORMAT_RGB:
+            /* Ignore rasterFileP->ras_length. */
+
+            loadRgb(ifP, pixRectP->pr_data, &failed);
+            break;
+
+        case RT_BYTE_ENCODED:
+            loadByteEncoded(ifP, rasterFileP->ras_length, pixRectP->pr_data,
+                            &failed);
+            break;
+
+        default:
+            pm_error("unknown rasterfile type");
+        }
+
+        if (failed) {
+            mem_free(pixRectP);
+            retval = NULL;
+        } else
+            retval = pixRectP;
+    }
+    return retval;
 }
 
 

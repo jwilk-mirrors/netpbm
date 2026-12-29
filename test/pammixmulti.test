@@ -1,0 +1,94 @@
+#! /bin/sh
+# This script tests: pammixmulti
+# Also requires: pgmmake pbmmake pgmhist pgmramp pamarith pnmpsnr
+
+PATH=$PATH:~/p/bin/
+
+tmpdir=${tmpdir:-/tmp}
+gray10_pgm=${tmpdir}/gray10.pgm
+gray80_pgm=${tmpdir}/gray80.pgm
+
+echo "Test 1."
+ 
+pgmmake 0.10 100 100 -maxval 99 > ${gray10_pgm}
+pgmmake 0.80 100 100 -maxval 99 > ${gray80_pgm}
+ 
+pammixmulti -blend=average ${gray10_pgm} ${gray80_pgm} | pgmhist
+pammixmulti -blend=average ${gray80_pgm} ${gray10_pgm} | pgmhist
+ 
+echo "Test 2."
+
+pbmmake -g 100 100 | pammixmulti -blend=mask -maskfile=- -randomseed=8135 \
+    ${gray10_pgm} ${gray80_pgm} | pgmhist
+
+echo "Test 3a.  Should print ok three times"
+
+# output varies but we know the distribution
+# mean = 5000
+# standard deviation = 50
+
+# 95% of tries should produce pixel counts within the range:
+# mean - 1.96 * sd , mean + 1.96 * sd
+
+for seed in `seq 8164 29 8222`
+  do
+  pammixmulti -blend=random -randomseed=$seed ${gray10_pgm} ${gray80_pgm} |\
+      pgmhist -mach |\
+      awk '$1==10 { print ( $2 > 4902 && $2 < 5098 ) ? "ok" : "out of 95% range"}'
+  done
+
+
+echo "Test 3b.  Should print ok twice"
+
+for seed in 8251 8280
+  do
+  pammixmulti -blend=random -randomseed=$seed ${gray10_pgm} ${gray80_pgm} |\
+      pgmhist -mach |
+      awk '$1==79 { print ( $2 > 4902 && $2 < 5098 ) ? "ok" : "out of 95% range"}' 
+done
+
+rm ${gray10_pgm} ${gray80_pgm}
+
+
+gray20_pgm=${tmpdir}/gray20.pgm
+ramp_pgm=${tmpdir}/ramp.pgm
+arith_pgm=${tmpdir}/arith.pgm
+
+# pamarith -mean and pammixmulti produce slightly different output files.
+# Mitigate by using a large maxval.
+
+echo "Test 4.  Should print match"
+
+pgmmake 0.2 16 1 -maxval=65535 > ${gray20_pgm}
+pgmramp -lr 16 1 -maxval=65535 > ${ramp_pgm}
+
+pamarith -mean ${ramp_pgm} ${gray20_pgm} > ${arith_pgm} 
+pammixmulti ${ramp_pgm} ${gray20_pgm} | \
+    pnmpsnr -target=99 ${arith_pgm} -
+
+rm ${ramp_pgm} ${gray20_pgm} ${arith_pgm}
+
+
+echo "Test Invalid"
+
+. ./test-invalid.inc
+
+# Missing or invalid input file
+
+invCmd "pammixmulti /dev/null"
+invCmd "pammixmulti maze.pbm /dev/null"
+invCmd "pammixmulti"
+
+# Missing or invalid mask file
+
+invCmd "pammixmulti -blend=mask testgrid.pbm testgrid.pbm"
+invCmd "pammixmulti -blend=mask -maskfile=/dev/null testgrid.pbm testgrid.pbm"
+
+# Image width height disagreement
+
+invCmd "pammixmulti testgrid.pbm maze.pbm"
+invCmd "pammixmulti testgrid.pbm testgrid.pbm maze.pbm"
+
+# Invalid stdev value
+
+invCmd "pammixmulti -blend=mask -maskfile=testgrid.pbm -stdev=-0.1 testgrid.pbm testgrid.pbm"

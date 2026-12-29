@@ -461,27 +461,23 @@ mpack(tuple *         const tupleRow,
 
 
 
-static int
-adjustDimensions(unsigned int   const w,
-                 unsigned int   const h,
-                 unsigned int * const awP,
-                 unsigned int * const ahP) {
+static void
+adjustDimensions(unsigned int   const width,
+                 unsigned int   const height,
+                 unsigned int * const adjustedWidthP,
+                 unsigned int * const adjustedHeightP) {
+/*----------------------------------------------------------------------------
+   Adjust the dimensions 'width' and 'height' to dimensions compatible with
+   the Pilot.  To wit, at least 160x160 and a multiple of 16 wide.
 
-    unsigned int provW, provH;
+   Return the adjusted dimensions as *adjustedWidthP and *adjustedHeightP,
+   respectively.
+-----------------------------------------------------------------------------*/
+    unsigned int const roundedWidth  = ROUNDUP(width,  16);
 
-    provW = w;
-    provH = h;
-    if (provW % 16 != 0)
-        provW += 16 - (provW % 16);
-    if (provW < 160)
-        provW = 160;
-    if (provH < 160)
-        provH = 160;
+    *adjustedWidthP = MAX(160, roundedWidth);
 
-    *awP = provW;
-    *ahP = provH;
-
-    return w == provW && h == provH;
+    *adjustedHeightP = MAX(160, height);
 }
 
 

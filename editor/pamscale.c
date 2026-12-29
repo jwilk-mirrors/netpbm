@@ -33,6 +33,7 @@
 
 #include "pm_c_util.h"
 #include "mallocvar.h"
+#include "nstring.h"
 #include "shhopt.h"
 #include "pam.h"
 
@@ -584,22 +585,30 @@ parseScaleParms(int                   const argc,
         pm_error("With no dimension options, you must supply at least "
                  "one parameter: the scale factor.");
     else {
-        cmdlineP->xscale = cmdlineP->yscale = atof(argv[1]);
+        float scaleArg;
+        const char * error;
 
-        if (cmdlineP->xscale <= 0.0)
-            pm_error("The scale parameter %s is not a positive number.",
-                     argv[1]);
+        pm_string_to_float(argv[1], &scaleArg, &error);
+
+        if (error)
+            pm_error("Invalid scale parameter.  %s", error);
         else {
-            if (argc-1 < 2)
-                cmdlineP->inputFileName = "-";
-            else {
-                cmdlineP->inputFileName = argv[2];
+            cmdlineP->xscale = cmdlineP->yscale = scaleArg;
 
-                if (argc-1 > 2)
-                    pm_error("Too many arguments.  There are at most two "
-                             "arguments with this set of options: "
-                             "scale factor and input file name.  "
-                             "You specified %u", argc-1);
+            if (cmdlineP->xscale <= 0.0)
+                pm_error("The scale parameter %g is not positive.", scaleArg);
+            else {
+                if (argc-1 < 2)
+                    cmdlineP->inputFileName = "-";
+                else {
+                    cmdlineP->inputFileName = argv[2];
+
+                    if (argc-1 > 2)
+                        pm_error("Too many arguments.  There are at most two "
+                                 "arguments with this set of options: "
+                                 "scale factor and input file name.  "
+                                 "You specified %u", argc-1);
+                }
             }
         }
     }

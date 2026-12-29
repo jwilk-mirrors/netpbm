@@ -38,13 +38,7 @@ enum Orientation {TOPBOTTOM, LEFTRIGHT};
 enum Justification {JUST_CENTER, JUST_MIN, JUST_MAX};
   /* Justification of images in concatenation */
 
-/* FOPEN_MAX is usually defined in stdio.h, PATH_MAX in limits.h
-   Given below are typical values.  Adjust as necessary.
- */
-
-#ifndef FOPEN_MAX
-  #define FOPEN_MAX 16
-#endif
+/* PATH_MAX is usually defined in limits.h. */
 
 #ifndef PATH_MAX
   #define PATH_MAX 255
@@ -149,7 +143,7 @@ parseCommandLine(int argc, const char ** const argv,
 
     if (jtop + jbottom + jleft + jright + jcenter > 1)
         pm_error("You may specify only one of -jtop, -jbottom, "
-                 "-jleft, and -jright");
+                 "-jleft, -jright, and -jcenter");
     else {
         switch (cmdlineP->orientation) {
         case LEFTRIGHT:
@@ -234,12 +228,15 @@ createInFileListFmFile(const char  *        const listFileNm,
     FILE * const lfP = pm_openr(listFileNm);
 
     const char ** inputFileNm;
+    unsigned int inputFileAlloc;
+        /* Number of elements allocated for inputFileNm[] */
     unsigned int inputFileCt;
     unsigned int emptyLineCt;
     unsigned int stdinCt;
     int eof;
 
-    MALLOCARRAY_NOFAIL(inputFileNm, FOPEN_MAX);
+    inputFileNm    = NULL;
+    inputFileAlloc = 0;
 
     for (inputFileCt = emptyLineCt = stdinCt = eof = 0; !eof; ) {
 
@@ -257,19 +254,28 @@ createInFileListFmFile(const char  *        const listFileNm,
                 ++emptyLineCt;
             else if (lineLen > PATH_MAX)
                 pm_error("Path/file name in list file is too long "
-                         "(%u bytes).  Maximum is %u bytes",
+                         "(%u bytes).  Maximum allowded by OS is %u bytes",
                          (unsigned)lineLen, PATH_MAX);
             else /* 0 < lineLen < PATH_MAX */ {
-                if (inputFileCt >= FOPEN_MAX)
-                    pm_error("Too many files in list file.  Maximum is %u",
-                             FOPEN_MAX);
-                else {
-                    inputFileNm[inputFileCt] = buf;
-                    ++inputFileCt;
-                    if (streq(buf, "-"))
-                        ++stdinCt;
+                if (inputFileCt >= inputFileAlloc) {
+                    /* Allocate more space in inputFileAlloc[] */
+                    if (inputFileAlloc > UINT_MAX / 2)
+                        pm_error("Too many input files for computation ");
+
+                    inputFileAlloc = MAX(16, MIN(inputFileAlloc * 2,
+                                                 inputFileAlloc + 65536));
+                    REALLOCARRAY(inputFileNm, inputFileAlloc);
+                    if (!inputFileNm) {
+                        pm_error("Failed to allocate memory for a list of %u "
+                                 "input files", inputFileAlloc);
+                    }
                 }
+                inputFileNm[inputFileCt] = pm_strdup(buf);
+                ++inputFileCt;
+                if (streq(buf, "-"))
+                    ++stdinCt;
             }
+            free(buf);
         }
     }
 
@@ -374,13 +380,6 @@ typedef struct {
     bool mustCreateOpacity;
         /* The opacity plane value must be set to opaque */
 
-    bool mustPadZero;
-        /* Where the target tuple type is deeper than the source tuple
-           type, all higher numbered planes must be cleared to zero.
-
-           This is mutually exclusive with the rest of the musts.
-        */
-
 } TtTransform;
 
 
@@ -407,12 +406,10 @@ ttXformForImg(const struct pam * const inpamP,
              (outpamP->have_opacity && inpamP->have_opacity));
         retval.mustCreateOpacity  =
             (outpamP->have_opacity && !inpamP->have_opacity);
-        retval.mustPadZero = false;
     } else {
         retval.mustPromoteColor   = false;
         retval.mustPromoteOpacity = false;
         retval.mustCreateOpacity  = false;
-        retval.mustPadZero        = true;
     }
     return retval;
 }
@@ -423,32 +420,34 @@ static void
 reportPlans(unsigned int       const fileCt,
             const struct pam * const outpamP) {
 
+    /* N.B. the plainness aspect of outpamP->format (PBM_FORMAT vs
+       RPBM_FORMAT) is irrelevant.  The plainness of the output is controlled
+       by libnetpbm global variable pm_plain_output.
+    */
+
+    const char * const plainness = pm_plain_output ? "Plain" : "Raw";
+
     pm_message("Concatenating %u input images", fileCt);
 
     pm_message("Output width, height, depth: %u x %u x %u",
                outpamP->width, outpamP->height, outpamP->depth);
 
     if (outpamP->format == RPBM_FORMAT)
-        pm_message("Using PBM fast path and producing raw PBM output");
-    else if (outpamP->format == PBM_FORMAT)
-        pm_message("Output format: Plain PBM");
+        pm_message("Using PBM fast path");
+
+    if (PAM_FORMAT_TYPE(outpamP->format) == PBM_TYPE)
+        pm_message("Output format: %s PBM", plainness);
     else {
         pm_message("Output maxval (max of all inputs): %lu", outpamP->maxval);
 
-        switch (outpamP->format) {
-        case PGM_FORMAT:
-            pm_message("Output format: Plain PGM");
+        switch (PAM_FORMAT_TYPE(outpamP->format)) {
+        case PGM_TYPE:
+            pm_message("Output format: %s PGM", plainness);
             break;
-        case RPGM_FORMAT:
-            pm_message("Output format: Raw PGM");
+        case PPM_TYPE:
+            pm_message("Output format: %s PPM", plainness);
             break;
-        case PPM_FORMAT:
-            pm_message("Output format: Plain PPM");
-            break;
-        case RPPM_FORMAT:
-            pm_message("Output format: Raw PPM");
-            break;
-        case PAM_FORMAT:
+        case PAM_TYPE:
             pm_message("Output format: PAM");
 
             if (strlen(outpamP->tuple_type) > 0)
@@ -503,7 +502,7 @@ computeOutputParms(unsigned int       const fileCt,
 
         if (!firstTupletype)
             firstTupletype = inpamP->tuple_type;
-        if (inpamP->tuple_type != firstTupletype)
+        if (!streq(inpamP->tuple_type, firstTupletype))
             allSameTt = false;
 
         if (inpamP->visual) {
@@ -932,17 +931,21 @@ padPlanesRow(const struct pam *  const inpamP,
 -----------------------------------------------------------------------------*/
     TtTransform const ttTransform = ttXformForImg(inpamP, outpamP);
 
+    unsigned int firstZeroPadPlane;
+        /* Number of first plane that needs to be set to zero as padding. */
+
+    firstZeroPadPlane = inpamP->depth;  /* initial assumption */
+
     assert(inpamP->allocation_depth >= outpamP->depth);
 
     if (ttTransform.mustPromoteOpacity) {
         unsigned int col;
 
-        assert(outpamP->depth >= PAM_TRN_PLANE);
-
         for (col = 0; col < inpamP->width; ++col) {
             outrow[col][outpamP->opacity_plane] =
                 outrow[col][inpamP->opacity_plane];
         }
+        firstZeroPadPlane = MAX(firstZeroPadPlane, outpamP->opacity_plane + 1);
     }
     if (ttTransform.mustPromoteColor) {
         unsigned int col;
@@ -955,6 +958,7 @@ padPlanesRow(const struct pam *  const inpamP,
             outrow[col][PAM_GRN_PLANE] = outrow[col][0];
             outrow[col][PAM_BLU_PLANE] = outrow[col][0];
         }
+        firstZeroPadPlane = MAX(firstZeroPadPlane, PAM_BLU_PLANE + 1);
     }
 
     if (ttTransform.mustCreateOpacity) {
@@ -962,12 +966,14 @@ padPlanesRow(const struct pam *  const inpamP,
 
         for (col = 0; col < inpamP->width; ++col)
             outrow[col][outpamP->opacity_plane] = outpamP->maxval;
+
+        firstZeroPadPlane = MAX(firstZeroPadPlane, outpamP->opacity_plane + 1);
     }
 
-    if (ttTransform.mustPadZero) {
+    {
         unsigned int plane;
 
-        for (plane = inpamP->depth; plane < outpamP->depth; ++plane) {
+        for (plane = firstZeroPadPlane; plane < outpamP->depth; ++plane) {
             unsigned int col;
 
             for (col = 0; col < inpamP->width; ++col)
@@ -1331,7 +1337,7 @@ concatenateTopBottomGen(const struct pam *  const outpamP,
         unsigned int startRow;
         bool backChanged;
             /* The background color is different from that of the previous
-               input image.
+               input image or there is no previous input image.
             */
 
         if (inpamP->width == outpamP->width) {
@@ -1351,7 +1357,7 @@ concatenateTopBottomGen(const struct pam *  const outpamP,
 
                 backChanged =
                     fileSeq == 0 ||
-                        pnm_tupleequal(outpamP, background, backgroundPrev);
+                        !pnm_tupleequal(outpamP, background, backgroundPrev);
                 pnm_freepamtuple(backgroundPrev);
 
                 startRow = 1;

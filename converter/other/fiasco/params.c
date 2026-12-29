@@ -25,7 +25,6 @@
 #include <assert.h>
 #include <stdio.h>
 #include <ctype.h>
-#include <math.h>                       /* strtod() on SUN sparc */
 
 #include <stdlib.h>
 #include <string.h>
@@ -95,13 +94,13 @@ setParameter(param_t *    const parameter,
         parameter->value.i = data;
     } break;
     case PFLOAT: {
-        double      data;
-        char        *endptr;
+        double       data;
+        const char * error;
 
-        data = strtod (value, &endptr);
-        if (*endptr != '\0' || endptr == value)
-           pm_message("Invalid value `%s' converted to %f",
-                      value, (double) data);
+        pm_string_to_double(value, &data, &error);
+        if (error)
+            pm_error("Invalid floating point parameter value '%s'.  %s",
+                     value, error);
         parameter->value.f = data;
     } break;
     case PSTR:

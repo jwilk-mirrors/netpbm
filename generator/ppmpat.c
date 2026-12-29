@@ -1233,7 +1233,12 @@ poles(pixel **           const pixels,
 
 #define SQUIGS 5
 #define SQ_POINTS 7
-#define SQ_MAXCIRCLE_POINTS 5000
+#define SQ_MAXCIRCLE_POINTS 8000
+    /* Enough for any image ppmd_linep() can draw in: its dimensions are
+       limited to 32767, so a squig radius to 1213, and ppmd_circlep() draws a
+       little over 6 points per unit of radius.  See radius calculation in
+       function squig().
+    */
 
 struct Squig {
     unsigned int circleCt;
@@ -1280,6 +1285,10 @@ sqMeasureCircleDrawproc(pixel**      const pixels,
     const SqClientData * const sqClientDataP = clientdata;
 
     struct Squig * const squigP = sqClientDataP->squigP;
+
+    if (squigP->circleCt >= SQ_MAXCIRCLE_POINTS)
+        pm_error("Image is too large for the -squig pattern: %u x %u",
+                 cols, rows);
 
     squigP->off[squigP->circleCt++] = p;
 }
@@ -1518,21 +1527,21 @@ squig(pixel **           const pixels,
     for (i = SQUIGS; i > 0; --i) {
         unsigned int const radius = (cols + rows) / 2 / (25 + i * 2);
 
-        struct Squig squig;
-
+        struct Squig * squigP;
         SqClientData sqClientData;
 
         ppmd_point c[SQ_POINTS];
         ppmd_point p0, p1, p2, p3;
 
-        squig.circleCt = 0;
+	 MALLOCVAR_NOFAIL(squigP);	
+        squigP->circleCt = 0;
 
-        sqClientData.squigP = &squig;
+        sqClientData.squigP = squigP;
 
         ppmd_circlep(pixels, cols, rows, maxval,
                      ppmd_makePoint(0, 0), radius,
                      sqMeasureCircleDrawproc, &sqClientData);
-        sqAssignColors(squig.circleCt, maxval, colorTableP, squig.color,
+        sqAssignColors(squigP->circleCt, maxval, colorTableP, squigP->color,
                        randStP);
 
         chooseWrapAroundPoint(cols, rows, &c[0], &c[SQ_POINTS-1],
@@ -1560,6 +1569,8 @@ squig(pixel **           const pixels,
         ppmd_linep(
             pixels, cols, rows, maxval, p2, p3,
             sqRainbowCircleDrawproc, &sqClientData);
+
+        free(squigP);
     }
 }
 

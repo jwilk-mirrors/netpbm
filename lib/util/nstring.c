@@ -19,6 +19,7 @@
 #include <stdarg.h>
 #include <assert.h>
 #include <errno.h>
+#include <math.h>
 
 #include "pm.h"
 #include "pm_c_util.h"
@@ -320,10 +321,15 @@ pm_string_to_int(const char *   const string,
 
 
 void
-pm_string_to_uint(const char *   const string,
-                  unsigned int * const uintP,
-                  const char **  const errorP) {
+pm_string_to_ulong(const char *    const string,
+                   unsigned long * const ulongP,
+                   const char **   const errorP) {
+/*----------------------------------------------------------------------------
+   Interpret 'string' as an unsigned long integer.
 
+   But reject it if the number is too long to be also represented as a signed
+   long integer.
+-----------------------------------------------------------------------------*/
     /* We can't use 'strtoul'.  Contrary to expectations, though as
        designed, it returns junk if there is a minus sign.
     */
@@ -336,14 +342,201 @@ pm_string_to_uint(const char *   const string,
         if (longValue < 0)
             pm_asprintf(errorP, "Number is negative");
         else {
-            if ((unsigned int)longValue != longValue)
+            *ulongP = (unsigned long)longValue;
+            *errorP = NULL;
+        }
+    }
+}
+
+
+
+void
+pm_string_to_uint(const char *   const string,
+                  unsigned int * const uintP,
+                  const char **  const errorP) {
+
+    unsigned long ulongValue;
+
+    pm_string_to_ulong(string, &ulongValue, errorP);
+
+    if (!*errorP) {
+        if ((unsigned int)ulongValue != ulongValue)
+            pm_asprintf(errorP, "Number is too large for computation");
+        else {
+            *uintP = (unsigned int)ulongValue;
+            *errorP = NULL;
+        }
+    }
+}
+
+
+
+void
+pm_string_to_float(const char *  const string,
+                   float *       const floatP,
+                   const char ** const errorP) {
+/*----------------------------------------------------------------------------
+   Convert numeral 'string' to a number and return it as *floatP.
+
+   'string' can be in any of the formats recognized by 'strtof', e.g.
+   0.45, 4.5E6, 25E-6, deadbeef.feed.  If 'string' is not in any such format,
+   we fail.
+
+   We do not return infinity or NaN (not a number).  If 'string' represents
+   one of those values, we fail.
+
+   If we fail, we return a text description of why as *errorP as an ASCIIZ
+   string in newly malloced storage.  If we succeed, we return *errorP = NULL.
+-----------------------------------------------------------------------------*/
+    if (strlen(string) == 0)
+        pm_asprintf(errorP, "Value is a null string");
+    else {
+        char * tailptr;
+
+        /* strtof() does a bizarre thing where if the number is out
+           of range, it returns a clamped value but tells you about it
+           by setting errno = ERANGE.  If it is not out of range,
+           strtof() leaves errno alone.
+        */
+        errno = 0;  /* So we can tell if strtof() overflowed */
+
+        *floatP = strtof(string, &tailptr);
+
+        if (*tailptr != '\0')
+            pm_asprintf(errorP, "Non-numeric crap in string: '%s'", tailptr);
+        else {
+             if (errno == ERANGE)
+                 pm_asprintf(errorP, "Number is too large for computation");
+             else {
+                 if (isinf(*floatP)) {
+                     pm_asprintf(errorP, "value is infinity");
+                 } else if (isnan(*floatP)) {
+                     pm_asprintf(errorP,
+                                 "value is explicit NaN (not a number)");
+                 } else
+                     *errorP = NULL;
+             }
+        }
+    }
+}
+
+
+
+void
+pm_string_to_double(const char *  const string,
+                    double *      const doubleP,
+                    const char ** const errorP) {
+/*----------------------------------------------------------------------------
+   Same as 'pm_string_to_float', but for the higher precision and range
+   'double' C type.
+-----------------------------------------------------------------------------*/
+    if (strlen(string) == 0)
+        pm_asprintf(errorP, "Value is a null string");
+    else {
+        char * tailptr;
+
+        /* strtod() does a bizarre thing where if the number is out
+           of range, it returns a clamped value but tells you about it
+           by setting errno = ERANGE.  If it is not out of range,
+           strtod() leaves errno alone.
+        */
+        errno = 0;  /* So we can tell if strtod() overflowed */
+
+        *doubleP = strtod(string, &tailptr);
+
+        if (*tailptr != '\0')
+            pm_asprintf(errorP, "Non-numeric crap in string: '%s'", tailptr);
+        else {
+             if (errno == ERANGE)
+                 pm_asprintf(errorP, "Number is too large for computation");
+             else {
+                 if (isinf(*doubleP)) {
+                     pm_asprintf(errorP, "value is infinity");
+                 } else if (isnan(*doubleP)) {
+                     pm_asprintf(errorP,
+                                 "value is explicit NaN (not a number)");
+                 } else
+                     *errorP = NULL;
+             }
+        }
+    }
+}
+
+
+
+static void
+fractionStringToDouble(const char *  const string,
+                       double *      const doubleP,
+                       const char ** const errorP) {
+/*----------------------------------------------------------------------------
+   Parse a string like "1/3" as a floating point number.
+
+   Assume the string contains a slash, but assume nothing else about it.
+-----------------------------------------------------------------------------*/
+    char * buffer;  /* malloced */
+
+    buffer = strdup(string);
+
+    if (!buffer)
+        pm_asprintf(errorP,
+                    "Could not get memory for a copy of the argument");
+    else {
+        char *       const slashPos       = strchr(buffer, '/');
+        const char * const numeratorStr   = &buffer[0];
+        const char * const denominatorStr = slashPos + 1;
+
+        int          numerator;
+        unsigned int denominator;
+        const char * error;
+
+        assert(slashPos);
+
+        *slashPos = '\0';   /* Split into two strings at slash */
+
+        pm_string_to_int(numeratorStr, &numerator, &error);
+
+        if (error) {
+            pm_asprintf(errorP, "Invalid numerator '%s' in fraction.  %s",
+                        numeratorStr, error);
+            pm_strfree(error);
+        } else {
+            const char * error;
+
+            pm_string_to_uint(denominatorStr, &denominator, &error);
+
+            if (error) {
                 pm_asprintf(errorP,
-                            "Number is too large for computation");
-            else {
-                *uintP = (unsigned int)longValue;
-                *errorP = NULL;
+                            "Invalid denominator '%s' in fraction.  %s",
+                            denominatorStr, error);
+                pm_strfree(error);
+            } else {
+                if (denominator == 0)
+                    pm_asprintf(errorP, "Denominator is zero");
+                else {
+                    *doubleP = (double)numerator / denominator;
+                    *errorP = NULL;
+                }
             }
         }
+        free(buffer);
+    }
+}
+
+
+
+void
+pm_string_frac_to_double(const char *  const string,
+                         double *      const doubleP,
+                         const char ** const errorP) {
+/*----------------------------------------------------------------------------
+   Like 'pm_string_to_double' except it also recognizes fractions like "1/3",
+   where numerator and denominator are integers, denominator being unsigned.
+-----------------------------------------------------------------------------*/
+    if (strchr(string, '/')) {
+        fractionStringToDouble(string, doubleP, errorP);
+    } else {
+        /* Parse it as a floating point numeral */
+        pm_string_to_double(string, doubleP, errorP);
     }
 }
 

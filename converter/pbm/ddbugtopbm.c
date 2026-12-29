@@ -27,6 +27,8 @@
  * from ftp:ibiblio.com/pub/linux/apps/graphics/convert, dated 2002.08.21.
  */
 
+#include <stdbool.h>
+#include <assert.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -35,150 +37,267 @@
 #include "pm_c_util.h"
 #include "pbm.h"
 #include "mallocvar.h"
+#include "nstring.h"
 
-/* this is basically UncompressSketch() from DiddleBug 2.50's diddlebug.c */
+
+
 static void
-uncompress_sketch(unsigned char * const cPtr,
-                  unsigned char * const uPtr,
-                  int             const size) {
+readHeader(FILE *         const ifP,
+           bool *         const isDiddleP,
+           unsigned int * const recCtP) {
 
-    unsigned char * const obufEnd = uPtr + 64*1024;
-    int i, j;
-    unsigned char num_bytes;
+    unsigned char buf[64];
+    size_t bytesReadCt;
 
-    j = 0;
-    for (i=0; i<size; ++i) {
-        if (cPtr[i]&0x80) {
-            num_bytes = cPtr[i]&0x3f;  /* ~(0x40|0x80) */
-            ++num_bytes;
-            if (uPtr + j + num_bytes >= obufEnd)
-                pm_error("Uncompressed data too large for us to process "
-                         "(max is 64K)");
-            if (cPtr[i]&0x40) {
+    /* main DB header */
+    bytesReadCt = fread(buf, 1, 64, ifP);
+
+    if (bytesReadCt < 64)
+        pm_error("Invalid input -- too small to contain the header");
+
+    bytesReadCt = fread(buf, 1, 14, ifP);
+
+    if (bytesReadCt < 14)
+        pm_error("Invalid input -- too small to contain the header");
+
+    if (!memeq(buf, "DIDL", 4) && ! memeq(buf, "DIDB", 4))
+        pm_error("not a Diddle or DiddleBug DB.  Doesn't contain "
+                 "'DIDL' or 'DIBD' signature");
+
+    *isDiddleP = memeq(buf, "DIDL", 4);
+
+    *recCtP = buf[12] * 256 + buf[13];
+}
+
+
+
+static void
+uncompressSketch(const unsigned char * const compressed,
+                 unsigned int          const compressedLen,
+                 unsigned char *       const uncompressed,
+                 unsigned int          const uncompressedSz) {
+
+    /* This is basically UncompressSketch() from DiddleBug 2.50's
+       diddlebug.c
+    */
+
+    unsigned int inputCursor;
+    unsigned int outputCursor;
+
+    for (inputCursor = 0, outputCursor = 0;
+         inputCursor < compressedLen;
+         ++inputCursor) {
+
+        unsigned int byteCt;
+
+        if (compressed[inputCursor] & 0x80) {
+            byteCt = (compressed[inputCursor] & 0x3f) + 1;  /* ~(0x40|0x80) */
+
+            if (outputCursor + byteCt > uncompressedSz)
+                pm_error("Record too big for this program to handle");
+
+            if (compressed[inputCursor] & 0x40) {
                 /* Mixed */
-                memmove(uPtr+j, cPtr+i+1, num_bytes);
-                i += num_bytes;
+
+                memmove(&uncompressed[outputCursor],
+                        &compressed[inputCursor + 1],
+                        byteCt);
+
+                inputCursor += byteCt;
             } else {
                 /* Black */
-                memset(uPtr+j, 0xff, num_bytes);
+                memset(&uncompressed[outputCursor], 0xff, byteCt);
             }
         } else {
             /* White */
-            num_bytes = cPtr[i]&0x7f; /* ~0x80 */
-            ++num_bytes;
-            if (uPtr + j + num_bytes >= obufEnd)
-                pm_error("Uncompressed data too large for us to process "
-                         "(max is 64K)");
-            memset(uPtr+j, 0x00, num_bytes);
+            byteCt = (compressed[inputCursor] & 0x7f) + 1; /* ~0x80 */
+
+            if (outputCursor + byteCt > uncompressedSz)
+                pm_error("Record too big for this program to handle");
+
+            memset(&uncompressed[outputCursor], 0x00, byteCt);
         }
-        j += num_bytes;
+        outputCursor += byteCt;
     }
 }
 
 
 
 static const char *
-make_noname(void) {
-    static char name[128];
-    static int num=0;
-    FILE *out;
+makeNoname(void) {
 
-    out = NULL;
+    char name[128];
+    unsigned int num;
+    FILE * ofP;
+
+    ofP = NULL;
+    num = 0;
 
     do {
-        num++;
-        if (out != NULL)
-            fclose(out);
+        ++num;
+        if (ofP != NULL)
+            fclose(ofP);
         sprintf(name, "sketch-%04d.pbm", num);
-    } while (num<10000 && (out = fopen(name, "rb")) != NULL);
+    } while (num < 10000 && (ofP = fopen(name, "rb")) != NULL);
 
-    if (num>=10000)
+    if (num >= 10000)
         pm_error("too many unnamed sketches!");
 
-    return(name);
+    return pm_strdup(name);
+}
+
+
+
+static void
+makeOutFileName(const char *  const name,
+                size_t        const nameSz,
+                const char ** const outfilenameP) {
+/*----------------------------------------------------------------------------
+   'name' is what is in the input file where the name field belongs.  It is
+   supposed to be a null-terminated ASCII string, but there are 'nameSz' bytes
+   physically allocated to it.
+-----------------------------------------------------------------------------*/
+    unsigned int i;
+
+    char * buffer;
+
+    MALLOCARRAY_NOFAIL(buffer, nameSz + 1);
+
+    for (i = 0; name[i] && i < nameSz; ++i)
+        buffer[i] = name[i];
+    buffer[i] = '\0';
+
+    for (i = 0; buffer[i]; ++i) {
+        if (!isalnum(buffer[i]) &&
+            strchr("()-_+=[]:;,.<>?", buffer[i]) == NULL)
+            buffer[i] = '_';
+        if (isupper(buffer[i]))
+            buffer[i] = tolower(buffer[i]);
+    }
+
+    if (buffer[0] == '\0') {
+        *outfilenameP = makeNoname();
+    } else {
+        pm_asprintf(outfilenameP, "%s.pbm", buffer);
+    }
+
+    free(buffer);
+}
+
+
+
+static void
+writeOneSketch(const unsigned char * const obuf,
+               const char *          const outfilename) {
+
+    FILE * ofP;
+
+    ofP = fopen(outfilename,"wb");
+    if (!ofP)
+        pm_message("WARNING: couldn't open output file '%s'.  "
+                   "Carrying on...",
+                   outfilename);
+    else {
+        pbm_writepbminit(ofP, 160, 160, FALSE);
+        fwrite(obuf, 1, 160*160/8, ofP);
+        fclose(ofP);
+    }
 }
 
 
 
 int
-main(int argc, char ** argv) {
-    FILE * const in=stdin;
+main(int argc, const char ** argv) {
 
-    static unsigned char buf[64*1024];
-    int *recoffsets;
-    int f;
-    int numrecs;
-    bool is_diddle;
+    FILE * const ifP = stdin;
 
-    pbm_init(&argc, argv);
+    unsigned char * inbuf;  /* malloced */
+    unsigned int * recoffsets;  /* malloced */
+    unsigned int f;
+    unsigned int recCt;
+    bool isDiddle;
+
+    pm_proginit(&argc, argv);
 
     if (argc-1 > 0)
         pm_error("Program takes no arguments.");
 
-    /* main DB header */
-    fread(buf, 1, 64, in);
+    readHeader(ifP, &isDiddle, &recCt);
 
-    fread(buf, 1, 14, in);
-    if (memcmp(buf, "DIDL", 4) != 0 && memcmp(buf, "DIDB", 4) !=0 )
-        pm_error("not a Diddle or DiddleBug DB.");
-    is_diddle = (memcmp(buf, "DIDL", 4) == 0);
-    numrecs = buf[12]*256+buf[13];
+    MALLOCARRAY_NOFAIL(recoffsets, recCt);
 
-    MALLOCARRAY_NOFAIL(recoffsets, numrecs);
+    for (f = 0; f < recCt; ++f) {
+        unsigned char buf[8];
+        size_t bytesReadCt;
 
-    for (f = 0; f < numrecs; ++f) {
-        fread(buf, 1, 8, in);
-        recoffsets[f] = ((buf[0]<<24)|(buf[1]<<16)|(buf[2]<<8)|buf[3]);
+        bytesReadCt = fread(buf, 1, 8, ifP);
+
+        if (bytesReadCt < 8)
+            pm_error("Invalid input -- file ends in the middle of "
+                     "record offset table entry for Record %u", f);
+
+        recoffsets[f] =
+            (unsigned)(buf[0]<<24) | (buf[1]<<16) | (buf[2]<<8) | (buf[3]<<0);
     }
 
-    for (f = 0; f < numrecs; ++f) {
-        static unsigned char obuf[64*1024];
-        char * nameptr;
-        char * ptr;
+    for (f = 0; f < recCt; ++f) {
+        size_t const inbufSz = 64*1024;
+        size_t const obufSz  = 64*1024;
+
+        unsigned char * obuf;  /* malloced */
+        const char * name;  /* pointer into inbuf[] */
         const char * outfilename;
-        FILE *out;
+        size_t bytesReadCt;
+        size_t nameSz;
 
-        fseek(in, recoffsets[f], SEEK_SET);
-        fread(buf, 1, 16*1024, in);  /* XXX crappy! */
+        MALLOCARRAY(inbuf, inbufSz);
+        if (!inbuf) {
+            pm_error("Unable to allocate %u bytes for input buffer.",
+                     (unsigned)inbufSz);
+        }
 
-        if (is_diddle) {
+        MALLOCARRAY(obuf, obufSz);
+        if (!obuf) {
+            pm_error("Unable to allocate %u bytes for output buffer.",
+                     (unsigned)obufSz);
+        }
+
+        fseek(ifP, recoffsets[f], SEEK_SET);
+        bytesReadCt = fread(inbuf, 1, 16*1024, ifP);  /* XXX crappy! */
+
+        if (isDiddle) {
             /* Diddle */
-            memcpy(obuf, buf, 160*160/8);
-            nameptr=(char*)(buf+(160*160/8));
+            unsigned int const sketchLen = 160*160/8;
+
+            if (sketchLen > bytesReadCt) {
+                pm_error("Invalid input - too small to contain 160x160 "
+                         "uncompressed sketch for record %u", f);
+            }
+            assert(sketchLen <= obufSz);
+            memcpy(obuf, inbuf, sketchLen);
+            name = (const char*)&(inbuf[sketchLen]);
+            nameSz = bytesReadCt - sketchLen;
         } else {
             /* DiddleBug */
-            int const sketchlen = buf[8]*256+buf[9];
-            if (sketchlen > 16*1024 - 26 || sketchlen - 80 - 1 < 0)
-                pm_error("sketch length %d too large for input buffer",
-                         sketchlen);
-            uncompress_sketch(buf+26+80+1, obuf, sketchlen-80-1);
-            nameptr = (char*)(buf+26+sketchlen);
+            unsigned int const sketchLen =
+                (unsigned int)(inbuf[8] << 8) | (inbuf[9] << 0);
+
+            uncompressSketch(&inbuf[26+80+1], sketchLen-80-1,
+                             obuf, obufSz);
+
+            name = (const char*)&inbuf[26+sketchLen];
+            nameSz = bytesReadCt - 26 - sketchLen;
         }
 
-        for (ptr = nameptr; *ptr; ++ptr) {
-            if (!isalnum(*ptr) && strchr("()-_+=[]:;,.<>?",*ptr) == NULL)
-                *ptr='_';
-            if (isupper(*ptr))
-                *ptr = tolower(*ptr);
-        }
-
-        if (*nameptr==0)
-            outfilename = make_noname();
-        else {
-            strcat(nameptr, ".pbm");
-            outfilename = nameptr;
-        }
-
+        makeOutFileName(name, nameSz, &outfilename);
 
         pm_message("extracting sketch %2d as `%s'", f, outfilename);
-        if((out=fopen(outfilename,"wb"))==NULL)
-            pm_message("WARNING: couldn't open file '%s'.  Carrying on...",
-                       outfilename);
-        else {
-            pbm_writepbminit(out, 160, 160, FALSE);
-            fwrite(obuf,1,160*160/8,out);
-            fclose(out);
-        }
+
+        writeOneSketch(obuf, outfilename);
+
+        pm_strfree(outfilename);
+
+        free(obuf);
     }
     return 0;
 }

@@ -224,19 +224,28 @@ trace(const char * const fmt, ...) {
 static void
 ratestrtosize(const char *    const s,
               uint_fast32_t   const rawsize,
-              uint_fast32_t * const sizeP) {
+              uint_fast32_t * const sizeP,
+              const char **   const errorP) {
 
     if (strchr(s, 'B')) {
-        *sizeP = atoi(s);
-    } else {
-        jpc_flt_t const f = atof(s);
+        unsigned int u;
 
-        if (f < 0) {
-            *sizeP = 0;
-        } else if (f > 1.0) {
-            *sizeP = rawsize + 1;
-        } else {
-            *sizeP = f * rawsize;
+        pm_string_to_uint(s, &u, errorP);
+        if (!*errorP)
+            *sizeP = u;
+    } else {
+        double f;
+
+        pm_string_to_double(s, &f, errorP);
+
+        if (!*errorP) {
+            if (f < 0) {
+                *sizeP = 0;
+            } else if (f > 1.0) {
+                *sizeP = rawsize + 1;
+            } else {
+                *sizeP = f * rawsize;
+            }
         }
     }
 }
@@ -454,10 +463,17 @@ cp_create(char *optstr, jas_image_t *image) {
         case OPT_NUMGBITS:
             cp->tccp.numgbits = atoi(jas_tvparser_getval(tvp));
             break;
-        case OPT_RATE:
+        case OPT_RATE: {
+            const char * error;
             ratestrtosize(jas_tvparser_getval(tvp), cp->rawsize,
-                          &cp->totalsize);
-            break;
+                          &cp->totalsize, &error);
+            if (error) {
+                fprintf(stderr, "Failed processing rate option.  %s\n",
+                        error);
+                pm_strfree(error);
+                goto error;
+            }
+        } break;
         case OPT_ILYRRATES:
             if (jpc_atoaf(jas_tvparser_getval(tvp), &numilyrrates,
               &ilyrrates)) {

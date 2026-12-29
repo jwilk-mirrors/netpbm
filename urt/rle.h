@@ -47,9 +47,8 @@ enum rle_dispatch {
 typedef unsigned char rle_pixel;
 typedef unsigned short rle_map;
 
-/*
- * Defines for traditional channel numbers.
- */
+/* Traditional channel numbers.   */
+#define RLE_GRAY   0   /* Gray channel traditionally here. */
 #define RLE_RED    0   /* Red channel traditionally here. */
 #define RLE_GREEN  1   /* Green channel traditionally here. */
 #define RLE_BLUE   2   /* Blue channel traditionally here. */
@@ -127,7 +126,7 @@ typedef
              *      fileptr long        Position in output file.
              */
             union {
-                struct {
+                struct getState {
                     int scan_y,
                         vert_skip;
                     char is_eof,    /* Set when EOF or EofOp encountered. */

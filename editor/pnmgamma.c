@@ -15,11 +15,12 @@
 #include <ctype.h>
 
 #include "pm_c_util.h"
+#include "nstring.h"
 #include "mallocvar.h"
 #include "shhopt.h"
 #include "pnm.h"
 
-enum transferFunction {
+enum TransferFunction {
     XF_EXP,
     XF_EXP_INVERSE,
     XF_BT709RAMP,
@@ -30,12 +31,12 @@ enum transferFunction {
     XF_SRGB_TO_BT709
 };
 
-struct cmdlineInfo {
+struct CmdlineInfo {
     /* All the information the user supplied in the command line,
        in a form easy for the program to use.
     */
-    const char * filespec;  /* '-' if stdin */
-    enum transferFunction transferFunction;
+    const char * fileName;  /* '-' if stdin */
+    enum TransferFunction transferFunction;
     float rgamma, ggamma, bgamma;
     unsigned int maxval;
     unsigned int makeNewMaxval;
@@ -43,11 +44,30 @@ struct cmdlineInfo {
 
 
 
+static float
+gammaParmValue(const char * const arg) {
+
+    float value;
+    const char * error;
+
+    pm_string_to_float(arg, &value, &error);
+
+    if (error)
+        pm_error("Invalid gamma value '%s'.  %s", arg, error);
+
+    if (value < 0.0) {
+        pm_error("Invalid gamma value %f.  Must be positive", value);
+    }
+    return value;
+}
+
+
+
 static void
 interpretOldArguments(int                  const argc,
-                      char **              const argv,
+                      const char **        const argv,
                       float                const defaultGamma,
-                      struct cmdlineInfo * const cmdlineP) {
+                      struct CmdlineInfo * const cmdlineP) {
 
     /* Use the old syntax wherein the gamma values come from arguments.
        If there is one argument, it's a gamma value for all three
@@ -59,43 +79,37 @@ interpretOldArguments(int                  const argc,
         cmdlineP->rgamma = defaultGamma;
         cmdlineP->ggamma = defaultGamma;
         cmdlineP->bgamma = defaultGamma;
-        cmdlineP->filespec = "-";
+        cmdlineP->fileName = "-";
     } else if (argc-1 == 1) {
-        cmdlineP->rgamma = atof(argv[1]);
-        cmdlineP->ggamma = atof(argv[1]);
-        cmdlineP->bgamma = atof(argv[1]);
-        cmdlineP->filespec = "-";
+        cmdlineP->rgamma = gammaParmValue(argv[1]);
+        cmdlineP->ggamma = gammaParmValue(argv[1]);
+        cmdlineP->bgamma = gammaParmValue(argv[1]);
+        cmdlineP->fileName = "-";
     } else if (argc-1 == 2) {
-        cmdlineP->rgamma = atof(argv[1]);
-        cmdlineP->ggamma = atof(argv[1]);
-        cmdlineP->bgamma = atof(argv[1]);
-        cmdlineP->filespec = argv[2];
+        cmdlineP->rgamma = gammaParmValue(argv[1]);
+        cmdlineP->ggamma = gammaParmValue(argv[1]);
+        cmdlineP->bgamma = gammaParmValue(argv[1]);
+        cmdlineP->fileName = argv[2];
     } else if (argc-1 == 3) {
-        cmdlineP->rgamma = atof(argv[1]);
-        cmdlineP->ggamma = atof(argv[2]);
-        cmdlineP->bgamma = atof(argv[3]);
-        cmdlineP->filespec = "-";
+        cmdlineP->rgamma = gammaParmValue(argv[1]);
+        cmdlineP->ggamma = gammaParmValue(argv[2]);
+        cmdlineP->bgamma = gammaParmValue(argv[3]);
+        cmdlineP->fileName = "-";
     } else if (argc-1 == 4) {
-        cmdlineP->rgamma = atof(argv[1]);
-        cmdlineP->ggamma = atof(argv[2]);
-        cmdlineP->bgamma = atof(argv[3]);
-        cmdlineP->filespec = argv[4];
+        cmdlineP->rgamma = gammaParmValue(argv[1]);
+        cmdlineP->ggamma = gammaParmValue(argv[2]);
+        cmdlineP->bgamma = gammaParmValue(argv[3]);
+        cmdlineP->fileName = argv[4];
     } else
         pm_error("Wrong number of arguments.  "
                  "You may have 0, 1, or 3 gamma values "
                  "plus zero or one filename");
-
-    if (cmdlineP->rgamma <= 0.0 ||
-        cmdlineP->ggamma <= 0.0 ||
-        cmdlineP->bgamma <= 0.0 )
-        pm_error("Invalid gamma value.  Must be positive floating point "
-                 "number.");
 }
 
 
 
 static void
-getGammaFromOpts(struct cmdlineInfo * const cmdlineP,
+getGammaFromOpts(struct CmdlineInfo * const cmdlineP,
                  bool                 const gammaSpec,
                  float                const gammaOpt,
                  bool                 const rgammaSpec,
@@ -142,8 +156,8 @@ getGammaFromOpts(struct cmdlineInfo * const cmdlineP,
 
 
 static void
-parseCommandLine(int argc, char ** argv,
-                 struct cmdlineInfo * const cmdlineP) {
+parseCommandLine(int argc, const char ** argv,
+                 struct CmdlineInfo * const cmdlineP) {
 
     optEntry *option_def;
         /* Instructions to pm_optParseOptions3 on how to parse our options.
@@ -191,7 +205,7 @@ parseCommandLine(int argc, char ** argv,
     opt.short_allowed = FALSE;  /* We have no short (old-fashioned) options */
     opt.allowNegNum = TRUE;
 
-    pm_optParseOptions3(&argc, argv, opt, sizeof(opt), 0);
+    pm_optParseOptions4(&argc, argv, opt, sizeof(opt), 0);
         /* Uses and sets argc, argv, and some of *cmdline_p and others. */
 
     if (bt709tolinear + lineartobt709 + bt709ramp + srgbramp +
@@ -237,9 +251,10 @@ parseCommandLine(int argc, char ** argv,
     }
 
     if (cmdlineP->makeNewMaxval) {
-        if (cmdlineP->maxval > PNM_OVERALLMAXVAL)
+        if (cmdlineP->maxval > PNM_OVERALLMAXVAL) {
             pm_error("Largest possible maxval is %u.  You specified %u",
                      PNM_OVERALLMAXVAL, cmdlineP->maxval);
+        }
     }
 
     switch (cmdlineP->transferFunction) {
@@ -271,12 +286,13 @@ parseCommandLine(int argc, char ** argv,
                          rgammaSpec, ggammaSpec, bgammaSpec, defaultGamma);
 
         if (argc-1 < 1)
-            cmdlineP->filespec = "-";
+            cmdlineP->fileName = "-";
         else {
-            cmdlineP->filespec = argv[1];
-            if (argc-1 > 1)
+            cmdlineP->fileName = argv[1];
+            if (argc-1 > 1) {
                 pm_error("Too many arguments (%u).  With this function, there "
                          "is at most one argument:  the file name", argc-1);
+            }
         }
     } else {
         if (gammaSpec || rgammaSpec || ggammaSpec || bgammaSpec)
@@ -302,8 +318,9 @@ buildPowGamma(xelval       table[],
    function log(3m).  I can't believe I actually remembered my log
    identities.
 -----------------------------------------------------------------------------*/
-    xelval i;
     double const oneOverGamma = 1.0 / gamma;
+
+    xelval i;
 
     for (i = 0 ; i <= maxval; ++i) {
         double const normalized = ((double) i) / maxval;
@@ -329,6 +346,7 @@ buildBt709Gamma(xelval       table[],
    'gamma' must be 1/0.45 for true Rec. 709.
 -----------------------------------------------------------------------------*/
     double const oneOverGamma = 1.0 / gamma;
+
     xelval i;
 
     /* This transfer function is linear for sample values 0
@@ -366,6 +384,7 @@ buildBt709GammaInverse(xelval       table[],
    'gamma' must be 1/0.45 for true Rec. 709.
 -----------------------------------------------------------------------------*/
     double const oneOverGamma = 1.0 / gamma;
+
     xelval i;
 
     /* This transfer function is linear for sample values 0
@@ -405,6 +424,7 @@ buildSrgbGamma(xelval       table[],
    'gamma' must be 2.4 for true SRGB
 -----------------------------------------------------------------------------*/
     double const oneOverGamma = 1.0 / gamma;
+
     xelval i;
 
     /* This transfer function is linear for sample values 0
@@ -442,6 +462,7 @@ buildSrgbGammaInverse(xelval       table[],
    'gamma' must be 2.4 for true SRGB
 -----------------------------------------------------------------------------*/
     double const oneOverGamma = 1.0 / gamma;
+
     xelval i;
 
     /* This transfer function is linear for sample values 0
@@ -585,7 +606,7 @@ buildSrgbToBt709Gamma(xelval       table[],
 
 
 static void
-createGammaTables(enum transferFunction const transferFunction,
+createGammaTables(enum TransferFunction const transferFunction,
                   xelval                const maxval,
                   xelval                const newMaxval,
                   double                const rgamma,
@@ -669,7 +690,7 @@ convertRaster(FILE *   const ifP,
               xelval * const gtable,
               xelval * const btable) {
 
-    xel * xelrow;
+    xel *        xelrow;
     unsigned int row;
 
     xelrow = pnm_allocrow(cols);
@@ -709,22 +730,23 @@ convertRaster(FILE *   const ifP,
 
 
 int
-main(int argc, char *argv[]) {
-    struct cmdlineInfo cmdline;
-    FILE * ifP;
-    xelval maxval;
-    int rows, cols, format;
-    xelval outputMaxval;
-    int outputFormat;
+main(int argc, const char **argv) {
+
+    struct CmdlineInfo cmdline;
+    FILE *   ifP;
+    xelval   maxval;
+    int      rows, cols, format;
+    xelval   outputMaxval;
+    int      outputFormat;
     xelval * rtable;
     xelval * gtable;
     xelval * btable;
 
-    pnm_init(&argc, argv);
+    pm_proginit(&argc, argv);
 
     parseCommandLine(argc, argv, &cmdline);
 
-    ifP = pm_openr(cmdline.filespec);
+    ifP = pm_openr(cmdline.fileName);
 
     pnm_readpnminit(ifP, &cols, &rows, &maxval, &format);
 

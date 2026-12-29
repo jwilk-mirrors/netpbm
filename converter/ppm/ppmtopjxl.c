@@ -2,14 +2,6 @@
  *              PaintJet XL color printers
  * AJCD 12/3/91
  *
- * usage:
- *       ppmtopcl [-nopack] [-gamma <n>] [-presentation] [-dark]
- *          [-diffuse] [-cluster] [-dither]
- *          [-xshift <s>] [-yshift <s>]
- *          [-xshift <s>] [-yshift <s>]
- *          [-xsize|-width|-xscale <s>] [-ysize|-height|-yscale <s>]
- *          [ppmfile]
- *
  */
 
 #include <assert.h>
@@ -24,13 +16,6 @@
 #include "runlength.h"
 
 #define MAXCOLORS 1024
-
-const char * const usage="[-nopack] [-gamma <n>] [-presentation] [-dark]\n\
-            [-diffuse] [-cluster] [-dither]\n\
-            [-xshift <s>] [-yshift <s>]\n\
-            [-xshift <s>] [-yshift <s>]\n\
-            [-xsize|-width|-xscale <s>] [-ysize|-height|-yscale <s>]\n\
-            [ppmfile]";
 
 #define PCL_MAXWIDTH 2048
 #define PCL_MAXHEIGHT 32767
@@ -475,14 +460,19 @@ main(int argc, const char * argv[]) {
 
     while (argc > 1 && argv[1][0] == '-') {
         unsigned int i;
-        for (i = 0; i < sizeof(options)/sizeof(struct options); i++) {
+        bool found;
+
+        for (i = 0, found = false; i < ARRAY_SIZE(options) && !found; ++i) {
             if (pm_keymatch(argv[1], options[i].name,
                             MIN(strlen(argv[1]), strlen(options[i].name)))) {
-                const char * c;
+
+                found = true;
+
                 switch (options[i].type) {
-                case DIM:
+                case DIM: {
+                    const char * c;
                     if (++argv, --argc == 1)
-                        pm_usage(usage);
+                        pm_error("%s option lacks a value", options[i].name );
                     for (c = argv[1]; ISDIGIT(*c); c++);
                     if (c[0] == 'p' && c[1] == 't') /* points */
                         *(int *)(options[i].value) = atoi(argv[1])*10;
@@ -496,29 +486,37 @@ main(int argc, const char * argv[]) {
                         *(int *)(options[i].value) = atoi(argv[1])*4;
                     else
                         pm_error("illegal unit of measure %s", c);
-                    break;
-                case REAL:
+                } break;
+                case REAL: {
+                    const char * error;
                     if (++argv, --argc == 1)
-                        pm_usage(usage);
-                    *(double *)(options[i].value) = atof(argv[1]);
-                    break;
+                        pm_error("%s option lacks a value", options[i].name );
+                    pm_string_to_double(argv[1], (double *)(options[i].value),
+                                        &error);
+
+                    if (error) {
+                        pm_error("Invalid value for '%s' for %s.  %s",
+                                 argv[1], options[i].name, error);
+                    }
+                } break;
                 case BOOL:
                     *(int *)(options[i].value) = 1;
                     break;
                 }
-                break;
             }
         }
-        if (i >= sizeof(options)/sizeof(struct options))
-            pm_usage(usage);
-        argv++; argc--;
+        if (i >= ARRAY_SIZE(options))
+            pm_error("Unrecognized option '%s'", argv[1]);
+
+        ++argv; --argc;
     }
-    if (argc > 2)
-        pm_usage(usage);
-    else if (argc == 2)
+    if (argc-1 > 1)
+        pm_error("Too many arguments: %u.  "
+                 "Only possible argument in input file name", argc-1);
+    else if (argc-1 == 1)
         ifP = pm_openr(argv[1]);
     else
-        ifP = stdin ;
+        ifP = stdin;
 
     /* validate arguments */
     if (diffuse+cluster+dither > 1)
