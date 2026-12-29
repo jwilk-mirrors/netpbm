@@ -406,7 +406,7 @@ readImage(struct File *         const fP,
 static uint8_t
 getIdx1(const unsigned char * const bitmap,
         uint32_t              const offset,
-        int16_t               const col) {
+        uint32_t              const col) {
 
     return u8_le(bitmap, offset + (col >> 3)) >> (7 - (col & 0x07)) & 0x1;
 }
@@ -416,7 +416,7 @@ getIdx1(const unsigned char * const bitmap,
 static uint8_t
 getIdx4(const unsigned char * const bitmap,
         uint32_t              const offset,
-        int16_t               const col) {
+        uint32_t              const col) {
 
     if ((col & 1) == 0x0000)
         return u8_le(bitmap, offset + (col >> 1)) >> 4 & 0x0F;
@@ -429,7 +429,7 @@ getIdx4(const unsigned char * const bitmap,
 static uint8_t
 getIdx8(const unsigned char * const bitmap,
         uint32_t              const offset,
-        int16_t               const col) {
+        uint32_t              const col) {
 
     return u8_le(bitmap, offset + col);
 }
@@ -475,7 +475,7 @@ readXorPalette(struct BitmapInfoHeader * const hdrP,
   
     uint8_t (*getIdx) (const unsigned char * bitmap,
                        uint32_t rowOffset,
-                       int16_t col);
+                       uint32_t col);
   
     if (hdrP->compression_method != BI_RGB)
         pm_error("image %2u: invalid compression method %u.",

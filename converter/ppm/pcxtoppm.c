@@ -533,6 +533,9 @@ pcx_256col_to_ppm(FILE *       const ifP,
         cols = headerCols;
 
     MALLOCARRAY2(image, rows, BytesPerLine);
+    if (!image)
+        pm_error("Failed to allocate memory for %u x %u image",
+                 rows, BytesPerLine);
 
     for (row = 0; row < rows; ++row)
         GetPCXRow(ifP, image[row], BytesPerLine);

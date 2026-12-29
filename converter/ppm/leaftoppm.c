@@ -19,6 +19,19 @@
 #define MAXCOLORS 256
 #define LEAF_MAXVAL 255
 
+
+
+static unsigned char
+nextByte(FILE * const ifP) {
+
+    char c;
+    pm_readchar(ifP, &c);
+
+    return c;
+}
+
+
+
 static void
 leaf_init(FILE *  const fp, 
           int *   const colsP,
@@ -61,14 +74,14 @@ leaf_init(FILE *  const fp,
     pm_readbigshort(fp, &depth);
     *depthP = depth;
     
-    if ((compressed = fgetc(fp)) != 0)
+    if ((compressed = nextByte(fp)) != 0)
         pm_error("Can't do compressed images.");
 
     if ((*depthP == 1) && (version < 4)) {
-        fgetc(fp); 
+        nextByte(fp); 
         *ncolorsP = 0;
     } else if ((*depthP == 8) && (version < 4)) {
-        fgetc(fp); 
+        nextByte(fp); 
         *ncolorsP = 0;
     } else {
         long format;
@@ -86,11 +99,11 @@ leaf_init(FILE *  const fp,
                     pm_error("Can't have > 256 colors in colormap.");
                 /* read colormap */
                 for (i=0; i < 256; ++i)
-                    PPM_PUTR(colors[i], fgetc(fp));
+                    PPM_PUTR(colors[i], nextByte(fp));
                 for (i=0; i < 256; ++i)
-                    PPM_PUTG(colors[i], fgetc(fp));
+                    PPM_PUTG(colors[i], nextByte(fp));
                 for (i=0; i < 256; ++i)
-                    PPM_PUTB(colors[i], fgetc(fp));
+                    PPM_PUTB(colors[i], nextByte(fp));
                 *ncolorsP = ncolors;
             } else {
                 /* 24-bit image */
@@ -143,9 +156,9 @@ main(int argc, char * argv[]) {
         for (row = 0; row < rows; ++row) {
             unsigned int col;
             for ( col = 0; col < cols; ++col)
-                grayrow[col] = (gray)fgetc(ifd);
+                grayrow[col] = (gray)nextByte(ifd);
             if (cols % 2)
-                fgetc (ifd); /* padding */
+                nextByte (ifd); /* padding */
             pgm_writepgmrow(stdout, grayrow, cols, maxval, 0);
         }
         pgm_freerow(grayrow);
@@ -157,17 +170,17 @@ main(int argc, char * argv[]) {
         /* true color */
         for (row = 0; row < rows; ++row) {
             for (col = 0; col < cols; ++col)
-                PPM_PUTR(pixrow[col], fgetc(ifd));
+                PPM_PUTR(pixrow[col], nextByte(ifd));
             if (cols % 2)
-                fgetc (ifd); /* padding */
+                nextByte (ifd); /* padding */
             for (col = 0; col < cols; ++col)
-                PPM_PUTG(pixrow[col], fgetc(ifd));
+                PPM_PUTG(pixrow[col], nextByte(ifd));
             if (cols % 2)
-                fgetc (ifd); /* padding */
+                nextByte (ifd); /* padding */
             for (col = 0; col < cols; ++col)
-                PPM_PUTB(pixrow[col], fgetc(ifd));
+                PPM_PUTB(pixrow[col], nextByte(ifd));
             if (cols % 2)
-                fgetc (ifd); /* padding */
+                nextByte (ifd); /* padding */
             ppm_writeppmrow(stdout, pixrow, cols, maxval, 0);
         }
         ppm_freerow(pixrow);
@@ -180,9 +193,9 @@ main(int argc, char * argv[]) {
     
         for (row = 0; row < rows; ++row) {
             for (col = 0; col < cols; ++col)
-                pixrow[col] = colormap[fgetc(ifd)];
+                pixrow[col] = colormap[nextByte(ifd)];
             if (cols %2)
-                fgetc(ifd); /* padding */
+                nextByte(ifd); /* padding */
             ppm_writeppmrow(stdout, pixrow, cols, maxval, 0);
         }
         ppm_freerow(pixrow);
@@ -200,12 +213,12 @@ main(int argc, char * argv[]) {
             for (col = 0; col < cols; ++col) {
                 int const shift = col % 8;
                 if (shift == 0) 
-                    bits = (unsigned char) fgetc(ifd);
+                    bits = (unsigned char) nextByte(ifd);
                 bitrow[col] = (bits & (unsigned char)(0x01 << (7 - shift))) ? 
                     PBM_WHITE : PBM_BLACK;
             }
             if ((cols % 16) && (cols % 16) <= 8)
-                fgetc(ifd);  /* 16 bit pad */
+                nextByte(ifd);  /* 16 bit pad */
             pbm_writepbmrow(stdout, bitrow, cols, 0);
         }
         pbm_freerow(bitrow);

@@ -232,9 +232,11 @@ allocateRaster(struct raster * const rasterP,
         pm_error("INTERNAL ERROR: impossible bitsPerPixel value in "
                  "unpackbits(): %u", bitsPerPixel);
     }
-    if (UINT_MAX / rasterP->rowSize < rasterP->rowCount)
+    if (rasterP->rowSize > 0 &&
+        UINT_MAX / rasterP->rowSize < rasterP->rowCount) {
         pm_error("Arithmetic overflow computing size of %u x %u pixel "
                  "array.", rasterP->rowSize, rasterP->rowCount);
+    }
 
     MALLOCARRAY(rasterP->bytes, rasterP->rowSize * rasterP->rowCount);
     if (rasterP->bytes == NULL)
@@ -2023,53 +2025,90 @@ readPixmap(struct pixMap * const p) {
 
 
 
-static struct RGBColor*
+static struct RGBColor *
 readColorTable(void) {
     Longword ctSeed;
     Word ctFlags;
     Word ctSize;
+    bool ctInIndexOrder;
     Word val;
     int i;
     struct RGBColor* color_table;
 
+    /* Reverse engineering from earlier code, it appears that the color table
+       in the PICT header has the form of a variable number of (index, color)
+       pairs.  As color indices in the raster are 8 bits, this could have up
+       to 256 entries.  There are two formats for the table, determined by a
+       flag in the header: 1) the way most graphics formats work and the way
+       most PICT files are coded: the index in the entry is meaningless and
+       the colors are presented in index order starting at 0; 2) the entries
+       are in arbitrary order and each one tells its index.
+    */
     stage = "getting color table info";
 
     ctSeed = readLong();
     ctFlags = readWord();
     ctSize = readWord();
+    if (ctSize > 255)
+        pm_error("Input file header says %u entries in color table, "
+                 "but 256 is the maximum possible.", ctSize + 1);
+
+    ctInIndexOrder = !!(ctFlags & 0x80);
 
     if (verbose) {
         pm_message("ctSeed:  %ld", ctSeed);
-        pm_message("ctFlags: %d", ctFlags);
-        pm_message("ctSize:  %d", ctSize);
+        pm_message("ctFlags: %d",  ctFlags);
+        pm_message("ctSize:  %d",  ctSize);
+        pm_message("color table %s in index order",
+                   ctInIndexOrder ? "IS" : "IS NOT");
     }
 
     stage = "reading color table";
 
-    MALLOCARRAY(color_table, ctSize + 1);
+    MALLOCARRAY(color_table, 256);
     if (color_table == NULL)
-        pm_error("no memory for color table");
+        pm_error("Could not allocate 256 entries for the color table");
 
-    for (i = 0; i <= ctSize; i++) {
-        val = readWord();
-        /* The indices in a device color table are bogus and usually == 0.
-         * so I assume we allocate up the list of colors in order.
-         */
-        if (ctFlags & 0x8000)
-            val = i;
-        if (val > ctSize)
-            pm_error("pixel value greater than color table size");
-        color_table[val].red = readWord();
-        color_table[val].grn = readWord();
-        color_table[val].blu = readWord();
+    /* Initialize all entries to black so that if the input image
+       (invalidly) contains an index not in the table, results are
+       predictable and code checkers don't see a reference to
+       uninitialized memory.
+    */
+    for (i = 0; i < 256; ++i) {
+        color_table[i].red = 0;
+        color_table[i].grn = 0;
+        color_table[i].blu = 0;
+    }
+
+    for (i = 0; i <= ctSize; ++i) {
+        Word const indexVal = readWord();
+            /* The index value given in the color table in the file.  It
+               is either an actual color index or meaningless, depending
+               on the color table properties, per 'ctFlags'.
+            */
+        unsigned int colorIndex;
+
+        if (ctInIndexOrder)
+            colorIndex = i;
+        else {
+            if (indexVal < 0 || indexVal > 255) {
+                pm_error("Invalid color index %u in color table in "
+                         "PICT header.  Color indexes are 8 bits", indexVal);
+            } else
+                colorIndex = indexVal;
+        }
+        assert(colorIndex < 256);
+
+        color_table[colorIndex].red = readWord();
+        color_table[colorIndex].grn = readWord();
+        color_table[colorIndex].blu = readWord();
 
         if (verbose > 1)
             pm_message("Color %3u: [%u,%u,%u]", val,
-                color_table[val].red,
-                color_table[val].grn,
-                color_table[val].blu);
+                color_table[colorIndex].red,
+                color_table[colorIndex].grn,
+                color_table[colorIndex].blu);
     }
-
     return color_table;
 }
 
@@ -2254,7 +2293,10 @@ unpackUncompressedBits(FILE *          const ifP,
         unpackBuf(linebuf, rowBytes, bitsPerPixel,
                   &bytePixels, &expandedByteCount);
 
-        assert(expandedByteCount <= raster.rowSize);
+        if (expandedByteCount > raster.rowSize)
+            pm_error("Invalid PICT input: unpacked row is %u bytes, "
+                     "but the raster row is only %u bytes",
+                     expandedByteCount, raster.rowSize);
 
         for (i = 0; i < expandedByteCount; ++i)
             rasterRow[i] = bytePixels[i];

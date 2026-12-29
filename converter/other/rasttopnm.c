@@ -246,6 +246,9 @@ convertRowDepth8(const unsigned char * const lineStart,
 
     for (col = 0; col < cols; ++col) {
         if (colorMapped && !useIndexForColor) {
+            if (*byteP >= colorMap.length)
+                pm_error("Color index %u exceeds colormap size %u",
+                         *byteP, colorMap.length);
             if (grayscale)
                 PNM_ASSIGN1(xelrow[col], colorMap.map[0][*byteP]);
             else
@@ -291,12 +294,16 @@ convertRowRgb(const unsigned char * const lineStart,
             g = *byteP++;
             r = *byteP++;
         }
-        if (colorMapped && !useIndexForColor)
+        if (colorMapped && !useIndexForColor) {
+            if (r >= colorMap.length || g >= colorMap.length ||
+                b >= colorMap.length)
+                pm_error("Color index exceeds colormap size %u",
+                         colorMap.length);
             PPM_ASSIGN(xelrow[col],
                        colorMap.map[0][r],
                        colorMap.map[1][g],
                        colorMap.map[2][b]);
-        else
+        } else
             PPM_ASSIGN(xelrow[col], r, g, b);
     }
 } 

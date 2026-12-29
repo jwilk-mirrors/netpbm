@@ -337,6 +337,7 @@ reportProgress(unsigned int const rowsComplete,
 
     static time_t prevOutputTime = 0;
     time_t        now;                  /* Current time in seconds */
+    unsigned int  const updateEvery = height / minUpdates > 0 ? height / minUpdates : 1;
 
     if (prevOutputTime == 0)
         prevOutputTime = time(NULL);
@@ -345,7 +346,7 @@ reportProgress(unsigned int const rowsComplete,
     now = time(NULL);
     if (prevOutputTime) {
         if (now - prevOutputTime >= timeUpdateDelta
-            || rowsComplete % (height/minUpdates) == 0) {
+            || rowsComplete % updateEvery == 0) {
             pm_message("%5.1f%% complete",
                        rowsComplete * 100.0 / height);
             prevOutputTime = now;
