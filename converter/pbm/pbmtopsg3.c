@@ -23,6 +23,7 @@
 
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 #include <unistd.h>
 #include <ctype.h>
 
@@ -71,8 +72,21 @@ parseCommandLine(int argc, char ** argv,
                      "file specification");
     }
 
-    cmdlineP->dpi = dpiSpec ? dpiOpt : 72.0;
-    cmdlineP->title = titleSpec ? titleOpt : NULL;
+    if (dpiSpec) {
+        if (dpiOpt < 0.01)
+            pm_error("The resolution (-dpi) must be at least 0.01.  "
+                     "You specified %f", dpiOpt);
+        cmdlineP->dpi = dpiOpt;
+    } else
+        cmdlineP->dpi = 72.0;
+
+    if (titleSpec) {
+        if (strpbrk(titleOpt, "\r\n"))
+            pm_error("The title (-title) must not contain a newline or "
+                     "carriage return character");
+        cmdlineP->title = titleOpt;
+    } else
+        cmdlineP->title = NULL;
 }
 
 

@@ -621,6 +621,9 @@ main(int          argc,
 
     pbm_readpbminit(ifP, &cols, &rows, &format);
 
+    if (cols < 1)
+        pm_error("Image has zero width.  G3 cannot represent that");
+
     if (cmdline.desiredWidth == 0)
         desiredWidth = existingCols = cols;
     else {

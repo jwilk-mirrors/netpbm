@@ -172,6 +172,11 @@ printStripe(const bit ** const stripeBits,
 -----------------------------------------------------------------------------*/
     unsigned int col;
 
+    if (cols > 65535)
+        pm_error("Image is too wide: a line needs %u graphics columns.  "
+                 "The maximum the printer commands can express is 65535",
+                 cols);
+
     /* Print header of Select Bit Image command */
     printf("%c%c%c%c%c", esc, '*', m, cols % 256, cols / 256);
 
@@ -213,7 +218,7 @@ computeM(enum epsonProtocol const protocol,
     case 60:
         if (adjacence == ADJACENT_NO)
             pm_error("You can't print at %u dpi "
-                     "with adjacent dot printing", dpi);
+                     "without adjacent dot printing", dpi);
         *mP = 0;
         break;
     case 120:
@@ -222,13 +227,13 @@ computeM(enum epsonProtocol const protocol,
     case 240:
         if (adjacence == ADJACENT_YES)
             pm_error("You can't print at %u dpi "
-                     "without adjacent dot printing", dpi);
+                     "with adjacent dot printing", dpi);
         *mP = 3;
         break;
     case 80:
         if (adjacence == ADJACENT_NO)
             pm_error("You can't print at %u dpi "
-                     "with adjacent dot printing", dpi);
+                     "without adjacent dot printing", dpi);
         *mP = 4;
         break;
     case 72:
@@ -237,13 +242,13 @@ computeM(enum epsonProtocol const protocol,
                      dpi);
         if (adjacence == ADJACENT_NO)
             pm_error("You can't print at %u dpi "
-                     "with adjacent dot printing", dpi);
+                     "without adjacent dot printing", dpi);
         *mP = 5;
         break;
     case 90:
         if (adjacence == ADJACENT_NO)
             pm_error("You can't print at %u dpi "
-                     "with adjacent dot printing", dpi);
+                     "without adjacent dot printing", dpi);
         *mP = 6;
         break;
     case 144:
@@ -252,7 +257,7 @@ computeM(enum epsonProtocol const protocol,
                      dpi);
         if (adjacence == ADJACENT_NO)
             pm_error("You can't print at %u dpi "
-                     "with adjacent dot printing", dpi);
+                     "without adjacent dot printing", dpi);
         *mP = 7;
         break;
     default:
@@ -264,20 +269,28 @@ computeM(enum epsonProtocol const protocol,
 
 
 static void
-convertToEpson(const bit **       const bits,
+convertToEpson(FILE *             const ifP,
                int                const cols,
                int                const rows,
+               int                const format,
                enum epsonProtocol const protocol,
                unsigned int       const dpi,
                enum adjacence     const adjacence) {
 
-    unsigned int const rowsPerStripe = 8;
+#define ROWS_PER_STRIPE 8
+    unsigned int const rowsPerStripe = ROWS_PER_STRIPE;
     unsigned int const stripeCt = (rows + rowsPerStripe-1) / rowsPerStripe;
 
     unsigned int stripe;
     char m;
+    bit * stripeBits[ROWS_PER_STRIPE];
+        /* The pixels of the current stripe; malloced rows */
+    unsigned int i;
 
     computeM(protocol, dpi, adjacence, &m);
+
+    for (i = 0; i < rowsPerStripe; ++i)
+        stripeBits[i] = pbm_allocrow(cols);
 
     /* Change line spacing to 8/72 inches. */
     printf("%c%c%c", esc, 'A', 8);
@@ -288,18 +301,23 @@ convertToEpson(const bit **       const bits,
     */
 
     for (stripe = 0; stripe < stripeCt; ++stripe) {
-        const bit ** const stripeBits = &bits[stripe*rowsPerStripe];
         unsigned int const stripeRows =
             MIN(rowsPerStripe, rows - stripe * rowsPerStripe);
             /* Number of rows in this stripe (8 for all but bottom stripe) */
 
-        unsigned int const endcol = lineWidth(stripeBits, cols, stripeRows);
+        unsigned int stripeRow;
+        unsigned int endcol;
             /* Column where right margin (contiguous white area at right
                end of stripe) begins.  Zero if entire stripe is white.
             */
 
+        for (stripeRow = 0; stripeRow < stripeRows; ++stripeRow)
+            pbm_readpbmrow(ifP, stripeBits[stripeRow], cols, format);
+
+        endcol = lineWidth((const bit **)stripeBits, cols, stripeRows);
+
         if (endcol > 0)
-            printStripe(stripeBits, endcol, stripeRows, m);
+            printStripe((const bit **)stripeBits, endcol, stripeRows, m);
 
         putchar('\n');
     }
@@ -307,6 +325,10 @@ convertToEpson(const bit **       const bits,
 
     /* Restore normal line spacing. */
     printf("%c%c", esc, '@');
+
+    for (i = 0; i < rowsPerStripe; ++i)
+        pbm_freerow(stripeBits[i]);
+#undef ROWS_PER_STRIPE
 }
 
 
@@ -316,8 +338,7 @@ main(int argc, const char ** argv) {
 
     struct CmdlineInfo cmdline;
     FILE * ifP;
-    const bit** bits;
-    int rows, cols;
+    int rows, cols, format;
 
     pm_proginit(&argc, argv);
 
@@ -325,14 +346,16 @@ main(int argc, const char ** argv) {
 
     ifP = pm_openr(cmdline.inputFileName);
 
-    bits = (const bit **)pbm_readpbm(ifP, &cols, &rows);
+    pbm_readpbminit(ifP, &cols, &rows, &format);
 
-    pm_close(ifP);
+    if (cols == 0 || rows == 0)
+        pm_error("Input image is %u x %u. "
+                 "Cannot handle image with no pixels.", cols, rows);  
 
-    convertToEpson(bits, cols, rows,
+    convertToEpson(ifP, cols, rows, format,
                    cmdline.protocol, cmdline.dpi, cmdline.adjacence);
 
-    pbm_freearray(bits, rows);
+    pm_close(ifP);
 
     return 0;
 }

@@ -21,6 +21,7 @@
 
 #include "pbm.h"
 #include "pm_c_util.h"
+#include "nstring.h"
 #include "macp.h"
 
 
@@ -195,7 +196,7 @@ skipExtraBytes( FILE * const ifP,
 
     re = fread ( rBuff, 1, extraskip, ifP);
         if (re < extraskip)
-        pm_error("EOF/error while reading off initial %u bytes"
+        pm_error("EOF/error while reading off initial %u bytes "
                      "specified by -extraskip.", extraskip);
     re = fread ( rBuff, MACP_HEAD_LEN, 1, ifP);
         if (re < 1)
@@ -240,6 +241,8 @@ ReadMacPaintFile( FILE *  const ifP,
   One source says flag byte should not be 0xFF (255), but we don't reject
   the value, for in practice, it is widely used.
 
+  The flag byte 0x80 (128) means no operation.
+
   Sequences should never cross row borders.
   Violations of this rule are recorded in outOfSync.
 
@@ -266,6 +269,9 @@ ReadMacPaintFile( FILE *  const ifP,
                   if (colChar == 0 && i > 0 )
                       outOfSync++;
                 }
+        }
+        else if ( flag == 0x80 ) {
+            /* No operation; the next byte is another flag byte */
         }
         else {
           /* Repeat next char (2's complement of flagCnt) times */
@@ -294,7 +300,8 @@ int
 main( int argc, char * argv[])  {
 
     FILE * ifp;
-    int argn, extraskip;
+    int argn;
+    unsigned int extraskip;
     const char * const usage = "[-extraskip N] [macpfile]";
     int outOfSync;
     int pixelCnt;
@@ -307,9 +314,15 @@ main( int argc, char * argv[])  {
     /* Check for flags. */
     if ( argn < argc && argv[argn][0] == '-' && argv[argn][1] != '\0' ) {
         if ( pm_keymatch( argv[argn], "-extraskip", 2 ) ) {
+            const char * error;
+
             argn++;
-            if ( argn == argc || sscanf( argv[argn], "%d", &extraskip ) != 1 )
+            if ( argn == argc )
                 pm_usage( usage );
+            pm_string_to_uint( argv[argn], &extraskip, &error );
+            if ( error )
+                pm_error( "Invalid -extraskip value '%s'.  %s",
+                          argv[argn], error );
         }
         else
             pm_usage( usage );
@@ -327,7 +340,8 @@ main( int argc, char * argv[])  {
         pm_usage( usage );
 
     if ( extraskip > 256 * 1024 )
-        pm_error("-extraskip value too large");
+        pm_error("-extraskip value %u is too large.  The maximum is %u",
+                 extraskip, 256 * 1024);
     else if ( extraskip > 0 )
         skipExtraBytes( ifp, extraskip);
     else

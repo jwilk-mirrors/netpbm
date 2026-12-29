@@ -151,19 +151,19 @@ calculateCropPad(struct CmdlineInfo         const cmdline,
     if (cmdline.leftSpec) {
         if (cmdline.rightSpec && left >= cmdline.right)
             pm_error("-left value must be smaller than -right value");
-        else if (left + 1 > cols)
+        else if (left >= cols)
             pm_error("Specified -left value is beyond right edge "
                      "of input image");
     }
     if (cmdline.topSpec) {
         if (cmdline.bottomSpec && top >= cmdline.bottom)
             pm_error("-top value must be smaller than -bottom value");
-        else if (top + 1 > rows)
+        else if (top >= rows)
             pm_error("Specified -top value is beyond bottom edge "
                      "of input image");
     }
     if (cmdline.rightSpec) {
-        if (cmdline.right + 1 > cols)
+        if (cmdline.right >= cols)
             pm_message("Specified -right value %u is beyond edge of "
                        "input image", cmdline.right);
 
@@ -172,7 +172,7 @@ calculateCropPad(struct CmdlineInfo         const cmdline,
         right = MIN(cols - 1,  left + MACP_COLS - 1);
 
     if (cmdline.bottomSpec) {
-        if (cmdline.bottom + 1 > rows)
+        if (cmdline.bottom >= rows)
             pm_message("Specified -bottom value %u is beyond edge of "
                        "input image", cmdline.bottom);
 
@@ -430,6 +430,9 @@ main(int argc, const char *argv[]) {
     ifP = pm_openr(cmdline.inputFileName);
 
     pbm_readpbminit(ifP, &cols, &rows, &format);
+
+    if (cols < 1 || rows < 1)
+        pm_error("The input image (%d x %d) has no pixels", cols, rows);
 
     calculateCropPad(cmdline, cols, rows, &cropPad);
 
