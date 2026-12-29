@@ -140,13 +140,20 @@ areas of this color.  <i>color</i> is a value that would be used as the
 of the input image.  <b>pnmcrop</b> removes borders which are of the
 background color.
 
-<p>If at least three of the four corners are the same color,
-<b>pnmcrop </b> takes that as the background color.  If not,
-<b>pnmcrop</b> looks for two corners of the same color in the
-following order, taking the first found as the background color: top,
-left, right, bottom.  If all four corners are different colors,
-<b>pnmcrop</b> assumes an average of the four colors as the background
-color.
+<p>If at least three of the four corners are the same color, <b>pnmcrop </b>
+takes that as the background color.  If not, <b>pnmcrop</b> looks for two
+corners of the same color in the following order, taking the first found as
+the background color:
+<ol>
+  <li>both top corners
+  <li>both left corners
+  <li>top left and bottom right corners
+  <li>top right and bottom left corners
+  <li>both right corners
+  <li>both bottom corners
+</ol>
+If all four corners are different colors, <b>pnmcrop</b> assumes an average of
+the four colors as the background color.
 
 <p>The <b>-sides</b> option slows <b>pnmcrop</b> down, as it reads the
 entire image to determine the background color in addition to the up
@@ -312,7 +319,8 @@ fails if there is no apparent background color in the original image
 
   </dl>
     
-<p><b>-margin</b> is always ignored when the image is all background.
+<p><b>-margin</b> is ignored when the image is all background, except
+with <b>minimize</b>.
 
 <p>This option was new in Netpbm 10.86 (March 2019).
 

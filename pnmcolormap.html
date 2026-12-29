@@ -61,9 +61,7 @@ See <a href="#quant">QUANTIZATION METHOD</a>.
 input image.  Note that a colormap of a PBM image is not very
 interesting.
 
-<p>The colormap generally has the same maxval as the input image, but
-<b>pnmcolormap</b> may reduce it if there are too many colors in the
-input, as part of its quantization algorithm.
+<p>The colormap has the same maxval as the input image.
 
 <p><b>pnmcolormap</b> works on a multi-image input stream.  In that
 case, it produces one colormap that applies to all of the colors in
@@ -107,7 +105,6 @@ its value.
 
 <dd>This option causes the output colormap to be sorted by the red
 component intensity, then the green, then the blue in ascending order.
-This is an insertion sort, so it is not very fast on large colormaps.
 Sorting is useful because it allows you to compare two sets of colors.
 
 <dt><b>-square</b>
@@ -122,7 +119,7 @@ almost-perfect square.
 <dt><b>-verbose</b>
 
 <dd>This option causes <b>pnmcolormap</b> to display messages to
-Standard Error about the quantization.  <dt><b>-center</b>
+Standard Error about the quantization.
 
 <dt><b>-debug</b>
 
@@ -177,7 +174,7 @@ the output, and choose one color to represent each box.
       small details with colors not found elsewhere in the image.
   </ul>
 
-<p><b>-splitpixelct</b>, <b>splitcolorct</b>, and <b>splitspread</b> were new
+<p><b>-splitpixelct</b>, <b>-splitcolorct</b>, and <b>-splitspread</b> were new
   in Netpbm 10.88 (September 2019).  Before that, <b>pnmcolormap</b> always
   splits the box containing the most pixels.
   
@@ -246,10 +243,7 @@ SIGGRAPH '82 Proceedings, page 297.
 
 <p>Before Netpbm 10.15 (April 2003), <b>pnmcolormap</b> used a lot
 more memory for large images because it kept the entire input image in
-memory.  Now, it processes it a row at a time, but because it
-sometimes must make multiple passes through the image, it first copies
-the input into a temporary seekable file if it is not already in a seekable
-file.
+memory, sometimes making multiple passes over it.  Now, it processes it a row at a time in a single pass.
 
 <p><b>pnmcolormap</b> first appeared in Netpbm 9.23 (January 2002).
 Before that, its function was available only as part of the function

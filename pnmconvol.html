@@ -27,6 +27,7 @@ pnmconvol - general MxN convolution on a Netpbm image
 <b>pnmconvol</b>
 <i>convolution_matrix_file</i>
 [<b>-normalize</b>]
+[<b>-bias=<i>n</i></b>]
 [<b>-nooffset</b>]
 [<i>netpbmfile</i>]
 
@@ -342,7 +343,8 @@ that, use a PNM file for the convolution matrix.
 all add up to one.  You usually want them to add up to one so that the
 convolved result tends to have the same overall brightness as the input.  With
 <b>-normalize</b>, <b>pnmconvol</b> scales all the weights by the same factor
-to make the sum one.  It does this for each plane.
+to make the sum one.  It does this for each plane.  That is not possible if
+the weights add up to zero, so <b>pnmconvol</b> fails in that case.
 
 <p>This can be quite convenient because you can just throw numbers into
 the matrix that have roughly the right relationship to each other and let
@@ -354,7 +356,7 @@ weights to maintain normalcy.  And you can use friendly integers.
 
 <pre>
 <kbd>
-    $ pnmconvol myimage.ppm -normalize -matrix=1,1,1;1,1,1;1,1,1
+    $ pnmconvol myimage.ppm -normalize -matrix='1,1,1;1,1,1;1,1,1'
 </kbd>
 </pre>
 
@@ -375,7 +377,7 @@ results.  Because the convolution matrix can contain negative numbers, the
 convolved value for a pixel could be negative.  But Netpbm formats cannot
 contain negative sample values, so without any bias, such samples would get
 clipped to zero.  The bias allows the output image to retain the information,
-and a program that pocesses that output, knowing the bias value, could
+and a program that processes that output, knowing the bias value, could
 reconstruct the real convolved values.
 
 <p>For example, with <b>bias=100</b>, a sample whose convolved value is -5
@@ -393,7 +395,7 @@ output image, it clips it to the maxval.
 
 <p>This option was new in Netpbm 10.68 (September 2014).
 
-<dt><b>-nooffset=</b>
+<dt><b>-nooffset</b>
 <dd>This is part of the obsolete PNM image method of specifying the
 convolution matrix.  See
 <a href="#matrixpnm">Convolution Matrix</a>.

@@ -48,15 +48,15 @@ intensity more efficiently and thereby has more visible detail.
 <p>Mathematically, the luminosity mapping is this: Assume the pixels
 are sorted by luminosity into <i>B</i> buckets numbered from 0 (lowest
 luminosity) to <i>B</i>-1.  <i>N[i]</i> is the number of pixels in
-bucket <i>i</i>.  <i>T</i> is the total number of pixels (sum of
-<i>N[i]</i> over all <i>i</i>).  <i>W</i> is the luminosity of white.
+bucket <i>i</i>.  <i>T</i> is the total number of pixels that are not in the
+highest numbered bucket that contains any.  <i>W</i> is the luminosity of white.
 
 <p><b>pnmhisteq</b> replaces an input pixel whose luminosity falls into
 bucket <i>j</i> with one whose luminosity is:
 
 <pre>
 
-      j
+     j-1
      ---
      \
       &gt; (N[i] / T) * W
@@ -66,8 +66,12 @@ bucket <i>j</i> with one whose luminosity is:
 </pre>
 
 <p>Considering a grayscale image for simplicity, this means that
-pixels in the most luminous bucket become white.  Pixels in the 10th
-per centile of luminosity become 10% of white.
+pixels in the most luminous bucket become white and pixels in the least
+luminous bucket become black.  Pixels in the 10th
+per centile of luminosity become about 10% of white.
+
+<p>If all the pixels have the same luminosity, <b>pnmhisteq</b> does not change
+the image.
 
 <p><b>pnmhisteq</b> maps a single luminosity in the input to a single
 luminosity in the output.  That means if pixels A and B both have luminosity
@@ -82,12 +86,12 @@ an animation, it's generally best to apply the same luminosity mapping
 to every frame, since otherwise you'll get distracting frame-to-frame
 changes in the brightness of objects.  <b>pnmhisteq</b>'s <b>-wmap</b>
 option allows you to save, as a PGM image, the luminosity map it
-computes from an image.  The <b>-rmap</b> option causes <b>pnmisteq</b>
+computes from an image.  The <b>-rmap</b> option causes <b>pnmhisteq</b>
 to use such an image as its luminosity map.
 
 <p>So you can run <b>pnmhisteq</b> with <b>-wmap</b> on a composite you
 created with <b>pamcat</b> of the images you intend to process.  Then, you can
-run <b>pnmisteq</b> with <b>-rmap</b> on each of the individual images, using
+run <b>pnmhisteq</b> with <b>-rmap</b> on each of the individual images, using
 the luminosity map you generated from the composite.
 
 <p>Use <b>pnmhistmap</b> to see the result.  Run a color image through

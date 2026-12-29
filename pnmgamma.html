@@ -23,6 +23,7 @@ pnmgamma - perform gamma adjustment on a PNM image
 [<b>-rgamma=</b><i>float</i>]
 [<b>-ggamma=</b><i>float</i>]
 [<b>-bgamma=</b><i>float</i>]
+[<b>-maxval=</b><i>maxval</i>]
 
 [<i>pnmfile</i>]
 
@@ -33,6 +34,7 @@ pnmgamma - perform gamma adjustment on a PNM image
  <b>-srgbramp</b> 
 ]
 [<b>-ungamma</b>]
+[<b>-maxval=</b><i>maxval</i>]
 <br>
 [{<i>gamma</i> | <i>redgamma</i> <i>greengamma</i> <i>bluegamma</i>}
 [<i>pnmfile</i>]]
@@ -73,7 +75,7 @@ useful for various things.
 <p>For example, if you feed a true PPM to <kbd>pnmgamma -bt709tolinear
 </kbd>, you get as output a file which is PPM in every respect except
 that the sample values are radiances.  If you feed such a file to
-<kbd>pnmgamma -linearto709</kbd>, you get back a true PPM.
+<kbd>pnmgamma -lineartobt709</kbd>, you get back a true PPM.
 
 <p>The situation for PGM images is analogous.  And <b>pnmgamma</b>
 treats PBM images as PGM images.
@@ -97,7 +99,7 @@ syntax, the only parameter is the input file name and you specify gamma
 values with option.
 
 <p>You use the old syntax if you specify <b>-bt709ramp</b> (or
-its synonym <b>-cieramp</b>) or <b>-srgramp</b> or if you don't specify
+its synonym <b>-cieramp</b>) or <b>-srgbramp</b> or if you don't specify
 any transfer function at all (and thus default to a simple exponential).
 Otherwise, you use the new syntax.
 
@@ -248,10 +250,10 @@ the output is the same as that of the input.
 in the output in order not to lose any information from the input.
 For example, if you convert to radiance-linear sample values with 
 <kbd>-ungamma -bt709ramp</kbd> and default gamma value, and your maxval is
-255 on both input and output, 3 different input sample values all
-generate output sample value 254.  In order to have a different output
+255 on both input and output, 5 different input sample values (7 through 11)
+all generate output sample value 2.  In order to have a different output
 sample value for each input sample value, you would need an output
-maxval at least 3 times the input maxval.
+maxval about 4.5 times the input maxval.
 
 <p>This option was new in Netpbm 10.32 (February 2006).  Before that,
 you can achieve the same result by increasing the maxval of the input
