@@ -228,22 +228,6 @@ which is intensely red but dimly green, <b>pnmnorm</b> would make the
 red more intense and the green less intense, so you end up with a
 different hue than you started with.
 
-<dt><b>-midvalue=</b><i>N</i>
-<dt><b>-middle=</b><i>N</i>
-<dd>
-
-<p>When you specify <b>-midvalue=</b><i>N</i>, <b>pnmnorm</b> uses a quadratic
-function to map old brightnesses to new ones, making sure that an old
-brightness of <i>N</i> becomes 50% bright in the output.  You can override
-that 50% default with <b>-middle</b>.  The value of <b>-middle</b> is a
-floating point number in the range 0 through 1 with 0 being full darkness and
-1 full brightness.  If your <b>-midvalue</b> and <b>-middle</b> indicate an
-ambiguous or impossible quadratic function (e.g. <b>-midvalue</b> is the same
-as <b>-bvalue</b>, so an infinite number of quadratic functions
-fit), <b>pnmnorm</b> just ignores your <b>-midvalue</b> and maps linearly.
-
-<b>-midvalue</b> and <b>-middle</b> were new in Netpbm 10.57 (December 2011).
-
 <p>If you specify <b>-keephues</b>, <b>pnmnorm</b> would likely leave
 this pixel alone, since its overall brightness is medium.
 
@@ -263,6 +247,25 @@ transfer function (since it is applied to each individual RGB
 component).
 
 <p>Before Netpbm 9.25 (March 2002), there was no <b>-keephues</b> option.
+
+<dt><b>-midvalue=</b><i>N</i>
+<dt><b>-middle=</b><i>N</i>
+<dd>
+
+<p>When you specify <b>-midvalue=</b><i>N</i>, <b>pnmnorm</b> uses a quadratic
+function to map old brightnesses to new ones, making sure that an old
+brightness of <i>N</i> becomes 50% bright in the output.  You can override
+that 50% default with <b>-middle</b>.  The value of <b>-middle</b> is a
+floating point number in the range 0 through 1 with 0 being full darkness and
+1 full brightness.  If your <b>-midvalue</b> and <b>-middle</b> indicate an
+ambiguous or impossible quadratic function (e.g. <b>-midvalue</b> is the same
+as <b>-bvalue</b>, so an infinite number of quadratic functions
+fit), <b>pnmnorm</b> just ignores your <b>-midvalue</b> and maps linearly.
+
+<p>Where the quadratic function produces less than zero or greater than the maxval,
+the output is black or white, respectively.
+
+<p><b>-midvalue</b> and <b>-middle</b> were new in Netpbm 10.57 (December 2011).
 
 <dt><b>-luminosity</b>
 <dt><b>-colorvalue</b>
@@ -285,8 +288,6 @@ RGB components than others.
 <p>Before Netpbm 10.28 (August 2005), there was no <b>-luminosity</b> option,
 but its meaning was still the default.
 
-<p>Before Netpbm 10.28 (August 2005), there was no <b>-colorvalue</b> option.
-
 <p>The <b>-colorvalue</b> option says to use the color value (i.e. the
 "V" in the HSV color space) as the pixel's brightness.  The
 color value is the gamma-adjusted intensity of the most intense RGB
@@ -298,16 +299,16 @@ component.
 
 <p>The <b>-saturation</b> option says to use the saturation (i.e. the
 "S" in the HSV color space) as the pixel's brightness.  The
-saturation is the ratio of the intensity of the most intense RGB
-component to the difference between the intensities of the most and least
-intense RGB component (all intensities gamma-adjusted).
+saturation is the ratio of the difference between the intensities of the most
+and least intense RGB component to the intensity of the most intense RGB
+component (all intensities gamma-adjusted).
 
 <p>In this case, "brightness" is more of a metaphor than anything.
 "bright" means saturated and "dark" means unsaturated.
 
 <p>This option is meaningless on grayscale images.
 
-<p>Before Netpbm 10.28 (August 2005), there was no <b>-colorvalue</b> option.
+<p>Before Netpbm 10.28 (August 2005), there was no <b>-saturation</b> option.
 
 </dl>
 

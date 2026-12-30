@@ -15,9 +15,9 @@ pnmremap - replace colors in a PNM image with colors from another set
 
 <b>-mapfile=</b><i>palettefile</i>
 
-[<b>-floyd</b>|<b>-fs</b>|<b>-nfloyd</b>|<b>-nofs</b>]
+[<b>-floyd</b>|<b>-fs</b>|<b>-nofloyd</b>|<b>-nofs</b>]
 
-{[<b>-norandom</b>]|<b>randomseed=</b><i>n</i>}
+[<b>-norandom</b>|<b>-randomseed=</b><i>n</i>]
 
 [<b>-firstisdefault</b>]
 
@@ -82,6 +82,8 @@ image are the colors in the palette.  Where the pixels appear in the
 image, and the dimensions of the image, are irrelevant.  Multiple
 pixels of the same color are fine.  However, a palette image is
 typically a single row with one pixel per color.
+
+<p>The palette can contain at most 32767 different colors.
 
 <p>If you specify <b>-missing</b>, the color you so specify is in
 the palette in addition to whatever is in the palette image.
@@ -166,8 +168,8 @@ down to only one pixel of each color, just use it as is.
 
 <h2 id="parameters">PARAMETERS</h2>
 
-<p>There is one parameter, which is required: The file specification of
-the input PNM file.
+<p>There is one parameter, which is optional: The file specification of
+the input PNM file.  The default is Standard Input.
 
 
 <h2 id="options">OPTIONS</h2>
@@ -215,6 +217,9 @@ However, it does take substantially more CPU time.
 synonym for <b>-nofloyd</b>.
 
 <p>The default is <b>-nofloyd</b>.
+
+<p><b>-floyd</b> has no effect if you specify <b>-firstisdefault</b> or
+<b>-missingcolor</b>.
 
 <p>Before Netpbm 10.46 (March 2009), dithering doesn't work quite as you
 expect if the color map has a lower maxval than the input.  <b>pnmremap</b>

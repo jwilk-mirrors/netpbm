@@ -26,7 +26,14 @@ estimation smoothing, edge enhancement.
 summary of multiple pixels near the corresponding location in an input
 image.
 
-<p>This program works on multi-image streams.
+<p>The output has the same format and maxval as the input, except that for a
+PBM image, the output is a PGM image with maxval 255.
+
+<p>The maxval of the input can be at most 255.  You can use <b>pamdepth</b> to
+reduce the maxval of an image.
+
+<p>This program works on multi-image streams, but all the images must have
+the same dimensions, maxval, and format.
 
 <p>This is something of a swiss army knife filter.  It has 3 distinct
 operating modes.  In all of the modes <b>pnmnlfilt</b> examines each
@@ -91,7 +98,7 @@ images.
 enhances edges. The alpha parameter controls the amount of edge
 enhancement, from subtle (-0.1) to blatant (-0.9). The radius
 parameter controls the effective radius as usual, but useful values
-are between 0.5 and 0.9. Try starting with values of alpha = 0.3,
+are between 0.5 and 0.9. Try starting with values of alpha = -0.3,
 radius = 0.8
 
 <h3 id="combination">Combination use.</h3>

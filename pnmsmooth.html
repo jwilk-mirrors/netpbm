@@ -42,6 +42,8 @@ command line options:
 These options specify the dimensions of the convolution matrix.
 Default dimensions are 3 wide and 3 high.
 
+<p>Both must be odd, and the matrix may have at most 5000 elements.
+
 <p>Before Netpbm 10.49 (December 2009), the maximum size of the convolution
 matrix is limited by the maxval of the image such that width * height * 2 must
 not exceed the maxval.  (use <b>pamdepth</b> to increase the maxval if
@@ -74,8 +76,12 @@ mean the same in current <b>pnmsmooth</b> as in old <b>pnmsmooth</b>:
 </pre>
 
 <dt><b>-dump=</b><i>dumpfile</i>
+  
+<dd>This option exists before Netpbm 10.51 (June 2010).  In current netpbm, it
+is not implemented because you can now do uniform convolution easily with the
+-matrix and -normalize options of <b>pnmconvol</b>.
 
-<dd>This options makes <b>pnmsmooth</b> only show you the
+<p>In Netpbm 10.51, this option makes <b>pnmsmooth</b> only show you the
 convolution matrix.  It writes to Standard Output a <b>pnmconvol</b>
 <b>-matrix</b> option value that represents the matrix.  It does not
 invoke <b>pnmconvol</b> and does not produce an output image.
@@ -113,7 +119,7 @@ option with a similar purpose: It caused <b>pnmsmooth</b> to write to
 Standard Error a string suitable as a value for the <b>pnmconvol</b>
 <b>-matrix</b> option (an option that was new in Netpbm 10.49).
 
-<p>But in Netpbm 10.51 (June 2010), <b>pnmconvol</b> started using the even
+<p>But in Netpbm 10.51 (June 2010), <b>pnmsmooth</b> started using the even
 newer <b>pnmconvol</b> <b>-normalize</b> option (new in 10.50), which made
 specifying the convolution matrix for the kind of smoothing that
 <b>pnmsmooth</b> does trivial, so <b>-dump</b> disappeared from

@@ -50,6 +50,9 @@ image down to 50,022 rows would create an output image with all of the
 input squeezed into the top 50,000 rows, and the last row of the input
 copied into the bottom 22 rows of output.
 
+<p>The scaling factor must be at least 1/4096.
+<b>pnmscalefixed</b> fails if you ask it to reduce an image more than that.
+
 <p><b>pnmscalefixed</b> could probably be modified to use 16 bit or
 better arithmetic without losing anything.  The modification would
 consist of a single constant in the source code.  Until there is a

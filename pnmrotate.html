@@ -12,7 +12,8 @@ pnmrotate - rotate a PNM image by some angle
 <h2 id="synopsis">SYNOPSIS</h2>
 
 <b>pnmrotate</b>
-[<b>-noantialias</b>] [<b>-background=</b><i>color</i>] <i>angle</i>
+[<b>-noantialias</b>] [<b>-background=</b><i>color</i>] [<b>-verbose</b>]
+<i>angle</i>
 [<i>pnmfile</i>]
 
 <h2 id="description">DESCRIPTION</h2>
@@ -21,14 +22,17 @@ pnmrotate - rotate a PNM image by some angle
 
 <b>pnmrotate</b> reads a PNM image as input.  It rotates it by the
 specified angle and produces the same kind of PNM image as output.
+Exception: if the input is PBM, the output is PGM, unless you specify
+<b>-noantialias</b>.
 
 <p>The input is the file named by <i>pnmfile</i> or Standard Input if you
 don't specify <i>pnmfile</i>.  The output goes to Standard Output.
 
 <p>The resulting image is a rectangle that contains the (rectangular)
 input image within it, rotated with respect to its bottom edge.  The
-containing rectangle is as small as possible to contain the rotated
-image.  The background of the containing image is a single color that
+containing rectangle is approximately the smallest one that contains the
+rotated image; its width and height may differ from that by a few pixels.
+The background of the containing image is a single color that
 <b>pnmrotate</b> determines to be the background color of the original
 image, or that you specify explicitly.
 
@@ -108,6 +112,11 @@ output instead of using <b>-noantialias</b>.
 <p>Note that to ensure the output does not contain colors that are not
 in the input, you also must consider the background color.  See the
 <b>-background</b> option.
+
+<dt><b>-verbose</b>
+
+<dd>This option causes <b>pnmrotate</b> to report on Standard Error details
+of its processing.
 
 </dl>
 

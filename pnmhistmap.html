@@ -17,11 +17,11 @@ pnmhistmap - draw a histogram for a PGM or PPM file
 
 [<b>-black</b>] [<b>-white</b>]
 
-[<b>-max</b> <i>N</i>]
+[<b>-nmax</b> <i>N</i>]
 
-[<b>-lval</b>] [<b>-rval</b>]
+[<b>-lval</b> <i>minpixval</i>] [<b>-rval</b> <i>maxpixval</i>]
 
-[<b>-height</b>] [<b>-width</b>]
+[<b>-height</b> <i>pixels</i>] [<b>-width</b> <i>pixels</i>]
 
 [<b>-dots</b>]
 
@@ -132,11 +132,20 @@ options apply to all colors; if, for example, the input has a large
 number of bright-red areas, you will probably want to use the -white
 option.
 
-<dt><b>-max N</b>
+<dt><b>-nmax</b> <i>N</i>
 
-<dd>Force the scaling of the histogram to use N as the largest-count value.
-This is useful for inputs with a large percentage of single-color pixels
+<dd>Force the scaling of the histogram to use <i>N</i> times the mean count as
+the largest-count value.  The mean count is the number of pixels in the input
+divided by the width of the histogram, i.e. what the count in every bucket would
+be if the intensity values were evenly distributed, rounded down to a whole
+number, but at least one.  A bucket with a higher
+count than that is drawn with the full height of the histogram.  <i>N</i> is a
+positive floating point number.
+
+<p>This is useful for inputs with a large percentage of single-color pixels
 which are not black or white.
+
+<p>This option was new in Netpbm 10.26 (January 2005).
 
 <dt><b>-verbose</b>
 
@@ -145,14 +154,6 @@ value used to scale the output.
 
 </dl>
 
-
-<h2 id="limitations">LIMITATIONS</h2>
-
-<p><b>pnmhistmap</b> assumes maxval is always 255.  Images with a
-smaller maxval will only use the lower-value side of the histogram.
-You can overcome this either by piping the input through
-<b>pamdepth</b> or by cutting and scaling the lower-value side of the
-histogram.  Neither is a particularly elegant solution to the problem.
 
 <h2 id="seealso">SEE ALSO</h2>
 
@@ -171,7 +172,6 @@ histogram.  Neither is a particularly elegant solution to the problem.
 <li><a href="#synopsis">SYNOPSIS</a>
 <li><a href="#description">DESCRIPTION</a>
 <li><a href="#options">OPTIONS</a>
-<li><a href="#limitations">LIMITATIONS</a>
 <li><a href="#seealso">SEE ALSO</a>
 <li><a href="#author">AUTHOR</a>
 </ul>
