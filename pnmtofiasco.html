@@ -2,7 +2,7 @@
 <html><head><title>Pnmtofiasco User Manual</title></head>
 <body>
 <h1>pnmtofiasco</h1>
-Updated: 05 July 2026
+Updated: 08 December 2026
 <br>
 <a href="#index">Table Of Contents</a>
 
@@ -23,11 +23,15 @@ pnmtofiasco - Convert PNM file to FIASCO compressed file
 <p><b>pnmtofiasco</b> reads a Netpbm image as input and produces a FIASCO file
 as output.
 
-<p>The program&apos;s only command line argument names the input file; if
-there is no argument, the input is Standard Input.  The output goes to
-Standard Output.
+<p>The command line arguments name the input files; if there is no argument,
+the input is Standard Input.  If there is more than one image, they are the
+frames of a video.  The output goes to Standard Output unless you specify
+<b>--output-name</b>.
 
 <p>FIASCO is a compressed image format.
+
+<p>The width and height of the image must be even numbers and at least 32.  All
+frames of a video must have the same size.
   
 
 <h2 id="options">OPTIONS</h2>
@@ -38,7 +42,7 @@ Common Options</a>), <b>pnmtofiasco</b> recognizes the following
 command line options:
 
 <p>All option names may be abbreviated; for example, --optimize may be
-written --optim or --opt. For most options a one letter short option
+written --optim or --opt. For some options a one letter short option
 is provided.  Mandatory or optional arguments to long options are
 mandatory or optional for short options, too.  Both short and long
 options are case sensitive.
@@ -60,10 +64,7 @@ prefix[start-end{+,-}step]suffix<br>
 specify the template <b>img0[12-01-2].pgm</b>, then <b>pnmtofiasco</b>
 compresses the images img012.pgm, img010.pgm, ..., img002.pgm.
 
-<p>If <i>name</i> is a relative path, <b>pnmtofiasco </b> searches for
-the image files in the current directory and in the (colon-separated)
-list of directories given by the environment variable
-<b>FIASCO_IMAGES</b>.
+<p>You can also specify such names as arguments instead of with this option.
 
 <dt><b>--output-name=</b><i>name</i>, <b>-o</b> <i>output-file</i>
 
@@ -78,22 +79,32 @@ current directory.
 <dt><b>--quality=</b><i>N</i>, <b>-q</b> <i>N</i>
 
 <dd>Set quality of compression to <i>N</i>.  Quality is 1 (worst) to
-100 (best); default is 20.
+100 (best); default is 20.  It must be greater than 0.
+
+<dt><b>--title=</b><i>text</i>, <b>-t</b> <i>text</i>
+
+<dd>Store <i>text</i> in the FIASCO file as the title of the image.  There is no
+title by default.  <b>pnmtofiasco</b> uses only the first 1022 characters.
+
+<dt><b>--comment=</b><i>text</i>, <b>-c</b> <i>text</i>
+
+<dd>Store <i>text</i> in the FIASCO file as a comment.  There is no comment by
+default.  <b>pnmtofiasco</b> uses only the first 1022 characters.
 
 <dt><b>--version</b>, <b>-v</b>
 
 <dd>Print <b>pnmtofiasco</b> version number, then exit.
 
-<dt><b>--verbose </b><i>N</i>, <b>-V</b> <i>N</i>
+<dt><b>--verbose=</b><i>N</i>, <b>-V</b> <i>N</i>
 
 <dd>Set level of verbosity to <i>N</i>.  Level is 0 (no output at
 all), 1 (show progress meter), or 2 (show detailed compression
 statistics); default is 1.
 
-<dt><b>--progress-meter </b><i>N</i>, <b>-B</b> <i>N</i>
+<dt><b>--progress-meter=</b><i>N</i>
 
 <dd>Set type of progress-meter to <i>N</i>.  The following types are
-available; default is 1:
+available; default is 2:
 
 <dl>
 <dt><b>0</b>
@@ -131,13 +142,15 @@ following methods (in the specified order):
 <h3 id="advancedopts">Options for Advanced Users</h3>
 
 <dl>
-<dt><b>--basis-name=</b><i>name</i>, <b>-b</b> <i>name</i>
+<dt><b>--basis-name=</b><i>name</i>
 
 <dd>Preload compression basis <i>name</i> into FIASCO.  The basis
-<i>name</i> provides the initial compression dictionary.  Either use
-one of the files "small.fco", "medium.fco", or
-"large.fco" that come with <b>pnmtofiasco </b> or create a
-new ASCII basis file.
+<i>name</i> provides the initial compression dictionary.  The default,
+"small.fco", is built into <b>pnmtofiasco</b> and <b>fiascotopnm</b>.  Any
+other <i>name</i> is an ASCII basis file that you must provide.  The FIASCO
+file contains only the name, so <b>fiascotopnm</b> needs the same basis file
+to decompress it.  The files "medium.fco" and "large.fco" of the original
+FIASCO package are not part of Netpbm.
 
 <dt><b>--optimize=</b><i>N</i>, <b>-z</b> <i>N</i>
 
@@ -149,7 +162,7 @@ or <i>N</i>=<b>3</b> while the compression performance improves only slightly.
 
 <p>The default is 0.
   
-<dt><b>--prediction</b>, <b>-P</b>
+<dt><b>--prediction</b>
 
 <dd>Use additional predictive coding.  If this optimization is enabled
 then the image is compressed in two steps.  In the first step, a coarse
@@ -157,29 +170,32 @@ approximation of the image is computed using large unichrome
 blocks.  Finally, the delta image is computed and the prediction error
 is approximated using the standard FIASCO algorithm.
 
-<dt><b>--dictionary-size=</b><i>N</i>, <b>-D</b> <i>N</i>
+<dt><b>--dictionary-size=</b><i>N</i>
 
 <dd>Set size of dictionary that is used when coding the luminance band
 to <i>N</i>; default is 10000, i.e., the dictionary is not restricted.
 
-<dt><b>--chroma-dictionary=</b><i>N</i>, <b>-C</b> <i>N</i>
+<dt><b>--chroma-dictionary=</b><i>N</i>
 
 <dd>Set size of dictionary that is used when coding chroma bands to
 <i>N</i>; default is 40.
 
-<dt><b>--chroma-qfactor=</b><i>N</i>, <b>-Q</b> <i>N</i>
+<dt><b>--chroma-qfactor=</b><i>N</i>
 
 <dd>Reduce the quality of chroma band compression <i>N</i>-times with
 respect to the user defined quality <i>q</i> of the luminance band
 compression (<b>--quality</b>=<i>q</i>); default is 2.
 
-<dt><b>--tiling-exponent=</b><i>N</i>, <b>-t</b> <i>N</i>
+<dt><b>--tiling-exponent=</b><i>N</i>
 
 <dd>Subdivide the image into 2^<i>N</i> tiles prior coding; default is
 4, i.e. the image is subdivided into 16 tiles. The processing order of
   the individual tiles is defined by the option <b>--tiling-method</b>.
 
-<dt><b>--tiling-method=</b><i>name</i>, <b>-T</b> <i>name</i>
+<p>The program ignores this option and <b>--tiling-method</b> when the input is a
+video.
+
+<dt><b>--tiling-method=</b><i>name</i>
 
 <dd>Order the individual image tiles (the image is subdivided into;
 see option <b>--tiling-exponent=</b><i>N</i>) by method <i>name</i>;
@@ -187,35 +203,38 @@ default is <b>desc-variance</b>.
 
 <dl>
 <dt><b>desc-variance</b>
-<dd>Tiles with small variances are processed first.
-
-<dt><b>asc-variance</b>
 <dd>Tiles with large variances are processed first.
 
+<dt><b>asc-variance</b>
+<dd>Tiles with small variances are processed first.
+
 <dt><b>desc-spiral</b>
-<dd>Tiles are process in spiral order starting in the middle. 
+<dd>Tiles are processed in spiral order starting in the upper left corner.
 
 <dt><b>asc-spiral</b>
-<dd>Tiles are process in spiral order starting at the border.
+<dd>Tiles are processed in spiral order starting in the middle.
 
 </dl>
 
 <dt><b>--rpf-mantissa=</b><i>N</i>
 
-<dd>Use <i>N</i> mantissa bits for quantized coefficients.
+<dd>Use <i>N</i> mantissa bits for quantized coefficients.  <i>N</i> is 2 to 8;
+default is 3.
 
 <dt><b>--dc-rpf-mantissa=</b><i>N</i>
-<dd>Use <i>N</i> mantissa bits for quantized DC coefficients.
+<dd>Use <i>N</i> mantissa bits for quantized DC coefficients.  <i>N</i> is 2 to
+8; default is 5.
 
 <dt><b>--rpf-range=</b><i>N</i>
 
 <dd>Coefficients outside the quantization interval
-[-<i>N</i>,+<i>N</i>] are set to zero.
+[-<i>N</i>,+<i>N</i>] are replaced by the closest end of it.  The possible coefficients are
+0.75, 1, 1.5, and 2; <b>pnmtofiasco</b> uses the largest of these that isn't
+greater than <i>N</i>, but at least 0.75.  The default is 1.5.
 
 <dt><b>--dc-rpf-range=</b><i>N</i>
 
-<dd>DC coefficients outside the quantization interval
-[-<i>N</i>,+<i>N</i>] are set to zero.
+<dd>Like <b>--rpf-range</b>, for DC coefficients.  Default is 1.
 
 </dl>
 
@@ -223,13 +242,13 @@ default is <b>desc-variance</b>.
 <h3 id="videoopts">Additional Options for Video Compression</h3>
 
 <dl>
-<dt><b>--smooth=</b><i>N</i>, <b>-s</b> <i>N</i>
+<dt><b>--smooth=</b><i>N</i>
 
 <dd>Smooth decompressed reference frames along the partitioning
 borders by the given amount <i>N</i>.  <i>N</i> is 0 (no smoothing) to
 100; default is 70.  This factor is stored in the FIASCO file.
 
-<dt><b>--min-level=</b><i>N</i>, <b>-m</b> <i>N</i>
+<dt><b>--min-level=</b><i>N</i>
 
 <dd>Start prediction (motion compensated prediction or additional
 prediction) on block level <i>N</i>; default is level 6.  I.e., motion
@@ -237,24 +256,25 @@ compensation is applied to all image blocks of at least 8x8 pixels
 (binary tree level <i>N</i>=6), 16x8 (<i>N</i>=7), 16x16 (<i>N</i>=8),
 etc.
 
-<dt><b>--max-level=</b><i>N</i>, <b>-M</b> <i>N</i>
+<dt><b>--max-level=</b><i>N</i>
 
 <dd>Stop prediction (motion compensated prediction or additional
 prediction) on block level <i>N</i>; default is level 10.  I.e.,
 motion compensation is applied to all image blocks of at most 16x16
 pixels (<i>N</i>=8), 32x16 (<i>N</i>=9), 32x32 (<i>N</i>=10), etc.
 
-<dt><b>--half-pixel</b>, <b>-2</b>
+<dt><b>--half-pixel</b>
 
 <dd>Use half pixel precise motion compensation.
 
-<dt><b>--fps=</b><i>N</i>, <b>-F</b> <i>N</i>
+<dt><b>--fps=</b><i>N</i>
 
 <dd>Set number of frames per second to <i>N</i>.  This value is stored
 in the FIASCO output file and is used in the decoder <a
 href="fiascotopnm.html">fiascotopnm</a> to control the framerate.
+Default is 25.
 
-<dt><b>--pattern=</b><i>type</i>, <b>-p</b> <i>type</i>
+<dt><b>--pattern=</b><i>type</i>
 
 <dd>Defines the type of inter frame compression which should be
 applied to individual frames of a video stream.  <i>type</i> is a
@@ -310,7 +330,8 @@ predict P-frame 4, frames 1 and 4 are used to predict B-frames 2 and
 3, and so on.  Frame 10 is again an intra-frame.
 
 <pre>
-        pnmtofiasco -2 -p "IBBPBBPBB" -fps 15 -o video.wfa foo0*.ppm
+        pnmtofiasco --half-pixel --pattern=IBBPBBPBB --fps=15 -o video.wfa \
+            foo0*.ppm
 </pre>
 
 <h2 id="files">FILES</h2>
@@ -330,10 +351,6 @@ predict P-frame 4, frames 1 and 4 are used to predict B-frames 2 and
 
 
 <dl compact>
-
-<dt><b>FIASCO_IMAGES</b>
-
-<dd>Search path for image files.  Default is "./".
 
 <dt><b>FIASCO_DATA</b>
 

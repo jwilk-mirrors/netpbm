@@ -82,9 +82,19 @@ command line options:
 <dt><b>-yrightpos=<i>row</i></b>
 <dd>
 These are constraints on where <b>pnmstitch</b> stitches the images together.
-For the <b>LinearSliver</b> method, <i>column</i> and <i>row</i> tell what
-location in the right hand image matches up to the top right corner of the
-left hand image.
+
+<p><b>pnmstitch</b> compares samples from the left edge of the right hand image
+with places in the left hand image to find out where they match.  <i>width</i>
+and <i>height</i> are the size of these samples in pixels.  The
+samples can be at most half as wide as either image, and <b>pnmstitch</b> must be
+able to take several of them from different heights of the right hand image.
+The default is 1/64 of the corresponding dimension of the right hand image.
+
+<p><i>column</i> is the column of the left hand image that matches the left edge
+of the right hand image.  <i>row</i> is the row of the left hand image that
+matches the top edge of the sample in the vertical middle of the right hand
+image.  If you don't specify these, <b>pnmstitch</b> searches for the best match
+in the right part and the vertical middle of the left hand image.
      
 <dt><b>-stitcher=</b>{<b>RotateSliver</b>,<b>BiLinearSliver</b>,
 <b>LinearSliver</b>}
@@ -94,9 +104,18 @@ left hand image.
 <dt><b>-filter=</b>{<b>StraightThrough</b>,<b>HorizontalCrop</b>}
 
 
-<dd>No details available.
+<dd>This determines what <b>pnmstitch</b> does with the combined image before
+it writes it.
 
-<p>The default is <b>StraightThrough</b>
+<p><b>StraightThrough</b> means to write all of it, including the black areas
+that neither of the input images covers.
+
+<p><b>HorizontalCrop</b> means to leave out the rows at the top and at the bottom
+that have such areas.  <b>pnmstitch</b> recognizes them by 4 or more consecutive
+black pixels, so this does not work well with images that contain black areas
+themselves.  It writes the first group of consecutive rows without them.
+
+<p>The default is <b>StraightThrough</b>.
 
 <dt><b>-output=</b><i>output_filespec</i>
 
