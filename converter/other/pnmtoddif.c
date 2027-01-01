@@ -634,19 +634,16 @@ convertPgmRaster(FILE *          const ifP,
     unsigned int row;
 
     for (row = 0; row < rows; ++row) {
-        unsigned char * p;
         unsigned int col;
-        size_t bytesWritten;
-
-        p = &data[0];
+        size_t       bytesWrittenCt;
 
         pgm_readpgmrow(ifP, pixels, cols, maxval, format);
 
         for (col = 0; col < cols; ++col)
-            *p++ = (unsigned char) pixels[col];
+            data[col] = (unsigned char) pixels[col];
 
-        bytesWritten = fwrite(data, 1, bytesPerLine, ofP);
-        if (bytesWritten != bytesPerLine)
+        bytesWrittenCt = fwrite(data, 1, bytesPerLine, ofP);
+        if (bytesWrittenCt != bytesPerLine)
             pm_error("File write error on Row %u", row);
     }
     pgm_freerow(pixels);
@@ -669,18 +666,15 @@ convertPpmRaster(FILE *          const ifP,
     unsigned int row;
 
     for (row = 0; row < rows; ++row) {
-        unsigned char * p;
         unsigned int col;
-        size_t bytesWritten;
-
-        p = &data[0];
+        size_t       bytesWritten;
 
         ppm_readppmrow(ifP, pixels, cols, maxval, format);
 
         for (col = 0; col < cols; ++col) {
-            *p++ = PPM_GETR(pixels[col]);
-            *p++ = PPM_GETG(pixels[col]);
-            *p++ = PPM_GETB(pixels[col]);
+            data[col * 3 + 0] = PPM_GETR(pixels[col]);
+            data[col * 3 + 1] = PPM_GETG(pixels[col]);
+            data[col * 3 + 2] = PPM_GETB(pixels[col]);
         }
         bytesWritten =  fwrite(data, 1, bytesPerLine, ofP);
         if (bytesWritten != bytesPerLine)
